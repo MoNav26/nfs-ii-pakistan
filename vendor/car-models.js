@@ -532,6 +532,18 @@
         addBox(g, 0.14, 0.12, 0.06, sx * W * 0.42, H - 0.12, L / 2 + 0.02, mats.amber);
       }
       addBox(g, 0.58, 0.18, 0.04, 0, 0.72, -L / 2 - 0.02, mats.plate);
+      addBox(g, 0.58, 0.18, 0.04, 0, 0.72, L / 2 + 0.05, mats.plate);
+      // Illuminated amber destination header + side clearance markers + rear exhaust
+      addBox(g, W * 0.54, 0.12, 0.04, 0, 2.66, L / 2 + 0.055, mats.amber);
+      for (const sx of [-1, 1]) {
+        for (const mz of [-L * 0.34, 0, L * 0.34]) {
+          addBox(g, 0.05, 0.09, 0.14, sx * (W / 2 + 0.03), 1.48, mz, mats.amber);
+        }
+      }
+      const busExh = new THREE.Mesh(getCylGeo(0.055, 0.055, 0.32, 10), mats.chrome);
+      busExh.rotation.x = Math.PI / 2;
+      busExh.position.set(W * 0.34, 0.42, -L / 2 - 0.12);
+      g.add(busExh);
       addBox(g, W * 1.02, 0.24, 0.18, 0, 0.52, -L / 2 - 0.04, mats.trim);
       addBox(g, W * 1.02, 0.24, 0.18, 0, 0.52, L / 2 + 0.04, mats.trim);
       for (const sx of [-1, 1]) {
@@ -561,6 +573,15 @@
         addBox(g, 0.16, 0.12, 0.06, sx * W * 0.40, 2.86, 1.48, mats.amber);
       }
       addBox(g, 0.56, 0.18, 0.04, 0, 0.72, -L / 2 - 0.02, mats.plate);
+      addBox(g, 0.56, 0.18, 0.04, 0, 0.72, L / 2 + 0.055, mats.plate);
+      // Cab side mirrors, rear rubber mudflaps & decorative hanging chrome chains
+      for (const sx of [-1, 1]) {
+        addBox(g, 0.10, 0.28, 0.08, sx * (W * 0.44 + 0.14), 1.86, L * 0.24, mats.trim);
+        addBox(g, 0.38, 0.34, 0.04, sx * (W / 2 - 0.22), 0.34, -L * 0.36, mats.rubberDark);
+      }
+      for (let ci = -3; ci <= 3; ci++) {
+        addBox(g, 0.03, 0.24, 0.03, ci * (W * 0.12), 0.38, -L / 2 - 0.06, mats.chrome);
+      }
       addBox(g, W * 1.02, 0.24, 0.2, 0, 0.58, -L / 2 - 0.04, mats.trim);
       addBox(g, W * 0.98, 0.22, 0.2, 0, 0.56, L / 2 + 0.04, mats.chrome);
       for (const sx of [-1, 1]) {
@@ -576,7 +597,14 @@
       addBox(g, W * 0.86, 0.36, 0.06, 0, 1.36, -0.18 - L * 0.35, mats.glass);
       addBox(g, W * 0.86, 0.44, 0.06, 0, 1.32, -0.18 + L * 0.35, mats.glass);
       addBox(g, W * 0.76, 0.06, 0.06, 0, 0.44, L / 2 + 0.04, mats.chrome);
-      for (const sx of [-1, 1]) addBox(g, 0.18, 0.12, 0.05, sx * W * 0.34, 0.66, -L / 2 - 0.02, mats.brake);
+      // Bright canopy trim stripe, front amber turn-signal pods, handlebar mirrors & rear mudflaps
+      addBox(g, W * 0.96, 0.06, L * 0.69, 0, 1.09, -0.18, mats.chrome);
+      for (const sx of [-1, 1]) {
+        addBox(g, 0.18, 0.12, 0.05, sx * W * 0.34, 0.66, -L / 2 - 0.02, mats.brake);
+        addBox(g, 0.09, 0.08, 0.06, sx * W * 0.32, 0.68, L / 2 + 0.02, mats.amber);
+        addBox(g, 0.08, 0.10, 0.04, sx * W * 0.44, 1.12, L * 0.24, mats.chrome);
+        addBox(g, 0.18, 0.14, 0.03, sx * W * 0.44, 0.18, -L * 0.42, mats.rubberDark);
+      }
       const rHead = new THREE.Mesh(getCylGeo(0.11, 0.11, 0.08, 12), mats.head);
       rHead.rotation.x = Math.PI / 2; rHead.position.set(0, 0.66, L / 2 + 0.02); g.add(rHead);
       addBox(g, 0.32, 0.12, 0.04, 0, 0.42, -L / 2 - 0.02, mats.plate);
@@ -1096,6 +1124,25 @@
       g.add(exh);
     }
 
+    // Classic 90s whip radio antenna, fender side repeaters, fuel flap & rear CHMSL stop bar
+    const ant = new THREE.Mesh(getCylGeo(0.006, 0.010, 0.56, 6), mats.chrome);
+    ant.rotation.x = -0.28;
+    ant.position.set(W * 0.38, beltY + 0.24, bF + 0.06);
+    g.add(ant);
+    for (const sx of [-1, 1]) {
+      addBox(g, 0.018, 0.034, 0.068, sx * (W / 2 + 0.008), beltY - 0.14, L * 0.26, mats.amber);
+    }
+    addBox(g, 0.012, 0.11, 0.14, -(W / 2 + 0.005), beltY - 0.10, -L * 0.32, mats.seam);
+    addBox(g, W * 0.22, 0.032, 0.022, 0, Math.min(H - 0.06, beltY + 0.08), bR - 0.036, mats.brake);
+
+    // Showroom interior silhouette: dash cowl + twin front seat headrests visible through tinted glass
+    if (high) {
+      addBox(g, cabW * 0.78, 0.14, 0.26, 0, beltY + 0.04, bF - 0.18, mats.well);
+      for (const sx of [-1, 1]) {
+        addBox(g, cabW * 0.18, 0.16, 0.09, sx * cabW * 0.22, beltY + cabH * 0.34, (rF + rR) * 0.5 + 0.05, mats.trim);
+      }
+    }
+
     // 7. RECESSED WHEEL ARCHES, MUDFLAPS & DETAILED MULTI-SPOKE WHEELS
     const axF = L * (cfg.axF || 0.31);
     const axR = L * (cfg.axR || -0.31);
@@ -1131,7 +1178,7 @@
       g.add(beam);
       g.add(beam.target);
       if (THREE.AdditiveBlending !== undefined) {
-        const coneGeo = getCylGeo(0.12, 0.90, 11.0, 10);
+        const coneGeo = getCylGeo(0.10, 0.54, 11.0, 10);
         const coneMat = new THREE.MeshBasicMaterial({
           color: 0xffe8b0,
           transparent: true,
@@ -1142,8 +1189,8 @@
         });
         for (const sx of [-1, 1]) {
           const cm = new THREE.Mesh(coneGeo, coneMat);
-          cm.rotation.x = Math.PI / 2 - 0.01;
-          cm.position.set(sx * W * 0.34, Math.max(0.58, hy), L / 2 + 5.6);
+          cm.rotation.x = Math.PI / 2 + 0.005;
+          cm.position.set(sx * W * 0.34, Math.max(0.60, hy), L / 2 + 5.6);
           cm.visible = false;
           g.add(cm);
           headCones.push(cm);
@@ -1396,6 +1443,12 @@
     // procedural car without replacing the asset's own fascia.
     const headMat = new THREE.MeshStandardMaterial({ color: 0xfff5da, emissive: 0xffe3a8, emissiveIntensity: 0.7, roughness: 0.12 });
     const brakeMat = new THREE.MeshStandardMaterial({ color: 0xc92020, emissive: 0xff2820, emissiveIntensity: 0.55, roughness: 0.18 });
+    const hasDoc = typeof document !== 'undefined';
+    const shMats = hasDoc ? getSharedMats() : null;
+    const revMat = shMats ? shMats.reverse : new THREE.MeshStandardMaterial({ color: 0xf4f6fa, emissive: 0xdde6f2, emissiveIntensity: 0.22, roughness: 0.16 });
+    const chrMat = shMats ? shMats.chrome : new THREE.MeshStandardMaterial({ color: 0xe6ecf4, metalness: 0.96, roughness: 0.10 });
+    const wellMat = shMats ? shMats.well : new THREE.MeshBasicMaterial({ color: 0x050608 });
+    const plateMat = hasDoc ? getPlateMaterial(makePlateText(car)) : new THREE.MeshBasicMaterial({ color: 0xf1ede0 });
     const lightY = Math.max(0.32, targetH * 0.40);
     const lightX = targetW * 0.30;
     const lensW = Math.max(0.12, targetW * 0.18);
@@ -1403,11 +1456,32 @@
     for (const sx of [-1, 1]) {
       addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, targetL / 2 + 0.010, headMat);
       addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, -targetL / 2 - 0.010, brakeMat);
+      // Flanking rear amber turn indicators & white reverse strips
+      addBox(root, lensW * 0.34, lensH * 0.85, 0.014, sx * (lightX + lensW * 0.62), lightY, -targetL / 2 - 0.011, revMat);
     }
+    const amberMat = new THREE.MeshStandardMaterial({ color: 0xffa62e, emissive: 0xff8210, emissiveIntensity: 0.42, roughness: 0.22 });
+    for (const sx of [-1, 1]) {
+      addBox(root, lensW * 0.36, lensH * 0.75, 0.014, sx * (lightX + lensW * 0.62), lightY + lensH * 0.85, -targetL / 2 - 0.011, amberMat);
+    }
+    // Front & rear regional Pakistani license plates
+    const plateW = Math.min(0.46, targetW * 0.28);
+    const plateY = Math.max(0.30, lightY - 0.11);
+    addBox(root, plateW, 0.11, 0.016, 0, plateY, targetL / 2 + 0.014, plateMat);
+    addBox(root, plateW, 0.11, 0.016, 0, plateY, -targetL / 2 - 0.014, plateMat);
+    // Chrome exhaust tip(s) (dual on sport/GT models)
+    const glbSport = /^(civic95|civic96|lancer|e30|audi100)$/.test(String(car && car.id || ''));
+    const exhCount = glbSport ? 2 : 1;
+    for (let e = 0; e < exhCount; e++) {
+      const exh = new THREE.Mesh(getCylGeo(0.036, 0.036, 0.16, 10), chrMat);
+      exh.rotation.x = Math.PI / 2;
+      exh.position.set(targetW * 0.30 + e * 0.09, 0.30, -targetL / 2 - 0.07);
+      root.add(exh);
+    }
+    // Recessed matte-black underbody floor pan to prevent light leaks under open-bottom GLBs
+    addBox(root, Math.max(0.8, (size.x || targetW) * 0.76), 0.05, targetL * 0.72, 0, 0.24, 0, wellMat);
 
     // Optional soft ground shadow in race mode
-    if (opts.detail === 'race') {
-      const shMats = getSharedMats();
+    if (opts.detail === 'race' && shMats) {
       const sh = new THREE.Mesh(getUnitPlane(), shMats.shadow);
       sh.scale.set(Math.max(targetW, size.x) * 1.45, targetL * 1.24, 1);
       sh.rotation.x = -Math.PI / 2;
@@ -1418,7 +1492,7 @@
     // Player volumetric headlight beam cones in race mode
     const headCones = [];
     if (opts.isPlayer && opts.detail === 'race' && THREE.AdditiveBlending !== undefined) {
-      const coneGeo = getCylGeo(0.12, 0.90, 11.0, 10);
+      const coneGeo = getCylGeo(0.10, 0.54, 11.0, 10);
       const coneMat = new THREE.MeshBasicMaterial({
         color: 0xffe8b0,
         transparent: true,
@@ -1427,10 +1501,10 @@
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide
       });
-      const hy = Math.max(0.58, size.y * 0.42);
+      const hy = Math.max(0.60, size.y * 0.42);
       for (const sx of [-1, 1]) {
         const cm = new THREE.Mesh(coneGeo, coneMat);
-        cm.rotation.x = Math.PI / 2 - 0.01;
+        cm.rotation.x = Math.PI / 2 + 0.005;
         cm.position.set(sx * targetW * 0.34, hy, targetL / 2 + 5.6);
         cm.visible = false;
         root.add(cm);
