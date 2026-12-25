@@ -11350,7 +11350,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js"></script>
 <script src="./vendor/three-postfx.js"></script>
-<script src="./vendor/car-models.js"></script>
+<script src="./vendor/car-models.js?v=12"></script>
 <script src="./vendor/three-showroom.js"></script>
 <script src="./vendor/tracks/karachi.js"></script>
 <script src="./vendor/tracks/lahore.js"></script>
@@ -12741,11 +12741,15 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       }
     }
 
-    // Road potholes — suspension jolt, shake, mild scrub, haptic/audio, throttled HUD callout
-    if (race.potholes && race.potholes.length && (p.potholeCd || 0) <= 0 && p.speed > 20) {
+    // Road potholes — hit jolt + high-speed near-miss dodge reward
+    if (race.potholes && race.potholes.length && p.speed > 20) {
       for (const ph of race.potholes) {
         const dz = relZ(ph.z, p.z);
-        if (Math.abs(dz) < 110 && Math.abs(ph.x - p.x) < 0.12 + ph.r * 0.06) {
+        if (ph.nearMissed && dz > 300) ph.nearMissed = false;
+        const hitR = 0.12 + ph.r * 0.06;
+        const dx = Math.abs(ph.x - p.x);
+        if ((p.potholeCd || 0) <= 0 && Math.abs(dz) < 110 && dx < hitR) {
+          ph.nearMissed = true;
           p.potholeCd = 0.45;
           p.speed *= 0.94;
           p.potholeBounce = 9.0 + ph.r * 3.0;
@@ -12759,6 +12763,20 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
             showMsg('POTHOLE!', 0.85);
           }
           break;
+        }
+        // High-speed pothole near miss — reward clean last-second swerve!
+        if (!ph.nearMissed && (p.potholeCd || 0) <= 0 && p.collisionCd <= 0 && p.speed > 65 && dz < 20 && dz > -150 && dx >= hitR && dx < hitR + 0.34) {
+          ph.nearMissed = true;
+          p.nearMissCount++;
+          p.nitro = Math.min(p.nitroMax, p.nitro + 12);
+          race.cashEarned += 100;
+          addStreetCred('POTHOLE DODGE', 22);
+          if ((p.potholeMsgCd || 0) <= 0) {
+            p.potholeMsgCd = 1.6;
+            showMsg('POTHOLE DODGE! +NOS · +PKR 100', 0.9);
+          }
+          try { window.NFSAudioExt?.event?.('nearMiss', 0.72); } catch (e) {}
+          try { window.NFSPlatform?.haptic?.('bump', 0.20); } catch (e) {}
         }
       }
     }

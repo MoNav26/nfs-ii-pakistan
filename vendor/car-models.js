@@ -1510,26 +1510,8 @@
         o.material = Array.isArray(o.material) ? rub : rub[0];
       }
     });
-    // Do NOT slap floating rectangular glass slabs over models whose glass is
-    // already baked into their photo-mapped textures (e.g. starlet, margalla,
-    // corolla, accord, audi100 — and khyber uses its own glass mesh).
-    if (false && upgradedGlassCount === 0) {
-      const gw = (size.x || targetW) * 0.74;
-      const gh = Math.max(0.32, size.y * 0.31);
-      const beltY = size.y * 0.54 + 0.02;
-      const fLen = gh * 1.18;
-      const rLen = gh * 1.12;
-      const fGlass = addBox(root, gw, fLen, 0.028, 0, beltY + gh * 0.54, targetL * 0.145, glbGlassMat);
-      fGlass.rotation.x = -0.62;
-      const rGlass = addBox(root, gw * 0.94, rLen, 0.028, 0, beltY + gh * 0.52, -targetL * 0.285, glbGlassMat);
-      rGlass.rotation.x = 0.58;
-      const sideLen = targetL * 0.38;
-      const sideX = (size.x || targetW) * 0.425;
-      for (const sx of [-1, 1]) {
-        const sg = addBox(root, 0.024, gh * 0.88, sideLen, sx * sideX, beltY + gh * 0.52, -targetL * 0.075, glbGlassMat);
-        sg.rotation.z = sx * 0.16;
-      }
-    }
+    // Glass meshes embedded in the artist GLBs are upgraded above.
+    // Do not inject floating box-glass slabs over photo-mapped cars.
 
     // Collect wheel meshes if named (and strictly centered on their pivot), and enable shadows on opaque meshes
     const wheels = [];
