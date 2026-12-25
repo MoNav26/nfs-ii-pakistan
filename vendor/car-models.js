@@ -1519,11 +1519,19 @@
     });
     const wPos = new THREE.Vector3();
     const wCenter = new THREE.Vector3();
+    const wQuat = new THREE.Quaternion();
     for (const wr of wheelCandidates) {
       const wb = new THREE.Box3().setFromObject(wr);
       wb.getCenter(wCenter);
       wr.getWorldPosition(wPos);
-      if (wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
+      // Only spin wheels whose own local rest pose AND ancestor chain are
+      // identity-aligned with the car root (+X axle), otherwise assigning
+      // wg.rotation.x in three-race.js overwrites baked glTF rotations and
+      // splays wheels sideways (e.g. Mehran rear wheels).
+      wr.getWorldQuaternion(wQuat);
+      const isIdentityWorld = Math.abs(wQuat.x) < 0.05 && Math.abs(wQuat.y) < 0.05 && Math.abs(wQuat.z) < 0.05;
+      const isIdentityLocal = Math.abs(wr.rotation.x) < 0.05 && Math.abs(wr.rotation.y) < 0.05 && Math.abs(wr.rotation.z) < 0.05;
+      if (isIdentityWorld && isIdentityLocal && wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
     }
 
     // Bind native lamp materials on bespoke Blender GLBs directly (already

@@ -5289,6 +5289,328 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
   .hud-style { top: calc(env(safe-area-inset-top, 0px) + 150px); bottom: auto; }
   .zone-popup { top: calc(env(safe-area-inset-top, 0px) + 203px); }
 }
+
+/* ==========================================================================
+   UI Refinement Pass — Contrast, Geometry, Layout Rhythm & Mobile HUD Clarity
+   Preserves 1997 EA midnight-navy / sodium-orange / magenta / brass identity.
+   ========================================================================== */
+:root {
+  --chrome-lo: #b4c2d6;
+  --muted: rgba(218, 228, 244, 0.78);
+  --rule: rgba(216, 180, 90, 0.34);
+  --rule-soft: rgba(216, 180, 90, 0.20);
+  --glass-bg: rgba(7, 12, 28, 0.84);
+  --chamfer-sm: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+  --chamfer-md: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* 1. Zero stray scrollbars on desktop landing + sleek custom scrollbars */
+html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
+.screen { height: 100dvh; max-height: 100dvh; }
+.splash { overflow: hidden !important; height: 100dvh !important; }
+.garage-list::-webkit-scrollbar { width: 5px; }
+.garage-list::-webkit-scrollbar-track { background: rgba(255,255,255,0.04); border-radius: 3px; }
+.garage-list::-webkit-scrollbar-thumb { background: rgba(255, 179, 71, 0.42); border-radius: 3px; }
+.garage-list::-webkit-scrollbar-thumb:hover { background: rgba(255, 194, 92, 0.72); }
+
+/* 2. Global contrast lift on micro-labels, hints & footers */
+.splash-cities,
+.splash-top .tag,
+.splash-hint,
+.splash-foot .legal,
+.splash-foot .build,
+.screen-crumb,
+.showroom-head .eyebrow,
+.showroom-code,
+.showroom-note,
+.pane-hint,
+.menu-top-right,
+.eyebrow {
+  color: rgba(226, 234, 246, 0.80) !important;
+  letter-spacing: 0.14em;
+}
+.splash-foot .legal,
+.splash-foot .build,
+.pane-hint,
+.showroom-note { font-size: 11px !important; }
+
+/* 3. Title Screen — Crisp CTA hierarchy & stronger retro polish */
+.splash .btn-start,
+#startBtn {
+  clip-path: var(--chamfer-md);
+  box-shadow: 0 12px 32px rgba(255, 136, 20, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.splash .btn-start:hover,
+#startBtn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 38px rgba(255, 154, 46, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+#startBtn .btn-sub,
+.btn-start .btn-sub {
+  color: rgba(14, 18, 30, 0.88) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.24em !important;
+}
+.splash-hint {
+  margin-top: 14px;
+  font-weight: 600;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+
+/* 4. Garage — Cohesive chamfered viewer controls, breathing room & polish */
+.garage-listpane { padding-bottom: 12px; }
+.garage-listpane .pane-hint {
+  padding: 10px 14px 2px;
+  margin-top: 8px;
+  border-top: 1px solid var(--rule-soft);
+}
+.garage-view-toggle,
+.garage-zoom-controls {
+  gap: 3px;
+  background: rgba(6, 10, 24, 0.88);
+  padding: 3px;
+  border: 1px solid var(--rule);
+  clip-path: var(--chamfer-sm);
+  backdrop-filter: blur(8px);
+}
+.garage-view-toggle button,
+.garage-zoom-controls button {
+  border: 0 !important;
+  border-radius: 0 !important;
+  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+  min-height: 30px;
+  padding: 0 12px;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: #f5f9ff !important;
+  background: transparent;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.garage-view-toggle button:hover,
+.garage-zoom-controls button:hover {
+  background: rgba(255, 179, 71, 0.18);
+  color: #fff;
+}
+.garage-view-toggle button.on {
+  background: linear-gradient(180deg, var(--orange-hi), var(--orange)) !important;
+  color: #0b0f1e !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.55);
+}
+.light-bank {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(6, 10, 24, 0.72);
+  border: 1px solid rgba(255, 179, 71, 0.22);
+  gap: 6px;
+}
+.garage-detail .btn,
+.detail-actions .btn,
+.garage-actions .btn {
+  clip-path: var(--chamfer-sm);
+}
+
+/* 5. Track / Stage Select — Zero clipped subtitles & balanced density */
+.stage-list {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px !important;
+  flex: 1;
+}
+.stage-card {
+  flex: 1;
+  min-height: 76px;
+  padding: 12px 14px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border: 1px solid rgba(216, 180, 90, 0.18);
+  background: rgba(11, 17, 42, 0.72);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.stage-card:hover {
+  border-color: rgba(255, 179, 71, 0.52);
+  background: rgba(18, 28, 62, 0.88);
+  transform: translateX(3px);
+}
+.stage-card.on {
+  border-color: var(--orange) !important;
+  background: linear-gradient(115deg, rgba(255, 154, 46, 0.20), rgba(14, 22, 50, 0.92)) !important;
+  box-shadow: inset 3px 0 0 var(--orange-hi), 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+.stage-card .sc-city,
+.stage-card .sc-sub,
+.stage-card .sc-meta,
+.stage-card .sc-route {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  line-height: 1.28 !important;
+}
+.stage-listpane .pane-hint {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule-soft);
+}
+.stage-detail,
+.stage-dossier {
+  display: flex;
+  flex-direction: column;
+}
+.stage-dossier .dossier-copy,
+.stage-dossier p { line-height: 1.58; color: rgba(226, 234, 246, 0.88); }
+
+/* 6. Live Race HUD — Desktop readability, glass buttons & clean alignment */
+.hud-top {
+  gap: 8px;
+}
+.hud-block,
+.hud-ident {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 194, 92, 0.22);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
+}
+.hud-value, .hud-time, .gauge-num span {
+  font-variant-numeric: tabular-nums;
+}
+.hud-best,
+.hud-car,
+.hud-radio,
+.hud-map .hud-kicker,
+.gauge-num em,
+.gauge-gear span {
+  color: rgba(232, 239, 250, 0.88) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.hud-block.hud-hint {
+  cursor: pointer;
+  padding: 6px 12px !important;
+  border: 1px solid rgba(255, 194, 92, 0.42) !important;
+  background: rgba(12, 18, 40, 0.88) !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+}
+.hud-block.hud-hint:hover {
+  background: rgba(255, 154, 46, 0.24) !important;
+  border-color: var(--orange-hi) !important;
+  transform: translateY(-1px);
+}
+.hud-block.hud-hint .hud-kicker { color: var(--orange-hi) !important; font-weight: 800; }
+.hud-block.hud-hint .hud-small { color: #f5f9ff !important; font-weight: 700; }
+
+/* Align Race Assistant flush with top-right & minimap edge */
+.hud-assist {
+  right: calc(env(safe-area-inset-right, 0px) + 18px) !important;
+  min-width: 168px;
+  padding: 8px 14px !important;
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 194, 92, 0.28) !important;
+  border-left: 3px solid var(--orange-hi) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  text-align: right;
+}
+
+/* Sleek single-line Zone Popup sitting clear below the start gantry */
+.zone-popup {
+  top: calc(env(safe-area-inset-top, 0px) + 74px) !important;
+  padding: 8px 20px !important;
+  max-width: min(92vw, 440px);
+  background: rgba(8, 12, 28, 0.90) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 194, 92, 0.34) !important;
+  border-bottom: 2px solid var(--orange) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  text-align: center;
+}
+.zone-popup-name {
+  text-wrap: balance;
+  letter-spacing: 0.08em;
+}
+.zone-popup-sub {
+  color: rgba(226, 234, 246, 0.84) !important;
+}
+
+/* Crisp glass scrim on Gauge & Minimap */
+.hud-gauge-wrap {
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
+}
+.hud-map {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 194, 92, 0.26) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.50);
+}
+.hud-nitro-wrap {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(110, 210, 255, 0.36) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* 7. Mobile Portrait (390px) — Always show Pause/CAM, declutter upper road view */
+@media (max-width: 760px) {
+  .hud-block.hud-hint { display: none !important; }
+  .hud-pause,
+  .hud-cam {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+    height: 38px !important;
+    min-width: 42px !important;
+    padding: 0 10px !important;
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: #f5f9ff !important;
+    background: rgba(8, 12, 28, 0.88) !important;
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 194, 92, 0.48) !important;
+    border-radius: 6px;
+    z-index: 60 !important;
+  }
+  .hud-pause { right: calc(env(safe-area-inset-right, 0px) + 10px) !important; }
+  .hud-cam { right: calc(env(safe-area-inset-right, 0px) + 60px) !important; font-size: 10px; }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* Bottom-center NOS bar cleanly between speedometer and minimap */
+  .hud-nitro-wrap {
+    top: auto !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 22px) !important;
+    right: auto !important;
+    left: 50% !important;
+    transform: translateX(-50%);
+    width: 118px !important;
+    padding: 5px 8px !important;
+  }
+  .hud-assist {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 10px) !important;
+    min-width: 0 !important;
+    padding: 4px 10px !important;
+    font-size: 10px !important;
+  }
+  .hud-style {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    left: calc(env(safe-area-inset-left, 0px) + 10px) !important;
+    bottom: auto !important;
+  }
+  .zone-popup {
+    top: calc(env(safe-area-inset-top, 0px) + 106px) !important;
+    padding: 6px 14px !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .zone-popup-name { font-size: 13px !important; }
+  .zone-popup-sub { font-size: 10px !important; }
+}
 </style>
 </head>
 <body>
@@ -5457,7 +5779,7 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
 
         <footer class="splash-foot">
           <span class="legal">Fan-made tribute. Not affiliated with EA.</span>
-          <span class="build">File:// offline build · v1.0</span>
+          <span class="build">Offline-ready · 21 real cars</span>
         </footer>
       </div>
     </section>
@@ -5658,7 +5980,7 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
           </div>
           <div class="screen-bar-mid">
             <span class="gold-rule" aria-hidden="true"></span>
-            <span class="screen-crumb">Menu ◂ Garage ◂ Select</span>
+            <span id="garageCrumb" class="screen-crumb">Menu ◂ Garage</span>
             <span class="gold-rule" aria-hidden="true"></span>
           </div>
           <div class="screen-bar-right">
@@ -12675,6 +12997,10 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (colorBay) colorBay.style.display = '';
     updateGarageViewerControls(hasRefPhoto);
     $('garageConfirm').textContent = gameMode === 'browse' ? 'Back to menu' : 'Take the keys';
+    const gCrumb = $('garageCrumb');
+    if (gCrumb) gCrumb.textContent = gameMode === 'browse' ? 'Menu ◂ Garage' : 'Menu ◂ Garage ◂ Select';
+    const gBack = $('garageBack');
+    if (gBack) gBack.style.display = gameMode === 'browse' ? 'none' : '';
   }
   let previewLast = 0;
   let garageAngle = 2.48;
