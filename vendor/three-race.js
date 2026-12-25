@@ -2191,18 +2191,22 @@
       pe.group.scale.set(rad * 1.12, 1, rad * 0.82);
       pe.group.position.set(
         xs[pi] + (xs[pi + 1] - xs[pi]) * pf - ph.x * ROAD_HALF_W * 0.88,
-        ys[pi] + (ys[pi + 1] - ys[pi]) * pf + 0.032,
+        ys[pi] + (ys[pi + 1] - ys[pi]) * pf + 0.055,
         zs[pi] + (zs[pi + 1] - zs[pi]) * pf
       );
+      pe.core.renderOrder = 2;
+      pe.rim.renderOrder = 1;
+      pe.rim.position.y = -0.008;
       pe.group.rotation.y = yaws[pi] + (yaws[pi + 1] - yaws[pi]) * pf;
       pe.group.rotation.x = pitches[pi] + (pitches[pi + 1] - pitches[pi]) * pf;
     }
 
-    // Outside-corner glowing chevron boards for instant corner readability!
+    // World-anchored outside-corner glowing chevron boards (never strobe/jump between segments!)
     if (S.chevronPool && S.chevronPool.length) {
       let cIdx = 0;
-      for (let k = 4; k <= Math.min(54, LOOK_AHEAD) && cIdx < S.chevronPool.length; k += 5) {
+      for (let k = 2; k <= Math.min(56, LOOK_AHEAD) && cIdx < S.chevronPool.length; k++) {
         const ws = ((baseIdx + k) % track.N + track.N) % track.N;
+        if (ws % 5 !== 0) continue;
         const cv = track.segments[ws].curve || 0;
         if (Math.abs(cv) < 0.72) continue;
         const pi = k + LOOK_BEHIND;
@@ -2361,19 +2365,23 @@
     }
 
     S.camX += (targetPx * 0.88 - S.camX) * dampK;
-    const lookTargetX = targetPx * 0.78 + xs[LOOK_BEHIND + 14] * 0.22;
+    const lookIdx = LOOK_BEHIND + 14;
+    const rawLookX = xs[lookIdx] + (xs[lookIdx + 1] - xs[lookIdx]) * basePct;
+    const rawLookY = ys[lookIdx] + (ys[lookIdx + 1] - ys[lookIdx]) * basePct;
+    const lookTargetX = targetPx * 0.78 + rawLookX * 0.22;
     S.camLookX += (lookTargetX - S.camLookX) * dampK;
-    S.camRoll += (-(race.roll || 0) * 0.16 - S.camRoll) * dampK;
+    S.camRoll += (-(race.roll || 0) * 0.14 - S.camRoll) * dampK;
 
-    const hitShake = !paused && (race.shake || 0) > 0.05 ? race.shake * 0.10 : 0;
-    const sx = hitShake ? (Math.random() - 0.5) * hitShake : 0;
-    const sy = hitShake ? (Math.random() - 0.5) * hitShake : 0;
+    // Smooth damped harmonic suspension thump (no random per-frame white-noise stutter!)
+    const hitShake = !paused && (race.shake || 0) > 0.04 ? Math.min(0.65, race.shake) * 0.075 : 0;
+    const sx = hitShake ? Math.cos(now * 0.031) * hitShake * 0.42 : 0;
+    const sy = hitShake ? Math.sin(now * 0.047) * hitShake * 0.75 : 0;
     const wreckPull = (p.wreckTimer || 0) > 0 ? Math.min(1, (1.6 - p.wreckTimer) * 2.5) * 2.6 : 0;
 
     S.camera.rotation.set(0, 0, 0);
     if (camMode === 'hood') {
       S.camera.position.set(targetPx + sx, 1.38 + sy, 0.95);
-      S.camera.lookAt(S.camLookX, 1.0 + ys[LOOK_BEHIND + 14] * 0.35, 34);
+      S.camera.lookAt(S.camLookX, 1.0 + rawLookY * 0.35, 34);
     } else if (camMode === 'close') {
       S.camera.position.set(S.camX + sx, 1.72 + sy + wreckPull * 0.3, -4.7 - wreckPull);
       S.camera.lookAt(S.camLookX, 0.96, 20);

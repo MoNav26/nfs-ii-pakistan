@@ -133,7 +133,14 @@
   }
 
   function ensureInit(hostEl) {
-    if (STATE.ok && STATE.canvas && STATE.canvas.parentElement === hostEl) return true;
+    if (STATE.ok && STATE.canvas) {
+      if (hostEl && STATE.canvas.parentElement !== hostEl) {
+        hostEl.appendChild(STATE.canvas);
+        STATE.lastW = 0; STATE.lastH = 0;
+        STATE.camDist = 0;
+      }
+      return true;
+    }
     if (!canUseThree() || !hostEl) return false;
     const THREE = window.THREE;
 
