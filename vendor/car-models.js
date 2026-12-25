@@ -226,8 +226,10 @@
     if (SHARED_MATS) return SHARED_MATS;
     const THREE = window.THREE;
     SHARED_MATS = {
-      glass: markShared(new THREE.MeshStandardMaterial({ color: 0x071320, metalness: 0.94, roughness: 0.05, transparent: true, opacity: 0.88 })),
-      glassDark: markShared(new THREE.MeshStandardMaterial({ color: 0x050c16, metalness: 0.92, roughness: 0.08 })),
+      glass: markShared(THREE.MeshPhysicalMaterial
+        ? new THREE.MeshPhysicalMaterial({ color: 0x0a1929, metalness: 0.86, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.74, side: THREE.DoubleSide, envMapIntensity: 1.4 })
+        : new THREE.MeshStandardMaterial({ color: 0x0a1929, metalness: 0.92, roughness: 0.05, transparent: true, opacity: 0.76, side: THREE.DoubleSide })),
+      glassDark: markShared(new THREE.MeshStandardMaterial({ color: 0x06111c, metalness: 0.90, roughness: 0.06, transparent: true, opacity: 0.86, side: THREE.DoubleSide })),
       trim: markShared(new THREE.MeshStandardMaterial({ color: 0x161920, metalness: 0.18, roughness: 0.72 })),
       trimGloss: markShared(new THREE.MeshStandardMaterial({ color: 0x101318, metalness: 0.45, roughness: 0.30 })),
       seam: markShared(new THREE.MeshBasicMaterial({ color: 0x090b10 })),
@@ -1165,12 +1167,13 @@
     addBox(g, 0.012, 0.11, 0.14, -(W / 2 + 0.005), beltY - 0.10, -L * 0.32, mats.seam);
     addBox(g, W * 0.22, 0.032, 0.022, 0, Math.min(H - 0.06, beltY + 0.08), bR - 0.036, mats.brake);
 
-    // Showroom interior silhouette: dash cowl + twin front seat headrests visible through tinted glass
+    // Showroom interior silhouette: dash cowl + twin front seat headrests + rear-view mirror visible through tinted glass
     if (high) {
       addBox(g, cabW * 0.78, 0.14, 0.26, 0, beltY + 0.04, bF - 0.18, mats.well);
       for (const sx of [-1, 1]) {
         addBox(g, cabW * 0.18, 0.16, 0.09, sx * cabW * 0.22, beltY + cabH * 0.34, (rF + rR) * 0.5 + 0.05, mats.trim);
       }
+      addBox(g, 0.14, 0.04, 0.03, 0, H - 0.10, rF - 0.04, mats.trim);
     }
 
     // 7. RECESSED WHEEL ARCHES, MUDFLAPS & DETAILED MULTI-SPOKE WHEELS
@@ -1436,6 +1439,47 @@
     box.getSize(size);
     inner.position.set(-center.x, -box.min.y + 0.02, -center.z);
     inner.updateMatrixWorld(true);
+
+    // Upgrade ALL existing window/glass meshes across international naming conventions
+    // (fixes opaque civic95/e30/city95, frosted lancer/pajero, invisible hilux op=0.05).
+    const glbGlassMat = THREE.MeshPhysicalMaterial
+      ? new THREE.MeshPhysicalMaterial({ color: 0x0a1929, metalness: 0.86, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 })
+      : new THREE.MeshStandardMaterial({ color: 0x0a1929, metalness: 0.90, roughness: 0.06, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+    const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|cabglass/i;
+    const glassExcludeRE = /headlight|taillight|lamp|lampu|fog|indicator|emblem|orvm|mirror|rim|wheel|tire/i;
+    let upgradedGlassCount = 0;
+    inner.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const lbl = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
+      const isNamedGlass = glassIncludeRE.test(lbl) && !glassExcludeRE.test(lbl);
+      const isExistingTrans = mats.some(m => m && m.transparent && m.opacity < 0.92) && !glassExcludeRE.test(lbl);
+      if (isNamedGlass || isExistingTrans) {
+        o.material = Array.isArray(o.material) ? mats.map(() => glbGlassMat) : glbGlassMat;
+        o.castShadow = false;
+        o.receiveShadow = false;
+        upgradedGlassCount++;
+      }
+    });
+    // Fallback for baked single-material GLBs with ZERO separate glass meshes (e.g. merc70, w123):
+    // add fitted flush dark-smoked glass greenhouse overlays (windshield, rear glass, side windows).
+    if (upgradedGlassCount === 0) {
+      const gw = (size.x || targetW) * 0.74;
+      const gh = Math.max(0.32, size.y * 0.31);
+      const beltY = size.y * 0.54 + 0.02;
+      const fLen = gh * 1.18;
+      const rLen = gh * 1.12;
+      const fGlass = addBox(root, gw, fLen, 0.028, 0, beltY + gh * 0.54, targetL * 0.145, glbGlassMat);
+      fGlass.rotation.x = -0.62;
+      const rGlass = addBox(root, gw * 0.94, rLen, 0.028, 0, beltY + gh * 0.52, -targetL * 0.285, glbGlassMat);
+      rGlass.rotation.x = 0.58;
+      const sideLen = targetL * 0.38;
+      const sideX = (size.x || targetW) * 0.425;
+      for (const sx of [-1, 1]) {
+        const sg = addBox(root, 0.024, gh * 0.88, sideLen, sx * sideX, beltY + gh * 0.52, -targetL * 0.075, glbGlassMat);
+        sg.rotation.z = sx * 0.16;
+      }
+    }
 
     // Collect wheel meshes if named (and strictly centered on their pivot), and enable shadows on opaque meshes
     const wheels = [];
