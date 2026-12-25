@@ -11350,7 +11350,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js"></script>
 <script src="./vendor/three-postfx.js"></script>
-<script src="./vendor/car-models.js?v=12"></script>
+<script src="./vendor/car-models.js?v=13"></script>
 <script src="./vendor/three-showroom.js"></script>
 <script src="./vendor/tracks/karachi.js"></script>
 <script src="./vendor/tracks/lahore.js"></script>
@@ -11362,7 +11362,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/nfs-audio-ext.js"></script>
 <script src="./vendor/districts.js"></script>
 <script src="./vendor/street-life.js"></script>
-<script src="./vendor/three-race.js"></script>
+<script src="./vendor/three-race.js?v=13"></script>
   <script>
 
 /* ============================================================
@@ -11883,12 +11883,25 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const difficulty = save.settings.difficulty;
     const aiScale = difficulty === 'rookie' ? 0.88 : difficulty === 'elite' ? 1.055 : 1;
 
+    // True rival leveling: match rival cars to player class/upgrades, scale gently
+    // with career wins, and escalate across Championship rounds.
+    const eff = getEffectiveCar(car);
+    const upg = getCarUpgrades(car.id);
+    const upgAvg = ((upg.engine || 0) + (upg.tires || 0) + (upg.brakes || 0) + (upg.nitro || 0)) / 12;
+    const careerWins = (save.career && save.career.wins) || 0;
+    const careerLvl = clamp(careerWins * 0.012, 0, 0.12);
+    const champBoost = mode === 'champ' && typeof champ !== 'undefined' && champ ? clamp((champ.round || 0) * 0.025, 0, 0.125) : 0;
+    const rivalTuneMul = 1.0 + upgAvg * 0.14 + careerLvl * 0.65 + champBoost;
+    const rivalPool = CARS.filter(c => c.id !== car.id).slice().sort((a, b) => Math.abs(a.topSpeed - eff.topSpeed) - Math.abs(b.topSpeed - eff.topSpeed));
     const rivalCount = mode === 'time' || mode === 'checkpoint' ? 0 : mode === 'knockout' ? 5 : 7;
     const rivals = rivalCount === 0 ? [] : RIVALS.slice(0, rivalCount).map((r, i) => {
-      const rc = findCar(r.carId);
+      const stockRc = findCar(r.carId);
+      const rc = rivalPool[i] || stockRc;
       const row = Math.floor(i / 2), col = i % 2;
+      const leveledSkill = clamp((r.skill || 0.9) + careerLvl * 0.55 + champBoost * 0.5, 0.72, 1.08);
       return {
-        name: r.name, bio: r.bio || '', car: rc, skill: r.skill || 0.9,
+        name: r.name, bio: r.bio || '', car: rc, skill: leveledSkill,
+        tuneMul: rivalTuneMul,
         personality: RIVAL_PERSONALITIES[i % RIVAL_PERSONALITIES.length],
         colorIdx: clamp(r.color | 0, 0, 5),
         z: 380 + row * 620 + col * 110,
@@ -11913,7 +11926,6 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (mode === 'time') rivals.push(ghostCar);
     }
 
-    const eff = getEffectiveCar(car);
     const player = {
       car, eff, color: car.colors[selectedColor] || car.colors[0],
       z: 0, x: 0, speed: 0, lap: 0,
@@ -12580,8 +12592,8 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       // Personality modifiers
       const cornerBrake = pers === 'lateBraker' ? 0.036 : pers === 'smooth' ? 0.042 : pers === 'chaotic' ? 0.055 : 0.048;
       const paceBonus = pers === 'aggressive' ? 1.03 : pers === 'underdog' ? 0.96 : 1.0;
-      const cap = Math.min(r.car.topSpeed * 1.08, pTop * (1.0 + (r.skill - 0.9) * 0.48)) * paceBonus;
-      let target = cap * (0.77 + r.skill * 0.17) * r.aiScale;
+      const cap = Math.min(r.car.topSpeed * 1.12 * (r.tuneMul || 1), pTop * (1.0 + (r.skill - 0.9) * 0.50)) * paceBonus;
+      let target = cap * (0.78 + r.skill * 0.17) * r.aiScale;
       target *= 1 - Math.min(0.32, corner * cornerBrake);
       if (race.fx.rain > 0.4) target *= 0.93;
 
@@ -12642,17 +12654,50 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         }
       }
       if (race.time >= 1.5 && !r.finished && !r.eliminated && r.collisionCd <= 0) {
+        // Rival-vs-rival realistic rubbing & momentum exchange
+        for (const o of race.rivals) {
+          if (o === r || o.ghost || o.finished || o.eliminated || (o.collisionCd || 0) > 0) continue;
+          const dzR = relZ(o.z, r.z);
+          const dxR = r.x - o.x;
+          if (Math.abs(dzR) < 260 && Math.abs(dxR) < 0.22) {
+            const mR = r.car.weight || 1000, mO = o.car.weight || 1000;
+            const totM = mR + mO;
+            const push = dxR === 0 ? (r.x >= 0 ? -1 : 1) : Math.sign(dxR);
+            const sep = (0.24 - Math.abs(dxR)) + 0.04;
+            r.x = clamp(r.x + push * sep * (mO / totM), -0.88, 0.88);
+            o.x = clamp(o.x - push * sep * (mR / totM), -0.88, 0.88);
+            r.targetX = clamp(r.x + push * 0.08, -0.82, 0.82);
+            o.targetX = clamp(o.x - push * 0.08, -0.82, 0.82);
+            // Exchange longitudinal momentum smoothly
+            const relV = r.speed - o.speed;
+            if (dzR > 0 && relV > 0) {
+              r.speed = Math.max(18, r.speed - relV * 0.55 * (mO / totM));
+              o.speed = Math.min(o.car.topSpeed * 1.15, o.speed + relV * 0.55 * (mR / totM));
+            } else {
+              r.speed *= 0.96; o.speed *= 0.96;
+            }
+            r.collisionCd = 0.45; o.collisionCd = 0.45;
+            r.laneLock = 0.7; o.laneLock = 0.7;
+            if (Math.abs(relZ(r.z, race.player.z)) < 1100) {
+              try { window.NFSAudioExt?.event?.('crash', 0.22); } catch (e) {}
+            }
+            break;
+          }
+        }
         for (const t of track.traffic) {
           const dz = relZ(t.z, r.z);
           const lat = 0.14 + 0.12 * (t.width || 0.8);
           const hitLen = t.kind === 'bus' ? 420 : t.kind === 'truck' ? 370 : t.kind === 'motorbike' ? 160 : t.kind === 'rickshaw' ? 190 : 250;
           if (Math.abs(dz) < hitLen && Math.abs(t.x - r.x) < lat) {
+            const tMass = t.kind === 'bus' ? 3200 : t.kind === 'truck' ? 2800 : t.kind === 'motorbike' ? 260 : t.kind === 'rickshaw' ? 480 : 1150;
+            const rMass = r.car.weight || 1000;
+            const hitRatio = clamp(tMass / (tMass + rMass), 0.22, 0.82);
             let pushDir = r.x === t.x ? (r.x >= 0 ? -1 : 1) : Math.sign(r.x - t.x);
             if (Math.abs(t.x + pushDir * (lat + 0.16)) > 0.88) pushDir = -pushDir;
             r.x = clamp(t.x + pushDir * (lat + 0.14), -0.88, 0.88);
             r.targetX = clamp(r.x + pushDir * 0.12, -0.82, 0.82);
             r.laneLock = 0.9;
-            r.speed = Math.max(18, Math.min(r.speed * 0.58, (t.speed || 55) * 0.92));
+            r.speed = Math.max(18, r.speed * (1 - hitRatio * 0.42) + (t.speed || 50) * hitRatio * 0.28);
             r.collisionCd = 0.65;
             if (Math.abs(relZ(r.z, race.player.z)) < 1400) {
               try { window.NFSAudioExt?.event?.('crash', 0.32); } catch (e) {}
@@ -12699,7 +12744,18 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       const hitLen = t.kind === 'bus' ? 420 : t.kind === 'truck' ? 370 : t.kind === 'motorbike' ? 160 : t.kind === 'rickshaw' ? 190 : 250;
       const dx = Math.abs(t.x - p.x);
       if (p.collisionCd <= 0 && Math.abs(dz) < hitLen && dx < lat) {
-        hitTraffic(t.x, dz, 0.78, t.kind === 'cart' ? 'CART!' : 'TRAFFIC!');
+        const tMass = t.kind === 'bus' ? 3400 : t.kind === 'truck' ? 2800 : t.kind === 'motorbike' ? 240 : t.kind === 'rickshaw' ? 460 : 1150;
+        const pMass = p.car.weight || 1000;
+        const isRearEnd = dz > hitLen * 0.35 && dx < lat * 0.72;
+        const relSpd = Math.max(0, p.speed - (t.speed || 45));
+        const severity = clamp((isRearEnd ? relSpd / 120 : p.speed / 190) * (tMass / (tMass + pMass)) * 1.45, 0.18, 1.0);
+        if (isRearEnd) {
+          // Real forward momentum transfer on nose-to-tail impact
+          const loss = relSpd * clamp(tMass / (tMass + pMass), 0.25, 0.82) * 0.75;
+          p.speed = Math.max(12, p.speed - loss);
+          t.speed = Math.min(115, (t.speed || 45) + relSpd * clamp(pMass / (tMass + pMass), 0.15, 0.55) * 0.5);
+        }
+        hitTraffic(t.x, dz, isRearEnd ? 0.96 : 0.88 - severity * 0.08, t.kind === 'cart' ? 'CART!' : isRearEnd ? 'SHUNT!' : 'TRAFFIC!', severity, isRearEnd ? 'rear' : 'side');
         return;
       }
       if (!t.nearMissed && p.collisionCd <= 0 && p.speed > 75 && dz < 40 && dz > -160 && dx >= lat && dx < lat + 0.38) {
@@ -12718,12 +12774,29 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     for (const r of race.rivals) {
       if (r.ghost || r.eliminated) continue;
       const dz = relZ(r.z, p.z);
-      if (Math.abs(dz) < 300 && Math.abs(r.x - p.x) < 0.20) {
+      const dx = Math.abs(r.x - p.x);
+      if (Math.abs(dz) < 300 && dx < 0.22) {
+        const mP = p.car.weight || 1000, mR = r.car.weight || 1000;
+        const totM = mP + mR;
+        const isRearEnd = dz > 115 && dx < 0.15;
         const pushDir = p.x <= r.x ? -1 : 1;
-        r.x = clamp(r.x - pushDir * 0.15, -0.85, 0.85);
-        p.x = clamp(p.x + pushDir * 0.14, -1.85, 1.85);
-        r.speed *= 0.92;
-        hitTraffic(r.x, dz, 0.86, 'CONTACT!');
+        const sep = (0.24 - dx) + 0.05;
+        r.x = clamp(r.x - pushDir * sep * (mP / totM), -0.88, 0.88);
+        p.x = clamp(p.x + pushDir * sep * (mR / totM), -1.85, 1.85);
+        r.targetX = clamp(r.x - pushDir * 0.12, -0.82, 0.82);
+        r.laneLock = 0.7;
+        const relSpd = p.speed - r.speed;
+        const sev = clamp(Math.abs(relSpd) / 110 + (isRearEnd ? 0.22 : 0.16), 0.18, 0.95);
+        if (isRearEnd && relSpd > 0) {
+          // Bump-draft / rear-end transfer: shove rival forward & scrub player proportionally
+          p.speed = Math.max(15, p.speed - relSpd * 0.62 * (mR / totM));
+          r.speed = Math.min(r.car.topSpeed * 1.16 * (r.tuneMul || 1), r.speed + relSpd * 0.68 * (mP / totM));
+        } else {
+          // Side-swipe rub: small scrub, lateral wobble
+          r.speed = Math.max(15, r.speed * (0.96 - sev * 0.04));
+        }
+        r.collisionCd = 0.42;
+        hitTraffic(r.x, dz, isRearEnd ? 0.98 : 0.93, isRearEnd ? 'SHUNT!' : 'TRADE PAINT!', sev, isRearEnd ? 'rear' : 'side');
         return;
       }
     }
@@ -12781,18 +12854,26 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       }
     }
   }
-  function hitTraffic(otherX, dz, force, label) {
+  function hitTraffic(otherX, dz, force, label, severity, kind) {
     const p = race.player;
+    const sev = clamp(severity == null ? 0.6 : severity, 0.18, 1.0);
     p.speed *= force;
     p.cleanLap = false;
     resetStreetCred();
     const sep = p.x < otherX ? -1 : 1;
-    p.x = clamp(p.x + sep * 0.18, -1.85, 1.85);
-    p.collisionCd = 0.85;
-    bump(0.7, 'crash');
-    // Guard against wrapping backwards across z=0 (which previously granted a free lap!)
-    if (dz > 0 && p.z > 95) p.z -= 90;
-    showMsg(label || 'TRAFFIC!', 0.9);
+    const pushAmt = kind === 'rear' ? 0.06 : 0.12 + sev * 0.10;
+    p.x = clamp(p.x + sep * pushAmt, -1.85, 1.85);
+    // Physical chassis reaction: roll lean, steer kick, nose dive, camera shake & sparks
+    p.lean = clamp((p.lean || 0) + sep * (0.14 + sev * 0.22), -0.45, 0.45);
+    p.steer = clamp(p.steer + sep * (0.18 + sev * 0.26), -1.35, 1.35);
+    if (kind === 'rear') p.squat = clamp((p.squat || 0) - 0.16 * sev, -0.35, 0.35);
+    const shakeMul = save.settings.reducedMotion ? 0.2 : 1;
+    race.shake = Math.max(race.shake || 0, (0.28 + sev * 0.58) * shakeMul);
+    p.collisionCd = kind === 'side' ? 0.38 : 0.52;
+    bump(0.35 + sev * 0.55, sev > 0.48 ? 'crash' : 'curb');
+    try { spawnSparks(W * (0.5 - sep * 0.09), H * 0.69, Math.round(7 + sev * 12)); } catch (e) {}
+    try { window.NFSPlatform?.haptic?.('crash', sev * 0.8); } catch (e) {}
+    showMsg(label || 'CONTACT!', 0.85);
   }
   function spawnSparks(x, y, count, tint) {
     if (!race || save.settings.reducedMotion) return;

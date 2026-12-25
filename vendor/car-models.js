@@ -161,6 +161,58 @@
     return TRUCK_ART_TEX;
   }
 
+  function getBeamRibbonMat() {
+    if (SHARED_MATS && SHARED_MATS._beamRibbon) return SHARED_MATS._beamRibbon;
+    const THREE = window.THREE;
+    if (typeof document === 'undefined') return null;
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
+    const c = cv.getContext('2d');
+    const gY = c.createLinearGradient(0, 128, 0, 0);
+    gY.addColorStop(0.0, 'rgba(255,244,218,0.55)');
+    gY.addColorStop(0.28, 'rgba(255,232,188,0.22)');
+    gY.addColorStop(0.72, 'rgba(255,222,168,0.05)');
+    gY.addColorStop(1.0, 'rgba(255,220,160,0.0)');
+    c.fillStyle = gY;
+    c.fillRect(0, 0, 64, 128);
+    // Soft horizontal Gaussian vignette so edges never read as sharp cone borders
+    c.globalCompositeOperation = 'destination-in';
+    const gX = c.createLinearGradient(0, 0, 64, 0);
+    gX.addColorStop(0.0, 'rgba(255,255,255,0)');
+    gX.addColorStop(0.32, 'rgba(255,255,255,0.75)');
+    gX.addColorStop(0.5, 'rgba(255,255,255,1)');
+    gX.addColorStop(0.68, 'rgba(255,255,255,0.75)');
+    gX.addColorStop(1.0, 'rgba(255,255,255,0)');
+    c.fillStyle = gX;
+    c.fillRect(0, 0, 64, 128);
+    const tex = markOwned(new THREE.CanvasTexture(cv));
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.0,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    if (SHARED_MATS) SHARED_MATS._beamRibbon = mat;
+    return mat;
+  }
+
+  function addSoftHeadBeams(parent, halfSpanX, heightY, frontZ, len) {
+    const THREE = window.THREE;
+    if (THREE.AdditiveBlending === undefined) return [];
+    const baseMat = getBeamRibbonMat();
+    if (!baseMat) return [];
+    const mat = baseMat.clone();
+    const geo = new THREE.PlaneGeometry(1.65, len);
+    geo.rotateX(-Math.PI / 2 + 0.045);
+    const out = [];
+    for (const sx of [-1, 1]) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(sx * halfSpanX, Math.max(0.34, heightY * 0.62), frontZ + len * 0.48);
+      m.rotation.y = sx * 0.03;
+      m.visible = false;
+      parent.add(m);
+      out.push(m);
+    }
+    return out;
+  }
+
   function makePlateTexture(text, bg) {
     const key = (text || 'PAK-97') + '|' + (bg || '#ece7d6');
     if (PLATE_CACHE.has(key)) return PLATE_CACHE.get(key);
@@ -1202,33 +1254,15 @@
       }
     }
 
-    // Optional forward headlight spotlight + volumetric beam cones for player car in race mode
-    const headCones = [];
+    // Optional forward headlight spotlight + soft feathered gradient beams for player car
+    let headCones = [];
     if (opts.isPlayer && !high) {
-      const beam = new THREE.SpotLight(0xffe9ba, 1.4, 38, Math.PI / 5, 0.55, 1.2);
+      const beam = new THREE.SpotLight(0xffe9ba, 0.95, 42, Math.PI / 4.6, 0.85, 1.35);
       beam.position.set(0, hy, L / 2 + 0.12);
       beam.target.position.set(0, 0, L / 2 + 24);
       g.add(beam);
       g.add(beam.target);
-      if (THREE.AdditiveBlending !== undefined) {
-        const coneGeo = getCylGeo(0.10, 0.54, 11.0, 10);
-        const coneMat = new THREE.MeshBasicMaterial({
-          color: 0xffe8b0,
-          transparent: true,
-          opacity: 0.0,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          side: THREE.DoubleSide
-        });
-        for (const sx of [-1, 1]) {
-          const cm = new THREE.Mesh(coneGeo, coneMat);
-          cm.rotation.x = Math.PI / 2 + 0.005;
-          cm.position.set(sx * W * 0.34, Math.max(0.60, hy), L / 2 + 5.6);
-          cm.visible = false;
-          g.add(cm);
-          headCones.push(cm);
-        }
-      }
+      headCones = addSoftHeadBeams(g, W * 0.34, hy, L / 2, 10.5);
     }
 
     g.userData = {
@@ -1633,28 +1667,10 @@
       root.add(sh);
     }
 
-    // Player volumetric headlight beam cones in race mode
-    const headCones = [];
-    if (opts.isPlayer && opts.detail === 'race' && THREE.AdditiveBlending !== undefined) {
-      const coneGeo = getCylGeo(0.10, 0.54, 11.0, 10);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: 0xffe8b0,
-        transparent: true,
-        opacity: 0.0,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide
-      });
-      const hy = Math.max(0.60, size.y * 0.42);
-      for (const sx of [-1, 1]) {
-        const cm = new THREE.Mesh(coneGeo, coneMat);
-        cm.rotation.x = Math.PI / 2 + 0.005;
-        cm.position.set(sx * targetW * 0.34, hy, targetL / 2 + 5.6);
-        cm.visible = false;
-        root.add(cm);
-        headCones.push(cm);
-      }
-    }
+    // Soft feathered twin-beam gradient ribbons in race mode (replaces harsh solid cones)
+    const headCones = (opts.isPlayer && opts.detail === 'race')
+      ? addSoftHeadBeams(root, targetW * 0.34, Math.max(0.55, size.y * 0.42), targetL / 2, 10.5)
+      : [];
 
     root.userData = {
       brakeMats,

@@ -1165,18 +1165,36 @@
       S.starPoints.visible = false;
       scene.add(S.starPoints);
 
-      // Soft additive ground headlight beam for dusk/night driving
-      const beamCv = document.createElement('canvas'); beamCv.width = 64; beamCv.height = 128;
+      // Realistic twin-beam asymmetric halogen low-beam road pool for dusk/night
+      const beamCv = document.createElement('canvas'); beamCv.width = 256; beamCv.height = 256;
       const bc = beamCv.getContext('2d');
-      const bg = bc.createLinearGradient(0, 128, 0, 0);
-      bg.addColorStop(0, 'rgba(255,244,214,0.85)');
-      bg.addColorStop(0.55, 'rgba(255,236,195,0.28)');
-      bg.addColorStop(1, 'rgba(255,230,180,0)');
-      bc.fillStyle = bg;
-      bc.beginPath(); bc.moveTo(18, 128); bc.lineTo(46, 128); bc.lineTo(64, 0); bc.lineTo(0, 0); bc.closePath(); bc.fill();
+      bc.clearRect(0, 0, 256, 256);
+      bc.globalCompositeOperation = 'lighter';
+      for (const [cx, spread] of [[96, 62], [160, 62]]) {
+        const rg = bc.createRadialGradient(cx, 240, 4, cx, 118, spread * 1.9);
+        rg.addColorStop(0.0, 'rgba(255,244,214,0.82)');
+        rg.addColorStop(0.28, 'rgba(255,232,185,0.34)');
+        rg.addColorStop(0.65, 'rgba(255,218,162,0.08)');
+        rg.addColorStop(1.0, 'rgba(255,210,150,0.0)');
+        bc.fillStyle = rg;
+        bc.save();
+        bc.translate(cx, 240);
+        bc.scale(0.68, 1.95);
+        bc.beginPath(); bc.arc(0, -60, 74, 0, Math.PI * 2); bc.fill();
+        bc.restore();
+      }
+      // Smooth longitudinal fade to zero at bumper & horizon tip
+      bc.globalCompositeOperation = 'destination-in';
+      const fadeY = bc.createLinearGradient(0, 256, 0, 0);
+      fadeY.addColorStop(0.0, 'rgba(255,255,255,0)');
+      fadeY.addColorStop(0.10, 'rgba(255,255,255,0.95)');
+      fadeY.addColorStop(0.58, 'rgba(255,255,255,0.42)');
+      fadeY.addColorStop(1.0, 'rgba(255,255,255,0)');
+      bc.fillStyle = fadeY;
+      bc.fillRect(0, 0, 256, 256);
       const beamTex = new THREE.CanvasTexture(beamCv); beamTex._nfsOwned = true;
-      const beamGeo = new THREE.PlaneGeometry(5.6, 26); beamGeo.rotateX(-Math.PI / 2);
-      S.playerHeadGlow = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      const beamGeo = new THREE.PlaneGeometry(6.8, 22); beamGeo.rotateX(-Math.PI / 2);
+      S.playerHeadGlow = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
       S.playerHeadGlow.visible = false;
       scene.add(S.playerHeadGlow);
 
@@ -2158,16 +2176,16 @@
       if (S.playerGroup && S.playerGroup.userData.headCones) {
         const cones = S.playerGroup.userData.headCones;
         for (let i = 0; i < cones.length; i++) {
-          cones[i].visible = nightFac > 0.08 && camMode !== 'hood';
-          if (cones[i].material) cones[i].material.opacity = nightFac * 0.34;
+          cones[i].visible = nightFac > 0.14 && camMode !== 'hood';
+          if (cones[i].material) cones[i].material.opacity = nightFac * 0.16;
         }
       }
       if (S.playerHeadGlow) {
-        S.playerHeadGlow.visible = nightFac > 0.08;
+        S.playerHeadGlow.visible = nightFac > 0.12;
         if (S.playerHeadGlow.visible) {
-          S.playerHeadGlow.material.opacity = nightFac * 0.42;
-          S.playerHeadGlow.position.set(targetPx, 0.08, 14.5);
-          S.playerHeadGlow.rotation.y = -(p.bodyYaw || 0) * 0.45;
+          S.playerHeadGlow.material.opacity = nightFac * 0.30;
+          S.playerHeadGlow.position.set(targetPx, 0.06, 12.2);
+          S.playerHeadGlow.rotation.y = -(p.bodyYaw || 0) * 0.35;
         }
       }
     }
