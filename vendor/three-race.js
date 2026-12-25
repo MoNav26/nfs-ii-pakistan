@@ -1739,6 +1739,7 @@
                 }
               });
               optimizeProp(obj);
+              obj.visible = false;
               S.scene.add(obj);
               le = { obj, side };
               S.wsLampMap.set(ws, le);
@@ -1764,6 +1765,7 @@
             optimizeProp(leftObj);
             leftObj.userData.assignedWs = ws;
             leftObj.userData.side = -1;
+            leftObj.visible = false;
             S.scene.add(leftObj);
             let rightObj = null;
             if (!leftSpan) {
@@ -1771,6 +1773,7 @@
               optimizeProp(rightObj);
               rightObj.userData.assignedWs = ws;
               rightObj.userData.side = 1;
+              rightObj.visible = false;
               S.scene.add(rightObj);
             }
             const lk = String(leftKind).toLowerCase(), rk = String(rightKind).toLowerCase();
@@ -1811,11 +1814,13 @@
             optimizeProp(leftBd);
             leftBd.userData.assignedWs = ws;
             leftBd.userData.backdrop = true;
+            leftBd.visible = false;
             S.scene.add(leftBd);
             const rightBd = buildModBackdrop(S.stageMod, z, ws * 3 + 2, 1, S.stageObj);
             optimizeProp(rightBd);
             rightBd.userData.assignedWs = ws;
             rightBd.userData.backdrop = true;
+            rightBd.visible = false;
             S.scene.add(rightBd);
             be = {
               left: leftBd,
