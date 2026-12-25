@@ -29,7 +29,7 @@
   }
 
   function ownTex(THREE, cv, repeatX, repeatY) {
-    const tex = new THREE.CanvasTexture(cv);
+    const tex = new THREE.CanvasTexture(cv); if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
     if (repeatX || repeatY) {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;

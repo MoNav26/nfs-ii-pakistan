@@ -33,7 +33,7 @@
     if (c && typeof drawFn === 'function') {
       drawFn(c, w, h);
     }
-    const tex = new T.CanvasTexture(cv);
+    const tex = new T.CanvasTexture(cv); if (T.sRGBEncoding !== undefined) tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
     tex.needsUpdate = true;
     tex._nfsOwned = true;
     return tex;

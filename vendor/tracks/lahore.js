@@ -38,7 +38,7 @@
   }
 
   function ownTex(canvas, THREE, opts) {
-    var tex = new THREE.CanvasTexture(canvas);
+    var tex = new THREE.CanvasTexture(canvas); if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
     tex._nfsOwned = true;
     if (THREE.sRGBEncoding !== undefined && (!opts || opts.srgb !== false)) {
       tex.encoding = THREE.sRGBEncoding;

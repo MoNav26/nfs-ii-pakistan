@@ -44,14 +44,44 @@
 
   function makeContactTexture() {
     const cv = document.createElement('canvas');
-    cv.width = 128; cv.height = 128;
+    cv.width = 256; cv.height = 256;
     const c = cv.getContext('2d');
-    const gr = c.createRadialGradient(64, 64, 6, 64, 64, 62);
-    gr.addColorStop(0, 'rgba(0,0,0,0.85)');
-    gr.addColorStop(0.5, 'rgba(0,0,0,0.42)');
+    const gr = c.createRadialGradient(128, 128, 14, 128, 128, 124);
+    gr.addColorStop(0, 'rgba(0,0,0,0.92)');
+    gr.addColorStop(0.42, 'rgba(0,0,0,0.56)');
+    gr.addColorStop(0.75, 'rgba(0,0,0,0.18)');
     gr.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+    c.fillStyle = gr; c.fillRect(0, 0, 256, 256);
     const t = new window.THREE.CanvasTexture(cv);
+    t._nfsOwned = true;
+    return t;
+  }
+
+  function makeStudioFloorTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const c = cv.getContext('2d');
+    const g = c.createRadialGradient(256, 256, 18, 256, 256, 256);
+    g.addColorStop(0, '#1e283e');
+    g.addColorStop(0.32, '#101728');
+    g.addColorStop(0.72, '#080d1a');
+    g.addColorStop(1, '#04070e');
+    c.fillStyle = g; c.fillRect(0, 0, 512, 512);
+    // Concentric brushed turntable rings
+    for (const r of [72, 108, 146, 188, 232]) {
+      c.strokeStyle = 'rgba(180,205,245,0.08)';
+      c.lineWidth = r === 146 ? 2.5 : 1;
+      c.beginPath(); c.arc(256, 256, r, 0, Math.PI * 2); c.stroke();
+    }
+    // Fine brushed metal grain
+    for (let i = 0; i < 1600; i++) {
+      const a = (i / 1600) * Math.PI * 2;
+      const r = 20 + ((i * 73) % 230);
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.06)';
+      c.fillRect(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 2, 2);
+    }
+    const t = new window.THREE.CanvasTexture(cv);
+    if (window.THREE.sRGBEncoding !== undefined) t.encoding = window.THREE.sRGBEncoding;
     t._nfsOwned = true;
     return t;
   }
@@ -135,9 +165,10 @@
 
       // A physical studio floor keeps every model grounded, including the
       // larger 4x4s and vans that otherwise float over the CSS backdrop.
+      const floorTex = makeStudioFloorTexture();
       const floor = new THREE.Mesh(
         new THREE.CircleGeometry(18, 96),
-        new THREE.MeshStandardMaterial({ color: 0x080d1b, metalness: 0.72, roughness: 0.30 })
+        new THREE.MeshStandardMaterial({ map: floorTex, color: 0xffffff, metalness: 0.72, roughness: 0.28 })
       );
       floor.rotation.x = -Math.PI / 2;
       floor.position.y = -0.085;
@@ -601,7 +632,7 @@
     if (STATE.contactTex) { STATE.contactTex.dispose(); STATE.contactTex = null; }
     if (STATE.contact) { if (STATE.contact.geometry) STATE.contact.geometry.dispose(); if (STATE.contact.material) STATE.contact.material.dispose(); STATE.contact = null; }
     if (STATE.turntable) { disposeGroup(STATE.turntable); STATE.turntable = null; }
-    if (STATE.floor) { if (STATE.floor.geometry) STATE.floor.geometry.dispose(); if (STATE.floor.material) STATE.floor.material.dispose(); STATE.floor = null; }
+    if (STATE.floor) { if (STATE.floor.geometry) STATE.floor.geometry.dispose(); if (STATE.floor.material) { if (STATE.floor.material.map) STATE.floor.material.map.dispose(); STATE.floor.material.dispose(); } STATE.floor = null; }
     if (STATE.renderer) {
       try { STATE.renderer.forceContextLoss(); } catch (e) {}
       try { STATE.renderer.dispose(); } catch (e) {}

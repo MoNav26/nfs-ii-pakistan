@@ -29,7 +29,7 @@
     cv.height = Math.min(256, h);
     const c = cv.getContext('2d');
     if (c) drawFn(c, cv.width, cv.height);
-    const tex = new THREE.CanvasTexture(cv);
+    const tex = new THREE.CanvasTexture(cv); if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 4;
     tex._nfsOwned = true;
     tex.needsUpdate = true;
     return tex;

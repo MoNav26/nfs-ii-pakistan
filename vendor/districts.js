@@ -45,10 +45,10 @@
     leaf.setAttribute('position', new T.Float32BufferAttribute(verts,3));
     leaf.setIndex(faces); leaf.computeVertexNormals();
     batch('leaf',leaf,640,new T.MeshLambertMaterial({side:T.DoubleSide}));
-    const cv=document.createElement('canvas'); cv.width=cv.height=128;
-    const c=cv.getContext('2d'), g=c.createRadialGradient(64,64,3,64,64,64);
-    g.addColorStop(0,'rgba(9,7,18,.85)'); g.addColorStop(.62,'rgba(9,7,18,.48)'); g.addColorStop(1,'rgba(9,7,18,0)');
-    c.fillStyle=g;c.fillRect(0,0,128,128);
+    const cv=document.createElement('canvas'); cv.width=cv.height=256;
+    const c=cv.getContext('2d'), g=c.createRadialGradient(128,128,8,128,128,126);
+    g.addColorStop(0,'rgba(9,7,18,.90)'); g.addColorStop(.52,'rgba(9,7,18,.52)'); g.addColorStop(1,'rgba(9,7,18,0)');
+    c.fillStyle=g;c.fillRect(0,0,256,256);
     batch('shade',new T.PlaneGeometry().rotateX(-Math.PI/2),220,new T.MeshBasicMaterial({
       map:new T.CanvasTexture(cv),transparent:true,depthWrite:false
     }));
@@ -67,13 +67,30 @@
     // Street signs face approaching traffic. Reuse the same sign faces across laps.
     function face(key,title,subtitle,bg){
       if(pools[key])return;
-      const cv=document.createElement('canvas');cv.width=768;cv.height=192;
+      const cv=document.createElement('canvas');cv.width=1024;cv.height=256;
       const c=cv.getContext('2d');
-      c.fillStyle=bg;c.fillRect(0,0,768,192);
-      c.strokeStyle='#fff1c8';c.lineWidth=5;c.strokeRect(8,8,752,176);
-      c.textAlign='center';c.fillStyle='#fff9dd';c.font='bold 86px Arial';
-      c.fillText(title,384,104,714);c.font='bold 38px Arial';c.fillText(subtitle,384,160,700);
-      const map=new T.CanvasTexture(cv);map.encoding=T.sRGBEncoding;map.anisotropy=4;
+      const sg=c.createLinearGradient(0,0,0,256);
+      sg.addColorStop(0,bg);sg.addColorStop(1,'#0c1218');
+      c.fillStyle=sg;c.fillRect(0,0,1024,256);
+      // Subtle metallic highway panel ribbing
+      c.fillStyle='rgba(255,255,255,0.035)';
+      for(let y=0;y<256;y+=8)c.fillRect(0,y,1024,2);
+      // Crisp double-beveled retroreflective border + corner rivets
+      c.strokeStyle='#fff1c8';c.lineWidth=8;c.strokeRect(10,10,1004,236);
+      c.strokeStyle='rgba(255,241,200,0.32)';c.lineWidth=2;c.strokeRect(22,22,980,212);
+      c.fillStyle='#9aa4b2';
+      for(const [rx,ry] of [[34,34],[990,34],[34,222],[990,222]]){
+        c.beginPath();c.arc(rx,ry,6,0,Math.PI*2);c.fill();
+      }
+      c.textAlign='center';
+      // Drop-shadowed typography for crisp legibility at speed
+      c.font='bold 112px Arial';
+      c.fillStyle='rgba(0,0,0,0.45)';c.fillText(title,516,138,940);
+      c.fillStyle='#fff9dd';c.fillText(title,512,134,940);
+      c.font='bold 48px Arial';
+      c.fillStyle='rgba(0,0,0,0.40)';c.fillText(subtitle,515,208,920);
+      c.fillStyle='#f6e6b4';c.fillText(subtitle,512,205,920);
+      const map=new T.CanvasTexture(cv);map.encoding=T.sRGBEncoding;map.anisotropy=8;
       batch(key,new T.PlaneGeometry(),24,new T.MeshBasicMaterial({map}));
     }
     return {pools,put,face};

@@ -126,8 +126,11 @@
       '  float d = hash21(i + vec2(1.0, 1.0));',
       '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
       '}',
-      'float fbm2(vec2 p) {',
-      '  return 0.65 * vnoise(p) + 0.35 * vnoise(p * 2.13 + vec2(1.7, 9.2));',
+      'float fbm3(vec2 p) {',
+      '  float v = 0.54 * vnoise(p);',
+      '  v += 0.30 * vnoise(p * 2.09 + vec2(1.7, 9.2));',
+      '  v += 0.16 * vnoise(p * 4.21 + vec2(6.3, 2.8));',
+      '  return v;',
       '}',
       '',
       'void main() {',
@@ -160,16 +163,20 @@
       '  float horBand = exp(-abs(d.y) * 9.0);',
       '  sky = mix(sky, mix(uSkyHor, uSunColor, 0.22 * sunFade), horBand * 0.38);',
       '',
-      '  // 2-octave drifting procedural clouds above horizon',
+      '  // 3-octave drifting procedural clouds with backlit silver-gold rims',
       '  if (d.y > 0.03) {',
       '    vec2 cuv = d.xz / (d.y + 0.16) * 1.55 + vec2(uTime * 0.014, uTime * 0.007);',
-      '    float n = fbm2(cuv);',
-      '    float cloud = smoothstep(0.62 - uCloudDensity * 0.36, 0.88 - uCloudDensity * 0.18, n);',
-      '    cloud *= smoothstep(0.03, 0.18, d.y) * smoothstep(0.98, 0.45, h);',
-      '    vec3 cDay = mix(vec3(0.92, 0.90, 0.88), uSunColor * 1.15, 0.38 + 0.35 * pow(cosTheta, 3.0));',
-      '    vec3 cNight = vec3(0.11, 0.14, 0.22);',
-      '    vec3 cCol = mix(cDay, cNight, uNight * 0.86);',
-      '    sky = mix(sky, cCol, cloud * 0.62);',
+      '    float n = fbm3(cuv);',
+      '    float nSun = fbm3(cuv + sunD.xz * 0.09);',
+      '    float edge = clamp((n - nSun) * 2.6 + 0.5, 0.0, 1.0);',
+      '    float cloud = smoothstep(0.60 - uCloudDensity * 0.36, 0.86 - uCloudDensity * 0.18, n);',
+      '    cloud *= smoothstep(0.03, 0.18, d.y) * smoothstep(0.98, 0.44, h);',
+      '    vec3 cLit = mix(vec3(0.96, 0.93, 0.90), uSunColor * 1.25, 0.38 + 0.42 * pow(cosTheta, 2.5));',
+      '    vec3 cShadow = mix(uSkyMid * 0.72, vec3(0.28, 0.26, 0.32), 0.45);',
+      '    vec3 cDay = mix(cShadow, cLit, edge);',
+      '    vec3 cNight = mix(vec3(0.06, 0.08, 0.14), vec3(0.16, 0.20, 0.30), edge);',
+      '    vec3 cCol = mix(cDay, cNight, uNight * 0.88);',
+      '    sky = mix(sky, cCol, cloud * 0.68);',
       '  }',
       '',
       '  // Twinkling night starfield',
@@ -214,34 +221,53 @@
     const W = 512, H = 512;
     const rng = makeRng(hashSeed('road|' + ((stage && stage.id) || 'def')));
 
-    // Shared height buffer for Sobel normal map
+    const TRACKS = [59, 111, 230, 282, 401, 453];
+    // Shared height buffer for Sobel normal map (aligned with albedo/roughness tire tracks)
     const height = new Float32Array(W * H);
     for (let y = 0; y < H; y++) {
       for (let x = 0; x < W; x++) {
-        // Fine tarmac aggregate + faint longitudinal tire groove wear
-        const agg = (rng() - 0.5) * 0.34;
-        const micro = Math.sin(x * 0.31) * Math.cos(y * 0.27) * 0.08;
+        // Multi-scale tarmac aggregate + subtle binder wave + longitudinal tire ruts
+        const agg = (rng() - 0.5) * 0.36;
+        const coarse = Math.sin(x * 0.08 + Math.cos(y * 0.05)) * Math.cos(y * 0.07) * 0.10;
+        const micro = Math.sin(x * 0.37) * Math.cos(y * 0.31) * 0.07;
         let rut = 0;
-        for (const tx of [106, 192, 320, 406]) {
+        for (const tx of TRACKS) {
           const d = Math.abs(x - tx);
-          if (d < 20) rut -= (1 - d / 20) * 0.22;
+          if (d < 15) rut -= (1 - d / 15) * 0.24;
         }
-        height[y * W + x] = 0.5 + agg + micro + rut;
+        height[y * W + x] = 0.5 + agg + coarse + micro + rut;
+      }
+    }
+
+    // Realistic asphalt patch repairs stamped into height + albedo
+    const patches = [];
+    const patchCount = city === 'Islamabad' ? 1 : (city === 'Peshawar' || city === 'Quetta' ? 4 : 2);
+    for (let i = 0; i < patchCount; i++) {
+      const px = 48 + Math.floor(rng() * (W - 140));
+      const py = 24 + Math.floor(rng() * (H - 120));
+      const pw = 42 + Math.floor(rng() * 58);
+      const ph = 48 + Math.floor(rng() * 72);
+      patches.push({ px, py, pw, ph, darker: rng() > 0.35 });
+      for (let yy = py; yy < Math.min(H, py + ph); yy++) {
+        for (let xx = px; xx < Math.min(W, px + pw); xx++) {
+          const border = xx - px < 2 || yy - py < 2 || px + pw - xx <= 2 || py + ph - yy <= 2;
+          height[yy * W + xx] += border ? -0.22 : 0.08;
+        }
       }
     }
 
     // Subtle asphalt cracks stamped into height + albedo
     const cracks = [];
-    for (let i = 0; i < (isRain || city === 'Peshawar' || city === 'Quetta' ? 8 : 4); i++) {
+    for (let i = 0; i < (isRain || city === 'Peshawar' || city === 'Quetta' ? 10 : 5); i++) {
       let cx = rng() * W, cy = rng() * H;
       const pts = [[cx, cy]];
-      for (let s = 0; s < 14; s++) {
-        cx += (rng() - 0.5) * 26;
-        cy += (rng() - 0.5) * 26;
+      for (let s = 0; s < 16; s++) {
+        cx += (rng() - 0.5) * 28;
+        cy += (rng() - 0.5) * 28;
         pts.push([cx, cy]);
         const ix = ((Math.round(cx) % W) + W) % W;
         const iy = ((Math.round(cy) % H) + H) % H;
-        height[iy * W + ix] = 0.05;
+        height[iy * W + ix] = 0.04;
       }
       cracks.push(pts);
     }
@@ -250,37 +276,71 @@
     const aCv = document.createElement('canvas');
     aCv.width = W; aCv.height = H;
     const ac = aCv.getContext('2d');
-    ac.fillStyle = isRain ? '#303644' : isDust ? '#574f48' : '#434650';
+    ac.fillStyle = isRain ? '#2c3240' : isDust ? '#564d44' : '#40444e';
     ac.fillRect(0, 0, W, H);
 
-    // Aggregate speckle
-    for (let i = 0; i < 6500; i++) {
+    // Subtle tonal mottling across asphalt slabs so tiling never reads flat
+    for (let i = 0; i < 36; i++) {
+      const mx = rng() * W, my = rng() * H, mr = 28 + rng() * 64;
+      const mg = ac.createRadialGradient(mx, my, 4, mx, my, mr);
+      mg.addColorStop(0, i % 2 === 0 ? 'rgba(255,250,242,0.045)' : 'rgba(8,10,14,0.08)');
+      mg.addColorStop(1, 'rgba(0,0,0,0)');
+      ac.fillStyle = mg;
+      ac.beginPath(); ac.arc(mx, my, mr, 0, Math.PI * 2); ac.fill();
+    }
+
+    // Fine + coarse mineral aggregate grit
+    for (let i = 0; i < 12000; i++) {
       const x = rng() * W, y = rng() * H;
       const lum = rng();
-      ac.fillStyle = lum > 0.5
-        ? `rgba(255,255,255,${(0.025 + (lum - 0.5) * 0.07).toFixed(3)})`
-        : `rgba(0,0,0,${(0.08 + (0.5 - lum) * 0.14).toFixed(3)})`;
-      ac.fillRect(x, y, 2, 2);
+      const sz = lum > 0.92 ? 2.6 : 1.7;
+      ac.fillStyle = lum > 0.52
+        ? `rgba(255,250,240,${(0.03 + (lum - 0.5) * 0.095).toFixed(3)})`
+        : `rgba(0,0,0,${(0.09 + (0.5 - lum) * 0.16).toFixed(3)})`;
+      ac.fillRect(x, y, sz, sz);
     }
 
-    // Dark rubberized tire tracks
-    ac.fillStyle = isRain ? 'rgba(6,8,12,0.42)' : 'rgba(10,12,16,0.28)';
-    for (const tx of [59, 111, 230, 282, 401, 453]) ac.fillRect(tx - 11, 0, 22, H);
-
-    // Subtle dust drift along shoulders for dusty cities
-    if (isDust) {
-      for (const sx of [0, W - 46]) {
-        const g = ac.createLinearGradient(sx, 0, sx === 0 ? 46 : W, 0);
-        g.addColorStop(sx === 0 ? 0 : 1, 'rgba(182,148,104,0.34)');
-        g.addColorStop(sx === 0 ? 1 : 0, 'rgba(182,148,104,0)');
-        ac.fillStyle = g;
-        ac.fillRect(sx, 0, 46, H);
-      }
+    // Asphalt patch rectangles with black tar-sealed borders
+    for (const pt of patches) {
+      ac.fillStyle = pt.darker ? 'rgba(22,24,30,0.42)' : 'rgba(92,94,102,0.22)';
+      ac.fillRect(pt.px, pt.py, pt.pw, pt.ph);
+      ac.strokeStyle = 'rgba(10,11,14,0.55)';
+      ac.lineWidth = 2.5;
+      ac.strokeRect(pt.px, pt.py, pt.pw, pt.ph);
     }
 
-    // Dark tarred cracks
-    ac.strokeStyle = 'rgba(8,9,12,0.52)';
-    ac.lineWidth = 1.6;
+    // Feathered rubberized tire tracks + faint oil darkening in lane centers
+    for (const tx of TRACKS) {
+      const tg = ac.createLinearGradient(tx - 16, 0, tx + 16, 0);
+      const a0 = isRain ? 0.44 : 0.30;
+      tg.addColorStop(0, 'rgba(6,8,12,0)');
+      tg.addColorStop(0.5, `rgba(6,8,12,${a0})`);
+      tg.addColorStop(1, 'rgba(6,8,12,0)');
+      ac.fillStyle = tg;
+      ac.fillRect(tx - 16, 0, 32, H);
+    }
+    for (const lc of [85, 256, 427]) {
+      const og = ac.createLinearGradient(lc - 10, 0, lc + 10, 0);
+      og.addColorStop(0, 'rgba(12,10,8,0)');
+      og.addColorStop(0.5, 'rgba(12,10,8,0.12)');
+      og.addColorStop(1, 'rgba(12,10,8,0)');
+      ac.fillStyle = og;
+      ac.fillRect(lc - 10, 0, 20, H);
+    }
+
+    // Edge grime + dust drift along shoulders
+    for (const sx of [0, W - 52]) {
+      const g = ac.createLinearGradient(sx, 0, sx === 0 ? 52 : W, 0);
+      const edgeCol = isDust ? 'rgba(188,152,104,0.44)' : isRain ? 'rgba(10,14,18,0.42)' : 'rgba(116,104,84,0.22)';
+      g.addColorStop(sx === 0 ? 0 : 1, edgeCol);
+      g.addColorStop(sx === 0 ? 1 : 0, 'rgba(0,0,0,0)');
+      ac.fillStyle = g;
+      ac.fillRect(sx, 0, 52, H);
+    }
+
+    // Dark tar-sealed cracks
+    ac.strokeStyle = 'rgba(8,9,12,0.60)';
+    ac.lineWidth = 1.8;
     for (const pts of cracks) {
       ac.beginPath();
       ac.moveTo(pts[0][0], pts[0][1]);
@@ -288,40 +348,59 @@
       ac.stroke();
     }
 
-    // Crisp Pakistani edge lines, lane dashes, and center double/dashed amber-cream divider
-    ac.fillStyle = isRain ? 'rgba(232,226,204,0.82)' : 'rgba(246,240,218,0.86)';
+    // Crisp Pakistani edge lines & weathered lane dashes (with realistic tire scuffing)
+    ac.fillStyle = isRain ? 'rgba(232,226,204,0.84)' : 'rgba(246,240,218,0.88)';
     ac.fillRect(10, 0, 10, H);
     ac.fillRect(W - 20, 0, 10, H);
-    ac.fillStyle = 'rgba(242,235,212,0.42)';
+    ac.fillStyle = 'rgba(242,235,212,0.52)';
     for (const oy of [0, 256]) {
-      ac.fillRect(170, oy + 12, 6, 124);
-      ac.fillRect(336, oy + 12, 6, 124);
+      ac.fillRect(168, oy + 12, 8, 126);
+      ac.fillRect(336, oy + 12, 8, 126);
     }
+    // Slight grit chips punched into painted road lines so they read weathered
+    ac.fillStyle = isRain ? '#2c3240' : isDust ? '#564d44' : '#40444e';
+    for (let i = 0; i < 240; i++) {
+      const lx = [12, 170, 338, W - 18][i % 4] + (rng() * 6 - 1);
+      ac.fillRect(lx, rng() * H, 2.5, 2 + rng() * 4);
+    }
+
     const map = markOwned(new THREE.CanvasTexture(aCv));
     map.encoding = THREE.sRGBEncoding;
     if (THREE.RepeatWrapping !== undefined) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
     }
-    map.anisotropy = 4;
+    map.anisotropy = 8;
 
     // Roughness map (dark = glossy wet/worn specular reflection)
     const rCv = document.createElement('canvas');
     rCv.width = W; rCv.height = H;
     const rc = rCv.getContext('2d');
-    rc.fillStyle = isRain ? '#6c6c6c' : '#c8c8c8';
+    rc.fillStyle = isRain ? '#666666' : '#c6c6c6';
     rc.fillRect(0, 0, W, H);
-    // Worn tire tracks are slightly smoother
-    rc.fillStyle = isRain ? '#424242' : '#969696';
-    for (const tx of [106, 192, 320, 406]) rc.fillRect(tx - 16, 0, 32, H);
-    // Glossy puddles on rain stages & subtle damp patches on dusk/coastal cities
-    const puddleCount = isRain ? 22 : (city === 'Karachi' || city === 'Lahore') ? 6 : 2;
+    // Fine grain roughness breakup
+    for (let i = 0; i < 2400; i++) {
+      const v = isRain ? 72 + Math.floor(rng() * 48) : 165 + Math.floor(rng() * 58);
+      rc.fillStyle = `rgb(${v},${v},${v})`;
+      rc.fillRect(rng() * W, rng() * H, 3, 3);
+    }
+    // Worn tire tracks are noticeably smoother/glossier
+    rc.fillStyle = isRain ? '#383838' : '#8c8c8c';
+    for (const tx of TRACKS) rc.fillRect(tx - 13, 0, 26, H);
+    // Tarred patches reflect slightly differently
+    for (const pt of patches) {
+      rc.fillStyle = isRain ? '#2c2c2c' : '#9c9c9c';
+      rc.fillRect(pt.px, pt.py, pt.pw, pt.ph);
+    }
+    // Glossy puddles with feathered damp outer ring
+    const puddleCount = isRain ? 26 : (city === 'Karachi' || city === 'Lahore') ? 7 : 2;
     for (let i = 0; i < puddleCount; i++) {
       const px = 42 + rng() * (W - 84);
       const py = 24 + rng() * (H - 48);
-      const rx = 24 + rng() * (isRain ? 68 : 34);
+      const rx = 24 + rng() * (isRain ? 72 : 36);
       const g = rc.createRadialGradient(px, py, 2, px, py, rx);
-      g.addColorStop(0, isRain ? '#121212' : '#4a4a4a');
+      g.addColorStop(0, isRain ? '#0e0e0e' : '#3e3e3e');
+      g.addColorStop(0.55, isRain ? '#282828' : '#6c6c6c');
       g.addColorStop(1, 'rgba(110,110,110,0)');
       rc.fillStyle = g;
       rc.beginPath(); rc.arc(px, py, rx, 0, Math.PI * 2); rc.fill();
@@ -332,7 +411,7 @@
       roughnessMap.wrapT = THREE.RepeatWrapping;
     }
 
-    const normalMap = heightToNormalTexture(THREE, height, W, H, isRain ? 1.8 : 2.6);
+    const normalMap = heightToNormalTexture(THREE, height, W, H, isRain ? 1.9 : 2.8);
     return { map, normalMap, roughnessMap };
   }
 
@@ -355,6 +434,7 @@
       ctx.clearRect(0, 0, 256, 256);
       drawFn(ctx);
       const t = markOwned(new THREE.CanvasTexture(cv));
+      if (THREE.sRGBEncoding !== undefined) t.encoding = THREE.sRGBEncoding;
       return t;
     };
 
@@ -607,11 +687,13 @@
     }
 
     const map = markOwned(new THREE.CanvasTexture(cv));
+    if (THREE.sRGBEncoding !== undefined) map.encoding = THREE.sRGBEncoding;
     if (THREE.RepeatWrapping !== undefined) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
     }
-    const normalMap = heightToNormalTexture(THREE, height, W, H, 1.8);
+    map.anisotropy = 4;
+    const normalMap = heightToNormalTexture(THREE, height, W, H, 2.2);
     const out = { map, normalMap };
     FACADE_CACHE.set(key, out);
     return out;

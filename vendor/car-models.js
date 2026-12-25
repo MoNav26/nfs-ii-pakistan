@@ -68,15 +68,15 @@
   function getSoftShadowTexture() {
     if (SOFT_SHADOW_TEX) return SOFT_SHADOW_TEX;
     const cv = document.createElement('canvas');
-    cv.width = 128; cv.height = 128;
+    cv.width = 256; cv.height = 256;
     const c = cv.getContext('2d');
-    const g = c.createRadialGradient(64, 64, 10, 64, 64, 62);
-    g.addColorStop(0, 'rgba(2,4,9,0.92)');
-    g.addColorStop(0.42, 'rgba(3,5,11,0.68)');
-    g.addColorStop(0.75, 'rgba(3,5,11,0.24)');
+    const g = c.createRadialGradient(128, 128, 18, 128, 128, 122);
+    g.addColorStop(0, 'rgba(2,4,9,0.95)');
+    g.addColorStop(0.36, 'rgba(2,4,9,0.78)');
+    g.addColorStop(0.68, 'rgba(3,5,11,0.34)');
     g.addColorStop(1, 'rgba(3,5,11,0)');
     c.fillStyle = g;
-    c.fillRect(0, 0, 128, 128);
+    c.fillRect(0, 0, 256, 256);
     SOFT_SHADOW_TEX = markOwned(new window.THREE.CanvasTexture(cv));
     return SOFT_SHADOW_TEX;
   }
@@ -84,26 +84,27 @@
   function getFlakeTexture() {
     if (FLAKE_TEX) return FLAKE_TEX;
     const cv = document.createElement('canvas');
-    cv.width = 128; cv.height = 128;
+    cv.width = 256; cv.height = 256;
     const c = cv.getContext('2d');
     c.fillStyle = '#808080';
-    c.fillRect(0, 0, 128, 128);
-    // Deterministic micro-flake pattern for subtle metallic clearcoat sparkle
+    c.fillRect(0, 0, 256, 256);
+    // Dense multi-scale metallic mica flake pattern for crisp showroom clearcoat sparkle
     let seed = 19950814;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    for (let i = 0; i < 950; i++) {
-      const x = Math.floor(rnd() * 128);
-      const y = Math.floor(rnd() * 128);
-      const v = Math.floor(96 + rnd() * 135);
+    for (let i = 0; i < 4200; i++) {
+      const x = Math.floor(rnd() * 256);
+      const y = Math.floor(rnd() * 256);
+      const v = Math.floor(84 + rnd() * 155);
+      const sz = rnd() > 0.85 ? 2 : 1;
       c.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
-      c.fillRect(x, y, 1, 1);
+      c.fillRect(x, y, sz, sz);
     }
     const tex = markOwned(new window.THREE.CanvasTexture(cv));
     if (window.THREE.RepeatWrapping !== undefined) {
       tex.wrapS = window.THREE.RepeatWrapping;
       tex.wrapT = window.THREE.RepeatWrapping;
     }
-    if (tex.repeat && tex.repeat.set) tex.repeat.set(5, 5);
+    if (tex.repeat && tex.repeat.set) tex.repeat.set(6, 6);
     FLAKE_TEX = tex;
     return FLAKE_TEX;
   }
@@ -111,35 +112,52 @@
   function getTruckArtTexture() {
     if (TRUCK_ART_TEX) return TRUCK_ART_TEX;
     const cv = document.createElement('canvas');
-    cv.width = 256; cv.height = 128;
+    cv.width = 512; cv.height = 256;
     const c = cv.getContext('2d');
-    // Rich crimson base with gold border & emerald header
-    c.fillStyle = '#7a1924'; c.fillRect(0, 0, 256, 128);
-    c.strokeStyle = '#f5c542'; c.lineWidth = 6; c.strokeRect(3, 3, 250, 122);
-    c.strokeStyle = '#188a5b'; c.lineWidth = 2; c.strokeRect(8, 8, 240, 112);
-    c.fillStyle = '#146644'; c.fillRect(10, 10, 236, 22);
-    c.fillStyle = '#fff0b8'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
-    c.fillText('PAKISTAN  ·  MASHALLAH', 128, 25);
-    // Decorative floral medallions & peacock arch motifs
-    const cols = ['#1c9460', '#eb6228', '#f5cf4c', '#d83860', '#2b82c4', '#f08a24'];
+    // Rich hand-painted crimson lacquer base with multi-border gold/emerald/turquoise framing
+    const bg = c.createLinearGradient(0, 0, 0, 256);
+    bg.addColorStop(0, '#8d1c28'); bg.addColorStop(0.5, '#6d131d'); bg.addColorStop(1, '#4d0c14');
+    c.fillStyle = bg; c.fillRect(0, 0, 512, 256);
+    c.strokeStyle = '#f8cb4b'; c.lineWidth = 10; c.strokeRect(5, 5, 502, 246);
+    c.strokeStyle = '#189664'; c.lineWidth = 4; c.strokeRect(14, 14, 484, 228);
+    c.strokeStyle = '#2da8d8'; c.lineWidth = 2; c.strokeRect(20, 20, 472, 216);
+    // Emerald top header band with crisp Urdu-styled flourish & text
+    c.fillStyle = '#0f6a46'; c.fillRect(22, 22, 468, 42);
+    c.strokeStyle = '#f8d264'; c.lineWidth = 2; c.strokeRect(24, 24, 464, 38);
+    c.fillStyle = '#fff2be'; c.font = 'bold 24px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('✦  PAKISTAN  ·  MASHALLAH  ✦', 256, 44);
+    // Six ornate multi-ring floral & peacock medallions
+    const cols = ['#1c9b64', '#f06828', '#f8d44e', '#df3868', '#2c88cc', '#f49024'];
     for (let i = 0; i < 6; i++) {
-      const rx = 28 + i * 40, ry = 66;
-      c.fillStyle = '#1b2838';
-      c.beginPath(); c.arc(rx, ry, 18, 0, Math.PI * 2); c.fill();
+      const rx = 62 + i * 77, ry = 132;
+      c.fillStyle = '#132030';
+      c.beginPath(); c.arc(rx, ry, 34, 0, Math.PI * 2); c.fill();
+      // Scalloped petals
       c.fillStyle = cols[i % cols.length];
-      c.beginPath(); c.arc(rx, ry, 15, 0, Math.PI * 2); c.fill();
-      c.fillStyle = '#fff3be';
-      c.beginPath(); c.arc(rx, ry, 8, 0, Math.PI * 2); c.fill();
-      c.fillStyle = cols[(i + 2) % cols.length];
-      c.beginPath(); c.arc(rx, ry, 4, 0, Math.PI * 2); c.fill();
+      for (let p = 0; p < 12; p++) {
+        const pa = (p / 12) * Math.PI * 2;
+        c.beginPath(); c.arc(rx + Math.cos(pa) * 24, ry + Math.sin(pa) * 24, 8, 0, Math.PI * 2); c.fill();
+      }
+      c.fillStyle = '#f8d44e';
+      c.beginPath(); c.arc(rx, ry, 20, 0, Math.PI * 2); c.fill();
+      c.fillStyle = cols[(i + 3) % cols.length];
+      c.beginPath(); c.arc(rx, ry, 12, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#fff6cc';
+      c.beginPath(); c.arc(rx, ry, 5, 0, Math.PI * 2); c.fill();
     }
-    // Lower geometric diamond & chamfered trim band
-    c.fillStyle = '#143852'; c.fillRect(10, 96, 236, 20);
-    for (let i = 0; i < 15; i++) {
-      c.fillStyle = i % 2 === 0 ? '#f5c542' : '#eb5a2e';
-      c.fillRect(14 + i * 15, 101, 9, 9);
+    // Lower royal-blue geometric diamond & gold triangle trim band
+    c.fillStyle = '#103452'; c.fillRect(22, 190, 468, 42);
+    for (let i = 0; i < 19; i++) {
+      const dx = 34 + i * 24;
+      c.fillStyle = i % 2 === 0 ? '#f8cb4b' : '#f05a2c';
+      c.beginPath();
+      c.moveTo(dx, 196); c.lineTo(dx + 10, 211); c.lineTo(dx, 226); c.lineTo(dx - 10, 211);
+      c.closePath(); c.fill();
+      c.fillStyle = '#189664';
+      c.beginPath(); c.arc(dx, 211, 3, 0, Math.PI * 2); c.fill();
     }
     TRUCK_ART_TEX = markOwned(new window.THREE.CanvasTexture(cv));
+    if (window.THREE.sRGBEncoding !== undefined) TRUCK_ART_TEX.encoding = window.THREE.sRGBEncoding;
     return TRUCK_ART_TEX;
   }
 
@@ -147,27 +165,39 @@
     const key = (text || 'PAK-97') + '|' + (bg || '#ece7d6');
     if (PLATE_CACHE.has(key)) return PLATE_CACHE.get(key);
     const cv = document.createElement('canvas');
-    cv.width = 160; cv.height = 56;
+    cv.width = 320; cv.height = 112;
     const c = cv.getContext('2d');
     const txt = text || 'PAK-97';
     const isSindh = txt.startsWith('KHI');
     const isIct = txt.startsWith('ICT');
-    c.fillStyle = bg || (isSindh ? '#f2df8a' : '#f1ede0');
-    c.fillRect(0, 0, 160, 56);
-    c.strokeStyle = '#14171c';
-    c.lineWidth = 4;
-    c.strokeRect(3, 3, 154, 50);
-    // Authentic regional badge stripe (ICT blue, Punjab/Pakistan green, Sindh dark green)
-    c.fillStyle = isIct ? '#184b8c' : '#0e6b40';
-    c.fillRect(5, 5, 20, 46);
-    c.fillStyle = '#f5f2e6';
-    c.beginPath(); c.arc(15, 28, 5, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#161a20';
-    c.font = 'bold 27px "Arial Narrow", Arial, sans-serif';
+    const pg = c.createLinearGradient(0, 0, 0, 112);
+    const base = bg || (isSindh ? '#f4e08a' : '#f4f0e4');
+    pg.addColorStop(0, base); pg.addColorStop(1, isSindh ? '#dec668' : '#dcd6c4');
+    c.fillStyle = pg; c.fillRect(0, 0, 320, 112);
+    // Embossed double rim border
+    c.strokeStyle = '#12151a'; c.lineWidth = 8; c.strokeRect(4, 4, 312, 104);
+    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.strokeRect(10, 10, 300, 92);
+    // Authentic regional badge stripe (ICT blue, Punjab/Sindh/KP/Balochistan emerald green)
+    c.fillStyle = isIct ? '#164c90' : '#0b6b3e';
+    c.fillRect(10, 10, 42, 92);
+    c.fillStyle = '#f8f5ec';
+    c.beginPath(); c.arc(31, 56, 12, 0, Math.PI * 2); c.fill();
+    c.fillStyle = isIct ? '#164c90' : '#0b6b3e';
+    c.beginPath(); c.arc(34, 53, 10, 0, Math.PI * 2); c.fill();
+    // Corner mounting bolts
+    c.fillStyle = '#5a6270';
+    for (const [bx, by] of [[66, 20], [298, 20], [66, 92], [298, 92]]) {
+      c.beginPath(); c.arc(bx, by, 4, 0, Math.PI * 2); c.fill();
+    }
+    // Embossed registration lettering with subtle highlight/shadow
+    c.font = 'bold 56px "Arial Narrow", Arial, sans-serif';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.fillText(txt, 92, 30);
+    c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillText(txt, 185, 58);
+    c.fillStyle = '#13171d'; c.fillText(txt, 184, 56);
     const tex = markOwned(new window.THREE.CanvasTexture(cv));
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
+    tex.anisotropy = 4;
     PLATE_CACHE.set(key, tex);
     return tex;
   }

@@ -197,13 +197,35 @@
 
   function makeRumbleTexture(colA, colB) {
     const cv = document.createElement('canvas');
-    cv.width = 32; cv.height = 64;
+    cv.width = 128; cv.height = 256;
     const c = cv.getContext('2d');
-    c.fillStyle = colA || '#f0e6ce'; c.fillRect(0, 0, 32, 32);
-    c.fillStyle = colB || '#b82a30'; c.fillRect(0, 32, 32, 32);
+    const a = colA || '#f0e6ce', b = colB || '#b82a30';
+    // Painted concrete kerb blocks with mortar seams, grit & rubber scuff marks
+    c.fillStyle = a; c.fillRect(0, 0, 128, 128);
+    c.fillStyle = b; c.fillRect(0, 128, 128, 128);
+    for (let i = 0; i < 650; i++) {
+      const gx = (i * 53.7) % 128, gy = (i * 31.3) % 256;
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.09)' : 'rgba(18,14,12,0.12)';
+      c.fillRect(gx, gy, 2.5, 2.5);
+    }
+    // Concrete block joint lines + beveled edge highlight
+    c.fillStyle = 'rgba(15,12,10,0.42)';
+    c.fillRect(0, 0, 128, 4); c.fillRect(0, 126, 128, 4); c.fillRect(0, 252, 128, 4);
+    c.fillStyle = 'rgba(255,255,255,0.18)';
+    c.fillRect(0, 0, 8, 256);
+    c.fillStyle = 'rgba(10,10,12,0.28)';
+    c.fillRect(114, 0, 14, 256);
+    // Diagonal tire scrub streaks
+    c.fillStyle = 'rgba(12,12,14,0.22)';
+    for (const sy of [38, 168]) {
+      c.fillRect(14, sy, 68, 7);
+      c.fillRect(28, sy + 11, 52, 4);
+    }
     const tex = new window.THREE.CanvasTexture(cv);
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
     tex.wrapS = window.THREE.RepeatWrapping;
     tex.wrapT = window.THREE.RepeatWrapping;
+    tex.anisotropy = PERF.tier === 'low' ? 1 : PERF.tier === 'med' ? 2 : 8;
     tex._nfsOwned = true;
     return tex;
   }
@@ -308,10 +330,11 @@
     }
 
     const tex = new window.THREE.CanvasTexture(cv);
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
     tex.wrapS = window.THREE.RepeatWrapping;
     tex.wrapT = window.THREE.RepeatWrapping;
     tex.repeat.set(96, 96);
-    tex.anisotropy = PERF.tier === 'low' ? 1 : PERF.tier === 'med' ? 2 : 4;
+    tex.anisotropy = PERF.tier === 'low' ? 1 : PERF.tier === 'med' ? 2 : 8;
     tex._nfsOwned = true;
     return tex;
   }
@@ -350,44 +373,73 @@
     cv.width = 512; cv.height = 256;
     const c = cv.getContext('2d');
     const g = c.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, '#f6ebd0'); g.addColorStop(1, '#d8c094');
+    g.addColorStop(0, '#faf0d6'); g.addColorStop(0.55, '#ead8b0'); g.addColorStop(1, '#cfb382');
     c.fillStyle = g; c.fillRect(0, 0, 512, 256);
-    c.fillStyle = '#a82632'; c.fillRect(0, 0, 512, 34);
-    c.strokeStyle = '#202630'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 248);
-    c.fillStyle = '#18202c'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    // Auto-fit text with maxWidth so nothing ever clips!
-    c.font = 'bold 58px "Arial Narrow", Arial, sans-serif';
+    // Subtle retro halftone paper grain
+    for (let i = 0; i < 600; i++) {
+      c.fillStyle = i % 2 ? 'rgba(255,255,255,0.08)' : 'rgba(60,40,20,0.06)';
+      c.fillRect((i * 73) % 512, (i * 41) % 256, 3, 2);
+    }
+    const hdr = c.createLinearGradient(0, 0, 512, 0);
+    hdr.addColorStop(0, '#8e1e28'); hdr.addColorStop(0.5, '#c22e3c'); hdr.addColorStop(1, '#8e1e28');
+    c.fillStyle = hdr; c.fillRect(0, 0, 512, 38);
+    c.fillStyle = '#0e6b40'; c.fillRect(0, 224, 512, 32);
+    c.fillStyle = '#f8e9b8'; c.font = 'bold 16px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('PAKISTAN · EST. 1997', 256, 19);
+    c.strokeStyle = '#1c222b'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 248);
+    // Corner bolts / frame rivets
+    c.fillStyle = '#5a6270';
+    for (const [bx, by] of [[16, 16], [496, 16], [16, 240], [496, 240]]) {
+      c.beginPath(); c.arc(bx, by, 4, 0, Math.PI * 2); c.fill();
+    }
+    // Headline with crisp drop shadow
+    c.font = 'bold 62px "Arial Narrow", Arial, sans-serif';
+    c.fillStyle = 'rgba(0,0,0,0.28)';
+    c.fillText(label || '101 FM', 259, 121, 460);
+    c.fillStyle = '#161d28';
     c.fillText(label || '101 FM', 256, 118, 460);
     c.fillStyle = '#0e6b40'; c.font = 'bold 30px sans-serif';
-    c.fillText(sub || 'PAKISTAN ZINDABAD', 256, 192, 450);
+    c.fillText(sub || 'PAKISTAN ZINDABAD', 256, 186, 450);
     const tex = new window.THREE.CanvasTexture(cv);
-    tex.anisotropy = 4;
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
+    tex.anisotropy = 8;
     S.billboardCache.set(key, tex);
     return tex;
   }
 
   function makePakistanFlagTex() {
     const cv = document.createElement('canvas');
-    cv.width = 160; cv.height = 100;
+    cv.width = 320; cv.height = 200;
     const c = cv.getContext('2d');
-    c.fillStyle = '#f5f1e6'; c.fillRect(0, 0, 40, 100);
-    c.fillStyle = '#0d6b3c'; c.fillRect(40, 0, 120, 100);
+    c.fillStyle = '#f5f1e6'; c.fillRect(0, 0, 80, 200);
+    c.fillStyle = '#0b6639'; c.fillRect(80, 0, 240, 200);
     // White crescent
     c.fillStyle = '#f5f1e6';
-    c.beginPath(); c.arc(98, 50, 24, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#0d6b3c';
-    c.beginPath(); c.arc(105, 45, 20, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(196, 100, 48, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#0b6639';
+    c.beginPath(); c.arc(210, 90, 40, 0, Math.PI * 2); c.fill();
     // White 5-point star
     c.fillStyle = '#f5f1e6';
     c.beginPath();
     for (let i = 0; i < 10; i++) {
       const a = -Math.PI / 2 + i * (Math.PI / 5);
-      const r = i % 2 === 0 ? 9 : 4;
-      const x = 118 + Math.cos(a) * r, y = 37 + Math.sin(a) * r;
+      const r = i % 2 === 0 ? 18 : 8;
+      const x = 236 + Math.cos(a) * r, y = 74 + Math.sin(a) * r;
       if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
     }
     c.closePath(); c.fill();
+    // Soft cloth fold shading & woven fiber texture
+    const fg = c.createLinearGradient(0, 0, 320, 0);
+    fg.addColorStop(0, 'rgba(0,0,0,0.12)');
+    fg.addColorStop(0.28, 'rgba(255,255,255,0.08)');
+    fg.addColorStop(0.55, 'rgba(0,0,0,0.14)');
+    fg.addColorStop(0.8, 'rgba(255,255,255,0.06)');
+    fg.addColorStop(1, 'rgba(0,0,0,0.10)');
+    c.fillStyle = fg; c.fillRect(0, 0, 320, 200);
+    c.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let y = 0; y < 200; y += 4) c.fillRect(0, y, 320, 1);
     const tex = new window.THREE.CanvasTexture(cv);
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
     tex._nfsOwned = true;
     return tex;
   }

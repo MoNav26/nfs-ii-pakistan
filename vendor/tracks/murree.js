@@ -19,7 +19,7 @@
   }
 
   function createOwnedTexture(T, cv) {
-    var tex = new T.CanvasTexture(cv);
+    var tex = new T.CanvasTexture(cv); if (T.sRGBEncoding !== undefined) tex.encoding = T.sRGBEncoding; tex.anisotropy = 4;
     tex._nfsOwned = true;
     return tex;
   }
