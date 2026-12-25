@@ -454,8 +454,8 @@
     if (proto !== 'http:' && proto !== 'https:') return false;
     if (!D || !D.head) return false;
     safe(function () {
-      var icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#111"/><text x="96" y="124" font-size="84" font-family="Arial Black,sans-serif" font-weight="900" fill="#ffb347" text-anchor="middle">NFS</text></svg>');
-      var man = { name: 'NFS II Pakistan', short_name: 'NFS2PK', start_url: W.location.pathname || './', scope: './', display: 'fullscreen', orientation: 'landscape', background_color: '#000000', theme_color: '#111111', icons: [{ src: icon, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any' }] };
+      var icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="32" fill="#111"/><text x="96" y="124" font-size="72" font-family="Arial Black,sans-serif" font-weight="900" fill="#ffb347" text-anchor="middle">GT97</text></svg>');
+      var man = { name: "Grand Trunk '97 — GT Pakistan", short_name: "GT '97", start_url: W.location.pathname || './', scope: './', display: 'fullscreen', orientation: 'landscape', background_color: '#000000', theme_color: '#111111', icons: [{ src: icon, sizes: '192x192 512x512', type: 'image/svg+xml', purpose: 'any' }] };
       if (!D.querySelector('link[rel="manifest"]') && W.URL && W.URL.createObjectURL && W.Blob) {
         var url = W.URL.createObjectURL(new W.Blob([JSON.stringify(man)], { type: 'application/manifest+json' }));
         var l = D.createElement('link'); l.rel = 'manifest'; l.href = url; D.head.appendChild(l);

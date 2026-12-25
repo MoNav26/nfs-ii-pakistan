@@ -14,7 +14,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const marker = 'NFS II — PAKISTAN  ·  js/engine.js';
+const marker = "Grand Trunk '97 — GT Pakistan  ·  js/engine.js";
 const markerAt = html.indexOf(marker);
 assert.notEqual(markerAt, -1, 'Could not find the inline race engine');
 const scriptStart = html.lastIndexOf('<script', markerAt);

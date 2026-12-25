@@ -1,7 +1,7 @@
 {
-  "name": "NFS II — Pakistan",
-  "short_name": "NFS2PK",
-  "description": "A fan-made 1997-style Pakistani street-racing game.",
+  "name": "Grand Trunk '97 — GT Pakistan",
+  "short_name": "GT '97",
+  "description": "A 1997-style Pakistani street-racing game across six cities.",
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",

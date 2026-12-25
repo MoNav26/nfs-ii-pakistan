@@ -1,5 +1,5 @@
 /*
- * NFS II — Pakistan offline cache
+ * Grand Trunk '97 — GT Pakistan offline cache
  *
  * This worker deliberately handles only the game's own shell, vendor code and
  * assets. It never removes caches owned by another application, and a failed
@@ -7,7 +7,7 @@
  * service-worker rejection.
  */
 const CACHE_PREFIX = 'nfs2pk-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v15`;
+const CACHE_NAME = `${CACHE_PREFIX}v16`;
 const GAME_ROOT = new URL(self.registration.scope);
 
 const shellPath = path => new URL(path, GAME_ROOT).toString();
