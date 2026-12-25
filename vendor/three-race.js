@@ -1665,7 +1665,8 @@
     S.playerGroup.rotation.x = -(p.squat || 0) * 1.4;
     const bm = S.playerGroup.userData.brakeMats;
     if (bm && bm[0]) bm[0].emissiveIntensity = braking ? 2.4 : 0.48;
-    S.playerGroup.visible = camMode !== 'hood';
+    const pBlink = (p.respawnGhost || 0) > 0 && Math.floor(race.time * 12) % 2 === 0;
+    S.playerGroup.visible = camMode !== 'hood' && !pBlink;
 
     // Spin wheels proportionally to speed * dt!
     const wr = S.playerGroup.userData.wheelR || 0.33;
@@ -1984,7 +1985,8 @@
       if (fBuf < 1 || fBuf > TOTAL_SEGS - 1) { entry.mesh.visible = false; continue; }
       const pi = Math.max(0, Math.min(TOTAL_SEGS - 1, Math.floor(fBuf)));
       const pf = fBuf - pi;
-      entry.mesh.visible = true;
+      const rBlink = (r.respawnGhost || 0) > 0 && Math.floor(race.time * 12) % 2 === 0;
+      entry.mesh.visible = !rBlink;
       entry.mesh.position.set(
         xs[pi] + (xs[pi + 1] - xs[pi]) * pf - r.x * ROAD_HALF_W * 0.90,
         ys[pi] + (ys[pi + 1] - ys[pi]) * pf + (r.bounce || 0) * 0.015,
