@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="NFS II — PAKISTAN: a fan-made 1997-style Pakistani street-racing tribute. Runs offline in a browser.">
+  <meta name="theme-color" content="#070b1c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>NFS II — PAKISTAN · Street Racing 1997</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/app-icon.svg">
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20fill='%23070b1c'/%3E%3Cpath%20d='M4%2025%2012%206h5l-4%209h6l-2%204H8z'%20fill='%23ffb347'/%3E%3Cpath%20d='M20%2025%2028%206h-5l-8%2019z'%20fill='%23e23a8b'/%3E%3C/svg%3E">
   <style>
 
@@ -168,14 +173,6 @@ img, svg, canvas {
   pointer-events: none;
 }
 
-#gameCanvas {
-  position: fixed;
-  inset: 0;
-  z-index: 5;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
 
 .world {
   position: fixed;
@@ -3200,6 +3197,39 @@ kbd {
   border-left: 2px solid var(--orange);
 }
 
+.results-recap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+}
+
+.results-recap .recap-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.results-recap .recap-k {
+  color: rgba(205, 216, 230, .55);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.results-recap strong {
+  overflow: hidden;
+  color: var(--orange-hi);
+  font-family: var(--display);
+  font-size: 18px;
+  font-style: italic;
+  letter-spacing: .04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 #resultsBest {
   font-family: var(--display);
   font-style: italic;
@@ -4387,7 +4417,6 @@ body.touch-device #touch.show {
 
 #touch,
 .tbtn,
-#gameCanvas,
 #threeRaceCanvas,
 #threeRaceOverlay {
   touch-action: none;
@@ -4836,7 +4865,17 @@ body.touch-device .hud-3d:active { background: var(--orange, #ff9a2e); color: #1
   }
 }
 
-/* 2D car view selector */
+/* Garage viewer controls */
+.garage-view-toggle,
+.garage-zoom-controls {
+  position: absolute;
+  z-index: 7;
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+.garage-view-toggle { top: 10px; left: 10px; }
+.garage-zoom-controls { right: 10px; bottom: 10px; }
 .car-view-tabs {
   position: absolute;
   top: 10px;
@@ -4846,6 +4885,8 @@ body.touch-device .hud-3d:active { background: var(--orange, #ff9a2e); color: #1
   gap: 4px;
   pointer-events: auto;
 }
+.garage-view-toggle button,
+.garage-zoom-controls button,
 .car-view-tabs button {
   padding: 5px 9px;
   border: 1px solid rgba(216, 180, 90, 0.3);
@@ -4859,12 +4900,20 @@ body.touch-device .hud-3d:active { background: var(--orange, #ff9a2e); color: #1
   text-transform: uppercase;
   cursor: pointer;
 }
+.garage-zoom-controls button {
+  min-width: 28px;
+  padding-inline: 7px;
+}
+.garage-view-toggle button.on,
+.garage-zoom-controls button.on,
 .car-view-tabs button.on {
   border-color: rgba(255, 194, 92, 0.72);
   background: rgba(255, 154, 46, 0.16);
   color: var(--orange-hi);
 }
-body.touch-device .car-view-tabs button { min-width: 46px; min-height: 30px; }
+body.touch-device .garage-view-toggle button,
+body.touch-device .garage-zoom-controls button,
+body.touch-device .car-view-tabs button { min-width: 42px; min-height: 30px; }
 
 /* ============================================================
    5X GAMEPLAY & UX ENHANCEMENTS
@@ -4974,6 +5023,70 @@ body.touch-device .car-view-tabs button { min-width: 46px; min-height: 30px; }
 .hud-mode-pill.good .mp-v { color: #52e59b; }
 .hud-mode-pill.bad .mp-v { color: #ff6259; }
 .hud-mode-pill.warn { border-color: rgba(255, 92, 72, 0.8); background: rgba(68, 14, 12, 0.88); }
+
+/* Driving assist + street-cred feedback: compact enough to survive a phone HUD. */
+.hud-assist,
+.hud-style {
+  position: fixed;
+  z-index: 20;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 196, 110, 0.30);
+  border-radius: 3px;
+  background: rgba(6, 10, 18, 0.82);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.hud-assist.show,
+.hud-style.show { display: flex; }
+.hud-assist {
+  top: calc(env(safe-area-inset-top, 0px) + 132px);
+  right: max(18px, env(safe-area-inset-right, 0px));
+  min-width: 132px;
+  text-align: right;
+}
+.hud-assist.warn {
+  border-color: rgba(255, 99, 74, 0.8);
+  background: rgba(78, 17, 14, 0.88);
+}
+.hud-assist .assist-k,
+.hud-style .style-k {
+  color: rgba(234, 219, 190, 0.67);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.hud-assist strong,
+.hud-style strong {
+  color: #fff4dd;
+  font-family: var(--display);
+  font-size: 14px;
+  font-style: italic;
+  letter-spacing: .05em;
+  line-height: 1;
+}
+.hud-style {
+  left: max(14px, env(safe-area-inset-left, 0px));
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 166px);
+  min-width: 112px;
+}
+.hud-style.hot {
+  border-color: rgba(94, 231, 255, 0.8);
+  box-shadow: 0 0 18px rgba(55, 197, 255, 0.24);
+}
+.hud-style .style-points { color: #8ee4ff; font-size: 10px; font-weight: 800; letter-spacing: .05em; }
+
+@media (max-width: 760px) {
+  .hud-assist { top: calc(env(safe-area-inset-top, 0px) + 116px); right: max(12px, env(safe-area-inset-right, 0px)); min-width: 112px; }
+  .hud-style { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + 150px); }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .hud-assist { top: calc(env(safe-area-inset-top, 0px) + 146px); right: max(12px, env(safe-area-inset-right, 0px)); }
+  .hud-style { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 108px); left: max(12px, env(safe-area-inset-left, 0px)); }
+}
 
 /* Nitro gauge bar */
 .hud-nitro-wrap {
@@ -5170,6 +5283,12 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
 .hud-tod.tod-dusk { background: rgba(144, 92, 198, 0.30); border-color: rgba(186, 138, 235, 0.60); color: #e8d2ff; }
 .hud-tod.tod-night { background: rgba(28, 52, 112, 0.52); border-color: rgba(110, 158, 245, 0.60); color: #c4dcff; }
 
+@media (orientation: portrait) and (max-width: 600px) {
+  .hud-nitro-wrap { top: calc(env(safe-area-inset-top, 0px) + 54px); bottom: auto; }
+  .hud-assist { top: calc(env(safe-area-inset-top, 0px) + 150px); }
+  .hud-style { top: calc(env(safe-area-inset-top, 0px) + 150px); bottom: auto; }
+  .zone-popup { top: calc(env(safe-area-inset-top, 0px) + 203px); }
+}
 </style>
 </head>
 <body>
@@ -5296,7 +5415,6 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
   </div>
 
   <!-- Race render surface (engine owns it) -->
-  <canvas id="gameCanvas" aria-hidden="true"></canvas>
 
   <main id="app">
 
@@ -5608,6 +5726,15 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
             </div>
             <div class="preview-stack">
               <span class="preview-halo" aria-hidden="true"></span>
+              <div class="garage-view-toggle" role="group" aria-label="Garage viewer mode">
+                <button id="garageView3d" class="on" type="button" data-garage-view="3d" aria-pressed="true">3D car</button>
+                <button id="garageViewPhoto" type="button" data-garage-view="photo" aria-pressed="false" hidden>Reference</button>
+              </div>
+              <div class="garage-zoom-controls" role="group" aria-label="3D viewer zoom">
+                <button id="garageZoomOut" type="button" aria-label="Zoom out">−</button>
+                <button id="garageZoomReset" type="button" aria-label="Fit car in view">Fit</button>
+                <button id="garageZoomIn" type="button" aria-label="Zoom in">+</button>
+              </div>
               <div class="turntable" aria-hidden="true">
                 <span class="tt-ring"></span>
                 <span class="tt-ring tt-ring-2"></span>
@@ -5930,6 +6057,12 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
                 <button type="button" class="opt-btn" data-opt="scheme" data-value="buttons" value="buttons">Buttons</button>
               </div>
               <div class="toggle-row" style="margin-top:10px">
+                <span>Race assistant</span>
+                <button id="optAssist" class="toggle on" type="button" role="switch" aria-checked="true" data-opt="assist">
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+              <div class="toggle-row" style="margin-top:10px">
                 <span>Invert steering</span>
                 <button id="optInvertSteer" class="toggle" type="button" role="switch" aria-checked="false" data-opt="invertSteer">
                   <span class="toggle-knob"></span>
@@ -6059,6 +6192,17 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
       <span id="hudModeV" class="mp-v">30.0s</span>
     </div>
 
+    <div id="hudAssist" class="hud-assist" aria-live="polite">
+      <span id="hudAssistK" class="assist-k">Race assistant</span>
+      <strong id="hudAssistV">CLEAR AHEAD</strong>
+    </div>
+
+    <div id="hudStyle" class="hud-style" aria-live="polite">
+      <span class="style-k">Street Cred</span>
+      <strong id="hudStyleMult">x1.00</strong>
+      <span id="hudStylePts" class="style-points">0 pts</span>
+    </div>
+
     <div id="hudNitroWrap" class="hud-nitro-wrap" aria-label="Nitro boost">
       <div class="hud-nitro-head"><span>NOS</span><span id="hudNitroVal">100%</span></div>
       <div class="hud-nitro-bar"><i id="hudNitroFill" class="hud-nitro-fill"></i></div>
@@ -6071,7 +6215,7 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
     </div>
 
     <div id="eventAlert" class="event-alert" aria-live="polite"></div>
-    <div id="hudPadHint" class="hud-pad-hint">Gamepad Ready · RT Gas · LT Brake · A Nitro</div>
+    <div id="hudPadHint" class="hud-pad-hint">Gamepad Ready · RT Gas · LT Brake · LB Nitro</div>
 
     <div id="countdown" class="countdown" aria-live="assertive"></div>
 
@@ -6157,6 +6301,12 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
             <span class="eyebrow">Best lap</span>
             <strong id="resultsBest">00:52.14</strong>
             <span class="best-note">Set on lap 3 · clean line through the Mazar kink</span>
+          </div>
+
+          <div id="resultsRecap" class="results-recap panel" aria-label="Race recap">
+            <div class="recap-stat"><span class="recap-k">Street Cred</span><strong>x1.00</strong></div>
+            <div class="recap-stat"><span class="recap-k">Near Misses</span><strong>0</strong></div>
+            <div class="recap-stat"><span class="recap-k">Clean Laps</span><strong>0</strong></div>
           </div>
 
           <div class="trophy" aria-hidden="true">
@@ -6786,7 +6936,9 @@ window.NFS_STAGES = [
     blurb: 'The sun drops into the Arabian Sea, the tarmac cools, and the rumble strips light up under sodium lamps. From the Mazar down past Frere, the sea breeze is the only clean air on the whole strip. چلیں.',
     features: ['Sahil Ave coastal sweepers', 'Boat Basin & Teen Talwar', 'Bilawal Chowrangi return'],
     road: [
-      { len: 55, curve: 0, hill: 0 },
+      { len: 11, curve: 0, hill: 0 },
+      { len: 19, curve: -1.95, hill: 0.6 },
+      { len: 25, curve: 1.48, hill: -0.46 },
       { len: 38, curve: 1.5, hill: 0 },
       { len: 42, curve: 2.2, hill: 0 },
       { len: 30, curve: 0, hill: 0 },
@@ -6828,7 +6980,10 @@ window.NFS_STAGES = [
     blurb: 'Dusk over the walled city: the Badshahi turns black against a magenta sky and the Mall’s neons come on one by one. Traffic thins, the food stalls fire up, and every side street sounds like a dhol.',
     features: ['The Mall & GPO straight', 'Anarkali & Bhati Gate chicanes', 'Azadi Flyover crest'],
     road: [
-      { len: 52, curve: 0, hill: 0 },
+      { len: 9, curve: 0, hill: 0 },
+      { len: 14, curve: 2.4, hill: 0 },
+      { len: 12, curve: -2.8, hill: 0 },
+      { len: 17, curve: 0, hill: 0 },
       { len: 30, curve: -1, hill: 0 },
       { len: 38, curve: 0, hill: 0 },
       { len: 28, curve: -4.2, hill: 0 },
@@ -6873,7 +7028,9 @@ window.NFS_STAGES = [
     blurb: 'Clean, wide and suspiciously empty, the capital is built for speed — until the Margalla hills rise at the edge of the road and the hairpins begin. The Faisal Mosque sits on the skyline like a comment on your lap time.',
     features: ['Jinnah Ave flat-out sprint', 'Faisal Ave climb', 'Margalla Rd foothill sweepers'],
     road: [
-      { len: 70, curve: 0, hill: 0 },
+      { len: 18, curve: 0, hill: 1.7 },
+      { len: 31, curve: -2.3, hill: 1.1 },
+      { len: 21, curve: 3.4, hill: -1.9 },
       { len: 24, curve: 5, hill: 0 },
       { len: 52, curve: 0, hill: 1.2 },
       { len: 42, curve: 0.8, hill: 1 },
@@ -6913,7 +7070,9 @@ window.NFS_STAGES = [
     blurb: 'Dust hangs gold over the Khyber Bazaar and the fort watches the street like it has seen worse drivers. A rickshaw will pull out in front of you; locals call that a moving chicane.',
     features: ['Qissa Khwani tight S-bends', 'Chowk Yadgar 90° corners', 'Bala Hisar Fort climb'],
     road: [
-      { len: 36, curve: 0, hill: 0 },
+      { len: 8, curve: 0, hill: 0 },
+      { len: 12, curve: -3.2, hill: 0.8 },
+      { len: 16, curve: 2.4, hill: -0.6 },
       { len: 20, curve: 2.5, hill: 0 },
       { len: 20, curve: -2.8, hill: 0 },
       { len: 20, curve: 1.8, hill: 0 },
@@ -6957,7 +7116,9 @@ window.NFS_STAGES = [
     blurb: 'The road out to Hanna Lake is rock, gravel and long fast sweepers, with the mountains lined up like spectators. Past the lake the Bolan road opens up entirely, and the car behind you becomes a speck in the dust.',
     features: ['Hanna Lake shore sweepers', 'Urak Valley switchbacks', 'Koh-e-Murdar canyon climb'],
     road: [
-      { len: 44, curve: 0, hill: 0 },
+      { len: 10, curve: 0, hill: 1 },
+      { len: 23, curve: 2.7, hill: 1.5 },
+      { len: 11, curve: -3.6, hill: -2 },
       { len: 34, curve: 2.2, hill: 0 },
       { len: 30, curve: -1.8, hill: 0 },
       { len: 36, curve: 2.6, hill: 0 },
@@ -7001,7 +7162,9 @@ window.NFS_STAGES = [
     blurb: 'Cloud sits on the pines and the Mall is slick, grey and narrow. Every hairpin is a decision, every corner drops away into fog, and the hill town looks down on your exit line with no sympathy at all.',
     features: ['Kashmir Point pine hairpins', 'Lower Topa steep descent', 'Sunny Bank & Pindi Point climb'],
     road: [
-      { len: 32, curve: 0, hill: 0 },
+      { len: 7, curve: 0, hill: 1.4 },
+      { len: 13, curve: -3.3, hill: 2.1 },
+      { len: 12, curve: 3.6, hill: -1.5 },
       { len: 24, curve: 2.4, hill: 0 },
       { len: 24, curve: -2.6, hill: 0 },
       { len: 26, curve: 5.5, hill: 2.2 },
@@ -10859,6 +11022,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 
 </script>
   <script src="./vendor/three.min.js"></script>
+<script src="./vendor/meshopt_decoder.js"></script>
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js"></script>
 <script src="./vendor/three-postfx.js"></script>
@@ -10872,13 +11036,14 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/tracks/murree.js"></script>
 <script src="./vendor/nfs-platform.js"></script>
 <script src="./vendor/nfs-audio-ext.js"></script>
+<script src="./vendor/districts.js"></script>
+<script src="./vendor/street-life.js"></script>
 <script src="./vendor/three-race.js"></script>
   <script>
 
 /* ============================================================
    NFS II — PAKISTAN  ·  js/engine.js
-   Pseudo-3D road renderer, arcade physics, rivals, race flow,
-   menus and HUD. Runs offline on file:// with no dependencies.
+   WebGL racing, arcade physics, rivals, menus and HUD.
    ============================================================ */
 (function () {
   'use strict';
@@ -10902,17 +11067,12 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   const HANDHELD = TOUCH_DEVICE && Math.min(window.screen?.width || 9999, window.screen?.height || 9999) <= 1100;
   const SEG_LEN = 200;          // world units per track segment
   const ROAD_W = 2000;          // half-width of the road, world units
-  const CAM_H = 980;
-  const DRAW_DIST = HANDHELD ? 150 : 190;
-  const RENDER_SCALE = HANDHELD ? 0.72 : 0.9;
   const PERF = { props: true, cars: true, fx: true, hud: true, lanes: true };
   const LANES = [-0.64, 0, 0.64];
   const POINTS = [10, 7, 5, 3, 2, 1, 0, 0];
   const GEAR_SPLIT = [0.16, 0.32, 0.51, 0.71, 0.9];
 
   /* ---------------- DOM ---------------- */
-  const gameCanvas = $('gameCanvas');
-  const ctx = gameCanvas.getContext('2d');
   const bgCanvas = $('bgCanvas');
   const bgctx = bgCanvas.getContext('2d');
   const hud = $('hud');
@@ -10920,26 +11080,20 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   const fadeEl = $('fade');
   const toastEl = $('toast');
 
-  let W = 0, H = 0, DPR = 1, HORIZON = 0;
+  let W = 0, H = 0, DPR = 1;
 
   function resize() {
     DPR = clamp(window.devicePixelRatio || 1, 1, HANDHELD ? 1.5 : 2);
-    W = Math.max(320, window.innerWidth);
-    H = Math.max(240, window.innerHeight);
-    const raceDpr = DPR * RENDER_SCALE;
-    gameCanvas.width = Math.round(W * raceDpr);
-    gameCanvas.height = Math.round(H * raceDpr);
-    gameCanvas.style.width = W + 'px';
-    gameCanvas.style.height = H + 'px';
+    const vv = window.visualViewport;
+    const vvUsable = vv && vv.width >= 280 && vv.height >= 220;
+    W = Math.max(320, Math.round(vvUsable ? vv.width : window.innerWidth));
+    H = Math.max(240, Math.round(vvUsable ? vv.height : window.innerHeight));
     bgCanvas.width = Math.round(W * DPR);
     bgCanvas.height = Math.round(H * DPR);
     bgCanvas.style.width = W + 'px';
     bgCanvas.style.height = H + 'px';
-    ctx.setTransform(raceDpr, 0, 0, raceDpr, 0, 0);
-    ctx._cssW = W; ctx._cssH = H;
     bgctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     bgctx._cssW = W; bgctx._cssH = H;
-    HORIZON = H * 0.56;
     for (const id of ['hudGauge', 'minimap', 'stageMap', 'mapCanvas']) {
       const cv = $(id);
       if (cv) sizeCanvas(cv);
@@ -10968,7 +11122,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     settings: {
       difficulty: 'racer', laps: 2, traffic: true, music: true, sfx: true,
       volume: 0.8, musicVol: 0.8, sfxVol: 0.9, ambVol: 0.75,
-      camera: 'chase', quality: 'auto', scheme: 'wheel',
+      camera: 'chase', quality: 'auto', scheme: 'wheel', assist: true,
       invertSteer: false, sensitivity: 1.0, reducedMotion: false, colorblind: false
     },
     carId: 'mehran', color: 2,
@@ -11062,6 +11216,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   let lastHudGauge = 0, lastMinimap = 0;
   let toastTimer = 0;
   const keys = Object.create(null);
+  let touchSteer = 0;
 
   const screenIds = ['splash', 'mainMenu', 'garage', 'stageScreen', 'options', 'credits', 'pause', 'results', 'champScreen'];
   function showScreen(id) {
@@ -11072,7 +11227,6 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       el.classList.toggle('show', s === id);
     }
     const racing = raceActive && race;
-    gameCanvas.style.display = racing ? 'block' : 'none';
     hud.classList.toggle('show', !!racing && id === 'race');
     touch.classList.toggle('show', !!racing && id === 'race');
     if (id === 'garage') {
@@ -11093,7 +11247,6 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   function showRaceUI() {
     currentScreen = 'race';
     for (const s of screenIds) { const el = $(s); if (el) el.classList.remove('show'); }
-    gameCanvas.style.display = 'block';
     hud.classList.add('show');
     touch.classList.add('show');
   }
@@ -11190,7 +11343,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     let maxAbs = 0;
     for (let i = 0; i < N; i++) maxAbs = Math.max(maxAbs, Math.abs(ys[i]));
     const ampScale = maxAbs > 900 ? 900 / maxAbs : 1;
-    for (let i = 0; i < N; i++) ys[i] *= ampScale;
+    const relief = {murree: 1.9, quetta: 1.45, islamabad: 1.1, peshawar: .86, lahore: .46, karachi: .32}[stage.id] || .5;
+    for (let i = 0; i < N; i++) {
+      const t = 2 * Math.PI * i / N;
+      ys[i] = ys[i] * ampScale + relief * N * (.046 * Math.sin(3*t) + .012 * Math.sin(7*t));
+    }
 
     const segments = new Array(N);
     const pal = stage.palette;
@@ -11432,7 +11589,8 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       squat: 0, lean: 0, bodyYaw: 0,
       gear: 1, rpm: 0.15, collisionCd: 0, potholeCd: 0, potholeBounce: 0, potholeMsgCd: 0, smoke: [], skid: 0,
       nitro: eff.nitroCap, nitroMax: eff.nitroCap, nitroActive: false,
-      nearMissCount: 0, driftScore: 0, cleanLap: true,
+      nearMissCount: 0, driftScore: 0, cleanLap: true, cleanLaps: 0,
+      stylePoints: 0, combo: 0, comboTimer: 0, comboMult: 1, bestCombo: 1,
       ghostRec: [], ghostSampleT: 0
     };
 
@@ -11450,7 +11608,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       event: { active: null, label: '', cls: '', timer: 7 + Math.random() * 6, dur: 0, dir: 1 },
       checkpoint: { timer: cpBaseTime, nextSector: 1, sectors: 4, passed: 0, bonus: difficulty === 'rookie' ? 14 : difficulty === 'elite' ? 10 : 12 },
       lastZoneId: null, zonePopupTimer: 0,
-      cashEarned: 0, finishReason: ''
+      cashEarned: 0, finishReason: '', assist: { label: 'CLEAR AHEAD', caution: false, timer: 0 }
     };
     mapPointsForRace = routePoints(stage);
     raceActive = true;
@@ -11606,7 +11764,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   function updateZonePopup(dt) {
     let zone = null;
     try {
-      if (use3DRace && window.NFSThreeRace && window.NFSThreeRace.getCurrentZone) {
+      if (window.NFSThreeRace?.getCurrentZone) {
         zone = window.NFSThreeRace.getCurrentZone();
       }
     } catch (e) {}
@@ -11687,9 +11845,68 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     }
   }
 
+  function addStreetCred(label, points) {
+    if (!race || race.state !== 'racing' || points <= 0) return;
+    const p = race.player;
+    const before = p.comboMult;
+    p.combo = clamp(p.combo + points, 0, 240);
+    p.comboTimer = 4.4;
+    p.comboMult = 1 + Math.min(1, Math.floor(p.combo / 48) * 0.25);
+    p.bestCombo = Math.max(p.bestCombo, p.comboMult);
+    p.stylePoints += points * p.comboMult;
+    if (p.comboMult > before) showMsg(`STREET CRED ${p.comboMult.toFixed(2)}x`, 0.9);
+  }
+
+  function updateStreetCred(dt) {
+    const p = race.player;
+    p.comboTimer = Math.max(0, p.comboTimer - dt);
+    if (p.comboTimer <= 0 && p.combo > 0) {
+      p.combo = 0;
+      p.comboMult = 1;
+    }
+  }
+
+  function resetStreetCred() {
+    if (!race || !race.player) return;
+    const p = race.player;
+    p.combo = 0;
+    p.comboTimer = 0;
+    p.comboMult = 1;
+  }
+
+  function updateDrivingAssist(dt) {
+    if (!race || !save.settings.assist) return;
+    const a = race.assist;
+    a.timer -= dt;
+    if (a.timer > 0) return;
+    a.timer = 0.14;
+    const p = race.player, track = race.track;
+    const base = Math.floor(p.z / SEG_LEN) % track.N;
+    let weighted = 0, strongest = 0, strongestOffset = 0;
+    for (let i = 8; i <= 52; i += 4) {
+      const curve = track.segments[(base + i) % track.N].curve || 0;
+      const weight = 1 - i / 62;
+      weighted += curve * weight;
+      if (Math.abs(curve) > Math.abs(strongest)) { strongest = curve; strongestOffset = i; }
+    }
+    const severity = Math.max(Math.abs(strongest), Math.abs(weighted) * 0.12);
+    if (severity < 0.82) {
+      a.label = p.nitroActive ? 'NOS · HOLD YOUR LINE' : 'CLEAR AHEAD';
+      a.caution = false;
+      return;
+    }
+    const direction = (strongest || weighted) > 0 ? 'RIGHT' : 'LEFT';
+    const wetPenalty = race.fx.rain > 0.35 ? 16 : race.fx.dust > 0.5 ? 10 : 0;
+    const advised = clamp(158 - severity * 19 - wetPenalty - strongestOffset * 0.18, 55, 138);
+    const brake = p.speed > advised + 7;
+    a.label = brake ? `BRAKE · ${direction} ${Math.round(advised)}` : `APEX ${direction} · ${Math.round(advised)}`;
+    a.caution = brake;
+  }
+
   function updateRace(dt) {
     if (!race) return;
     const padAxes = pollPlatformInput();
+    if (paused) return;
     if (race.state === 'countdown') {
       race.countdown -= dt;
       const n = Math.ceil(race.countdown);
@@ -11728,10 +11945,14 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 
     updateCityEvents(dt);
     updatePlayer(dt, padAxes);
+    if (race.state === 'finished') return;
     updateRivals(dt);
     updateTraffic(dt);
     updateGhostAndModes(dt);
+    if (race.state === 'finished') return;
     checkCollisions(dt);
+    updateStreetCred(dt);
+    updateDrivingAssist(dt);
     updateZonePopup(dt);
     updateHudValues();
 
@@ -11797,6 +12018,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const inv = save.settings.invertSteer ? -1 : 1;
 
     let rawSteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    if (Math.abs(touchSteer) > 0.02) rawSteer = touchSteer;
     let throttle = keys.up ? 1 : 0;
     let brake = keys.down ? 1 : 0;
     let hand = !!keys.handbrake;
@@ -11848,6 +12070,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (Math.abs(p.drift) > 0.28 && p.speed > 55) {
         recharge += 14;
         p.driftScore += dt * p.speed * 0.12;
+        addStreetCred('DRIFT', dt * p.speed * 0.038);
       }
       // Slipstream draft check
       for (const r of race.rivals) {
@@ -11941,7 +12164,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         }
         persist();
       }
-      if (p.cleanLap) { race.cashEarned += 1000; }
+      if (p.cleanLap) { race.cashEarned += 1000; p.cleanLaps++; }
       p.cleanLap = true;
       p.ghostRec = [];
       p.ghostSampleT = 0;
@@ -12149,6 +12372,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         p.nearMissCount++;
         p.nitro = Math.min(p.nitroMax, p.nitro + 18);
         race.cashEarned += 150;
+        addStreetCred('NEAR MISS', 28);
         showMsg('NEAR MISS! +NOS · +PKR 150', 1.0);
         try { window.NFSAudioExt?.event?.('nearMiss', 0.85); } catch (e) {}
         try { window.NFSPlatform?.haptic?.('bump', 0.25); } catch (e) {}
@@ -12169,8 +12393,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       }
     }
 
-    // Landslide rock hazards (checked in 2D mode OR when 3D explicitly renders hazards)
-    const checkHazards = !use3DRace || !!(window.NFSThreeRace && window.NFSThreeRace.supportsHazards);
+    const checkHazards = window.NFSThreeRace?.supportsHazards;
     if (checkHazards && race.hazards.length) {
       for (let i = race.hazards.length - 1; i >= 0; i--) {
         const hz = race.hazards[i];
@@ -12209,6 +12432,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const p = race.player;
     p.speed *= force;
     p.cleanLap = false;
+    resetStreetCred();
     const sep = p.x < otherX ? -1 : 1;
     p.x = clamp(p.x + sep * 0.18, -1.85, 1.85);
     p.collisionCd = 0.85;
@@ -12269,7 +12493,9 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const diffMul = race.difficulty === 'elite' ? 1.35 : race.difficulty === 'rookie' ? 0.8 : 1.0;
     const basePrize = race.mode === 'time' ? 8000 : race.mode === 'checkpoint' ? (race.checkpoint.passed * 1800) : (prizeTable[pos - 1] || 1500);
     const driftBonus = Math.round(p.driftScore * 8);
-    const totalCash = Math.round((basePrize + race.cashEarned + driftBonus) * diffMul);
+    const styleBonus = Math.round((p.stylePoints || 0) * 24);
+    race.styleBonus = styleBonus;
+    const totalCash = Math.round((basePrize + race.cashEarned + driftBonus + styleBonus) * diffMul);
     race.totalCashAwarded = totalCash;
     save.cash = (save.cash || 0) + totalCash;
     save.career = save.career || { races: 0, wins: 0, nearMisses: 0 };
@@ -12370,6 +12596,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   function selectCar(i) {
     selectedCarIdx = clamp(i, 0, CARS.length - 1);
     const c = CARS[selectedCarIdx];
+    // Every car opens in the live paintable 3D bay. Reference photography is
+    // an explicit comparison view, never a replacement for the model.
+    garageViewMode = '3d';
+    garageZoom = 1;
+    garageSpinAt = performance.now();
     save.carId = c.id; persist();
     renderGarageList();
     updateGarageDetail();
@@ -12428,15 +12659,18 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (paneCount) paneCount.textContent = CARS.length + ' cars';
     const countLabel = document.querySelector('#stageScreen .pane-count');
     if (countLabel) countLabel.textContent = String(STAGES.length).padStart(2, '0') + ' stages';
-    const showroomNote = document.querySelector('.showroom-note');
     const hasRefPhoto = !!(window.NFS_CAR_PHOTOS && window.NFS_CAR_PHOTOS[CARS[selectedCarIdx].id]);
     const colorBay = document.querySelector('.color-bay');
-    if (colorBay) colorBay.style.display = hasRefPhoto ? 'none' : '';
-    if (showroomNote) showroomNote.textContent = hasRefPhoto ? (TOUCH_DEVICE ? 'Tap 3/4 · side · front · rear · factory reference photo' : '3/4 · side · front · rear · factory reference photo (PakWheels)') : (TOUCH_DEVICE ? 'Drag or tap ← → to rotate · tap a swatch to paint' : 'Drag or ← → to rotate · swatches paint');
+    // Paint is always available because every garage car has a live 3D model.
+    if (colorBay) colorBay.style.display = '';
+    updateGarageViewerControls(hasRefPhoto);
     $('garageConfirm').textContent = gameMode === 'browse' ? 'Back to menu' : 'Take the keys';
   }
   let previewLast = 0;
   let garageAngle = 2.48;
+  let garageViewMode = '3d';
+  let garageZoom = 1;
+  let garageSpinAt = 0;
   let garagePhotoView = 'cover';
   const PHOTO_VIEWS = ['cover', 'side', 'front', 'rear'];
   const PHOTO_LABELS = { cover: '3/4', side: 'SIDE', front: 'FRONT', rear: 'REAR' };
@@ -12460,6 +12694,40 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     garagePhotoView = views.includes(view) ? view : views[0];
     const tabs = document.querySelectorAll('.car-view-tabs button');
     tabs.forEach(b => b.classList.toggle('on', b.dataset.view === garagePhotoView));
+  }
+  function setGarageViewerMode(mode) {
+    const c = CARS[selectedCarIdx];
+    if (mode === 'photo' && !photoViewsFor(c).length) return;
+    garageViewMode = mode === 'photo' ? 'photo' : '3d';
+    garageSpinAt = performance.now();
+    setupGarageViews();
+    updateGarageViewerControls();
+  }
+  function setGarageZoom(value) {
+    garageZoom = clamp(value, 0.74, 1.62);
+    garageSpinAt = performance.now();
+    const reset = $('garageZoomReset');
+    if (reset) reset.classList.toggle('on', Math.abs(garageZoom - 1) < 0.025);
+  }
+  function updateGarageViewerControls(hasRefPhoto) {
+    const c = CARS[selectedCarIdx];
+    const hasPhotos = hasRefPhoto == null ? !!photoViewsFor(c).length : hasRefPhoto;
+    if (!hasPhotos && garageViewMode === 'photo') garageViewMode = '3d';
+    const view3d = $('garageView3d'), viewPhoto = $('garageViewPhoto');
+    if (view3d) { view3d.classList.toggle('on', garageViewMode === '3d'); view3d.setAttribute('aria-pressed', String(garageViewMode === '3d')); }
+    if (viewPhoto) {
+      viewPhoto.hidden = !hasPhotos;
+      viewPhoto.classList.toggle('on', garageViewMode === 'photo');
+      viewPhoto.setAttribute('aria-pressed', String(garageViewMode === 'photo'));
+    }
+    const zoomControls = document.querySelector('.garage-zoom-controls');
+    if (zoomControls) zoomControls.hidden = garageViewMode !== '3d';
+    const note = document.querySelector('.showroom-note');
+    if (note) {
+      note.textContent = garageViewMode === 'photo'
+        ? 'Factory reference photo · select 3D car to paint and inspect'
+        : (TOUCH_DEVICE ? 'Drag to rotate · pinch or + / − to zoom · paint bay live' : 'Drag or ← → rotate · wheel or + / − zoom · paint bay live');
+    }
   }
   const PHOTO_TINT = {};
   function hexRgb(hex){ const h=hex.replace('#',''); return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; }
@@ -12515,31 +12783,6 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     ctx.drawImage(img, x, y, w, h);
     ctx.restore();
   }
-  function drawRaceCar(ctx, car, color, x, groundY, pxW, opts) {
-    const img = photoFor(car, 'rear');
-    if (img) {
-      const s = pxW / img.naturalWidth;
-      const h = img.naturalHeight * s;
-      ctx.save();
-      ctx.translate(x, groundY);
-      if (opts.roll) ctx.rotate(opts.roll);
-      if (opts.squash) ctx.scale(1, opts.squash);
-      if (opts.yaw) ctx.transform(1, 0, opts.yaw * 0.1, 1, 0, 0);
-      ctx.drawImage(img, -pxW / 2, -h, pxW, h);
-      ctx.restore();
-      if (opts.brake) {
-        const ly = groundY - h * 0.45;
-        for (const sx of [-1, 1]) {
-          const lx = x + sx * pxW * 0.27, r = pxW * 0.13;
-          const g = ctx.createRadialGradient(lx, ly, 1, lx, ly, r);
-          g.addColorStop(0, 'rgba(255,58,45,.9)'); g.addColorStop(.35, 'rgba(255,38,30,.45)'); g.addColorStop(1, 'rgba(255,20,20,0)');
-          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, r, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      return { w: pxW, h };
-    }
-    return Art.drawCarSprite(ctx, car, color, x, groundY, pxW, opts);
-  }
   function drawGaragePreview(now) {
     if (currentScreen !== 'garage') return;
     const cv = $('previewCanvas');
@@ -12552,22 +12795,27 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     const views = photoViewsFor(c);
-    if (views.length) {
+    updateGarageViewerControls(views.length > 0);
+    if (garageViewMode === 'photo' && views.length) {
       if (window.NFSThreeShowroom) window.NFSThreeShowroom.hide();
       if (!views.includes(garagePhotoView)) garagePhotoView = views[0];
       const img = photoFor(c, garagePhotoView);
       setupGarageViews();
       if (img) { drawPhotoCar(ctx, img, c, color, W, H, garagePhotoView); return; }
-      // while the photo decodes, don't flash the 3D car in
+      // Keep a quiet placeholder while the explicit reference image decodes.
       return;
     }
     setupGarageViews();
-    garageAngle += 0.0045;
+    // Resume a gentle turntable drift only after the player has finished
+    // inspecting the model, so drag rotation remains precise.
+    if (now - garageSpinAt > 4200) garageAngle += 0.0024;
     const hostEl = cv.parentElement;
-    if (window.NFSThreeShowroom && window.NFSThreeShowroom.render(hostEl, c, color, { yaw: garageAngle, t: now / 1000, zoom: 0.94 })) {
+    if (window.NFSThreeShowroom && window.NFSThreeShowroom.render(hostEl, c, color, {
+      yaw: garageAngle, t: now / 1000, zoom: garageZoom, studio: 'garage'
+    })) {
       return;
     }
-    Art.drawPreviewCar(ctx, c, color, now / 1000, { yaw: garageAngle, zoom: 0.9 });
+    Art.drawPreviewCar(ctx, c, color, now / 1000, { yaw: garageAngle, zoom: garageZoom * 0.95 });
   }
   function setupGarageViews() {
     const stack = document.querySelector('.preview-stack');
@@ -12575,7 +12823,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const c = CARS[selectedCarIdx];
     const views = photoViewsFor(c);
     let tabs = stack.querySelector('.car-view-tabs');
-    if (!views.length) { if (tabs) tabs.remove(); return; }
+    if (garageViewMode !== 'photo' || !views.length) { if (tabs) tabs.remove(); return; }
     if (!tabs) {
       tabs = document.createElement('div'); tabs.className = 'car-view-tabs'; stack.appendChild(tabs);
       tabs.addEventListener('click', e => {
@@ -12588,8 +12836,6 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (tabs._key !== key) {
       tabs.innerHTML = views.map(v => `<button type="button" class="${v === garagePhotoView ? 'on' : ''}" data-view="${v}">${PHOTO_LABELS[v]}</button>`).join('');
       tabs._key = key;
-      const note = document.querySelector('.showroom-note');
-      if (note) note.textContent = TOUCH_DEVICE ? 'Tap 3/4 · side · front · rear · factory reference photo' : '3/4 · side · front · rear · factory reference photo (PakWheels)';
     } else {
       tabs.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.view === garagePhotoView));
     }
@@ -12601,32 +12847,64 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     cv.style.pointerEvents = 'auto';
     cv.style.touchAction = 'none';
     cv.style.cursor = 'grab';
-    let drag = null;
+    const pointers = new Map();
+    let pinchDistance = 0;
+    const pairDistance = () => {
+      const ps = [...pointers.values()];
+      return ps.length > 1 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) : 0;
+    };
     cv.addEventListener('pointerdown', e => {
       e.preventDefault();
-      drag = { id: e.pointerId, x: e.clientX };
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      pinchDistance = pairDistance();
       try { cv.setPointerCapture(e.pointerId); } catch (err) {}
       cv.style.cursor = 'grabbing';
     });
+    cv.addEventListener('pointermove', e => {
+      const prev = pointers.get(e.pointerId);
+      if (!prev) return;
+      e.preventDefault();
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (garageViewMode !== '3d') return;
+      if (pointers.size === 1) {
+        garageAngle += (e.clientX - prev.x) * 0.012;
+        garageSpinAt = performance.now();
+      } else {
+        const dist = pairDistance();
+        if (pinchDistance && dist) setGarageZoom(garageZoom * (dist / pinchDistance));
+        pinchDistance = dist;
+      }
+    }, { passive: false });
     const end = e => {
-      if (!drag) return;
-      const dx = (e.clientX || 0) - drag.x;
-      if (Math.abs(dx) > 28) turnGarage(dx < 0 ? 1 : -1);
-      drag = null;
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      pinchDistance = pairDistance();
       cv.style.cursor = 'grab';
     };
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
+    cv.addEventListener('lostpointercapture', end);
+    cv.addEventListener('wheel', e => {
+      if (garageViewMode !== '3d') return;
+      e.preventDefault();
+      setGarageZoom(garageZoom * (e.deltaY < 0 ? 1.10 : 0.91));
+    }, { passive: false });
+    document.querySelectorAll('[data-garage-view]').forEach(b => b.addEventListener('click', () => setGarageViewerMode(b.dataset.garageView)));
+    const zoomIn = $('garageZoomIn'), zoomOut = $('garageZoomOut'), zoomReset = $('garageZoomReset');
+    if (zoomIn) zoomIn.addEventListener('click', () => setGarageZoom(garageZoom * 1.12));
+    if (zoomOut) zoomOut.addEventListener('click', () => setGarageZoom(garageZoom * 0.89));
+    if (zoomReset) zoomReset.addEventListener('click', () => setGarageZoom(1));
   }
   function turnGarage(delta) {
     const c = CARS[selectedCarIdx];
     const views = photoViewsFor(c);
-    if (views.length) {
+    if (garageViewMode === 'photo' && views.length) {
       const i = views.indexOf(garagePhotoView);
       setGaragePhotoView(views[(i + (delta > 0 ? 1 : -1) + views.length) % views.length]);
       return;
     }
     garageAngle += delta > 0 ? 0.25 : -0.25;
+    garageSpinAt = performance.now();
   }
 
   /* ---------------- stage select ---------------- */
@@ -12657,7 +12935,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     $('stageProvince').textContent = provinceShort(s.province);
     $('stageTime').textContent = timeWord(s.timeLabel);
     $('stageLength').textContent = s.lengthKm.toFixed(1) + ' km';
-    $('stageLaps').textContent = String(gameMode === 'champ' ? 2 : (save.settings.laps || 2));
+    $('stageLaps').textContent = String(({ champ: 2, knockout: 5, checkpoint: 3 })[gameMode] || save.settings.laps || 2);
     $('stageDiff').textContent = diffName(s.difficulty);
     $('stageBlurb').textContent = s.blurb;
     $('stageFeatures').innerHTML = (s.features || []).map(f => `<li>${f}</li>`).join('');
@@ -12860,6 +13138,25 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         mp.classList.remove('show');
       }
     }
+
+    const assistEl = $('hudAssist'), assistK = $('hudAssistK'), assistV = $('hudAssistV');
+    if (assistEl && assistK && assistV) {
+      const showAssist = !!save.settings.assist && race.state === 'racing';
+      assistEl.classList.toggle('show', showAssist);
+      assistEl.classList.toggle('warn', showAssist && !!race.assist?.caution);
+      if (showAssist) {
+        assistK.textContent = race.assist?.caution ? 'Brake cue' : 'Race assistant';
+        assistV.textContent = race.assist?.label || 'CLEAR AHEAD';
+      }
+    }
+    const styleEl = $('hudStyle'), styleMult = $('hudStyleMult'), stylePts = $('hudStylePts');
+    if (styleEl && styleMult && stylePts) {
+      const showStyle = race.state === 'racing' && (p.stylePoints > 0 || p.comboTimer > 0);
+      styleEl.classList.toggle('show', showStyle);
+      styleEl.classList.toggle('hot', p.comboMult > 1);
+      styleMult.textContent = 'x' + (p.comboMult || 1).toFixed(2);
+      stylePts.textContent = Math.round(p.stylePoints || 0).toLocaleString('en-PK') + ' pts';
+    }
   }
   function drawHudGauge(now) {
     if (!race || currentScreen === 'results') return;
@@ -12950,7 +13247,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     document.querySelectorAll('[data-opt="scheme"]').forEach(b => b.classList.toggle('on', b.dataset.value === (s.scheme || 'wheel')));
     for (const [id, key] of [
       ['optTraffic', 'traffic'], ['optMusic', 'music'], ['optSfx', 'sfx'],
-      ['optReducedMotion', 'reducedMotion'], ['optColorblind', 'colorblind'], ['optInvertSteer', 'invertSteer']
+      ['optReducedMotion', 'reducedMotion'], ['optColorblind', 'colorblind'], ['optAssist', 'assist'], ['optInvertSteer', 'invertSteer']
     ]) {
       const el = $(id); if (!el) continue;
       el.classList.toggle('on', !!s[key]); el.setAttribute('aria-checked', String(!!s[key]));
@@ -12981,7 +13278,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     });
     for (const [id, key] of [
       ['optTraffic', 'traffic'], ['optMusic', 'music'], ['optSfx', 'sfx'],
-      ['optReducedMotion', 'reducedMotion'], ['optColorblind', 'colorblind'], ['optInvertSteer', 'invertSteer']
+      ['optReducedMotion', 'reducedMotion'], ['optColorblind', 'colorblind'], ['optAssist', 'assist'], ['optInvertSteer', 'invertSteer']
     ]) {
       const el = $(id); if (!el) continue;
       el.addEventListener('click', () => {
@@ -13047,7 +13344,16 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const bestNote = document.querySelector('#results .best-note');
     if (bestNote) bestNote.textContent = race.mode === 'champ'
       ? `Round ${save.champ.round} of ${STAGES.length} · ${res.points} pts · Bank: ${fmtPrice(save.cash)}`
-      : `Earned +${fmtPrice(cashAward)} (${race.player.nearMissCount} near misses) · Bank: ${fmtPrice(save.cash)}`;
+      : `Earned +${fmtPrice(cashAward)} · ${race.player.nearMissCount} near misses · Bank: ${fmtPrice(save.cash)}`;
+    const recap = $('resultsRecap');
+    if (recap) {
+      const p = race.player;
+      recap.innerHTML = [
+        ['Street Cred', `x${(p.bestCombo || 1).toFixed(2)}`],
+        ['Style bonus', '+' + fmtPrice(race.styleBonus || 0)],
+        ['Clean laps', `${p.cleanLaps || 0}/${race.laps}`]
+      ].map(([k, v]) => `<div class="recap-stat"><span class="recap-k">${k}</span><strong>${v}</strong></div>`).join('');
+    }
     $('resultsAgain').style.display = race.mode === 'champ' ? 'none' : '';
     $('resultsNext').textContent = race.mode === 'champ' ? 'Standings' : race.mode === 'time' ? 'Stage select' : 'Next stage';
     $('resultsQuit').textContent = 'Main menu';
@@ -13082,7 +13388,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 
   function closeResults() {
     raceActive = false; race = null; paused = false;
-    gameCanvas.style.display = 'none'; hud.classList.remove('show'); touch.classList.remove('show');
+    hud.classList.remove('show'); touch.classList.remove('show');
     showScreen('mainMenu');
     refreshMenu();
     if (save.settings.music) { try { window.NFSAudio.playRadio('karachi'); } catch (e) {} }
@@ -13177,21 +13483,21 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (!race) return;
     if (race.mode === 'champ') {
       const r = race; raceActive = false; race = null;
-      gameCanvas.style.display = 'none'; hud.classList.remove('show'); touch.classList.remove('show');
+    hud.classList.remove('show'); touch.classList.remove('show');
       openChampScreen();
       return;
     }
     if (race.mode === 'time') {
       const r = race; raceActive = false; race = null;
-      gameCanvas.style.display = 'none'; hud.classList.remove('show'); touch.classList.remove('show');
+    hud.classList.remove('show'); touch.classList.remove('show');
       goStageSelect('time');
       return;
     }
     const next = (selectedStageIdx + 1) % STAGES.length;
     selectedStageIdx = next;
     const old = race; raceActive = false; race = null;
-    gameCanvas.style.display = 'none'; hud.classList.remove('show'); touch.classList.remove('show');
-    goStageSelect('quick');
+    hud.classList.remove('show'); touch.classList.remove('show');
+    goStageSelect(old.mode);
   }
 
   function togglePause() {
@@ -13205,6 +13511,8 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     }
     if (race.state === 'finished') return;
     paused = true;
+    touchSteer = 0;
+    document.querySelector('#pause .pause-note').textContent = 'Engine idling. The city waits.';
     keys.left = keys.right = keys.up = keys.down = keys.handbrake = keys.nitro = false;
     showScreen('pause');
     hud.classList.remove('show');
@@ -13219,90 +13527,28 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (window.NFSThreeRace) window.NFSThreeRace.hide();
     keys.left = keys.right = keys.up = keys.down = keys.handbrake = keys.nitro = false;
     raceActive = false; race = null; paused = false;
-    gameCanvas.style.display = 'none';
     hud.classList.remove('show'); touch.classList.remove('show');
     showScreen('mainMenu');
     refreshMenu();
     if (save.settings.music) { try { window.NFSAudio.playRadio('karachi'); } catch (e) {} }
   }
 
-  /* ---------------- render: road ---------------- */
-  const PROJ = [];
-  let raceBgCache = { key: '', cv: null };
-  let raceVigCache = { key: '', cv: null };
-  function raceVignette() {
-    const key = W + 'x' + H;
-    if (raceVigCache.key === key && raceVigCache.cv) return raceVigCache.cv;
-    const cv = document.createElement('canvas');
-    const s = DPR * RENDER_SCALE;
-    cv.width = Math.round(W * s); cv.height = Math.round(H * s);
-    const c = cv.getContext('2d');
-    c.setTransform(s, 0, 0, s, 0, 0);
-    c._cssW = W; c._cssH = H;
-    const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
-    g.addColorStop(0, 'rgba(0,0,0,0)');
-    g.addColorStop(1, 'rgba(3,5,9,.5)');
-    c.fillStyle = g; c.fillRect(0, 0, W, H);
-    raceVigCache = { key, cv };
-    return cv;
-  }
-  function raceBackground(stage) {
-    const key = stage.id + '|' + W + 'x' + H;
-    if (raceBgCache.key === key && raceBgCache.cv) return raceBgCache.cv;
-    const cv = document.createElement('canvas');
-    const s = DPR * RENDER_SCALE;
-    cv.width = Math.round(W * s); cv.height = Math.round(H * s);
-    const c = cv.getContext('2d');
-    c.setTransform(s, 0, 0, s, 0, 0);
-    c._cssW = W; c._cssH = H;
-    Art.drawBackground(c, stage, { t: 0, horizon: HORIZON / H, scroll: 0, curve: 0, ambient: false });
-    raceBgCache = { key, cv };
-    return cv;
-  }
-  function projectPoint(world, camX, camY, camZ, depth) {
-    const tz = world.z - camZ;
-    const scale = depth / Math.max(1, tz);
-    return {
-      x: W / 2 + scale * (world.x - camX) * W / 2,
-      y: HORIZON - scale * (world.y - camY) * H / 2,
-      w: scale * ROAD_W * W / 2,
-      z: tz
-    };
-  }
-  function poly4(x1, y1, x2, y2, x3, y3, x4, y4, color) {
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.lineTo(x4, y4);
-    ctx.closePath(); ctx.fill();
-  }
-
-  const use3DRace = true;
-  let _warnedNoWebGL = false;
   function renderRace(now, dt) {
-    if (!race) return;
     const p = race.player;
-    const camMode = save.settings.camera;
-    if (window.NFSThreeRace && window.NFSThreeRace.render(race, camMode, keys.down || p.speed < 5, now, SEG_LEN, dt, paused)) {
-      if (PERF.hud) { drawHudGauge(now); drawMinimap(now); }
-      $('countdown').textContent = race.state === 'countdown' ? (race.countdown > 0 ? String(Math.ceil(race.countdown)) : 'GO') : (race.startBanner > 0 ? 'GO' : '');
+    try {
+      if (!window.NFSThreeRace?.render(race, save.settings.camera, keys.down || p.speed < 5, now, SEG_LEN, dt, paused)) {
+        throw new Error(window.NFSThreeRace?.getError?.() || 'WebGL unavailable');
+      }
+    } catch (error) {
+      console.warn('3D rendering interrupted', error);
+      if (race.state === 'finished') return openResults();
+      togglePause();
+      document.querySelector('#pause .pause-note').textContent =
+        '3D graphics unavailable. Resume to retry, or open the game in a WebGL-enabled browser.';
       return;
     }
-    if (!_warnedNoWebGL) {
-      _warnedNoWebGL = true;
-      const reason = !window.THREE ? 'vendor/three.min.js missing' : !window.NFSThreeRace ? 'vendor/three-race.js missing' : (window.NFSThreeRace.getError?.() || 'WebGL unavailable');
-      console.warn('[NFS] 3D WebGL unavailable:', reason);
-      toast('WebGL required · ' + reason, 3200);
-    }
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.fillStyle = '#090d16';
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#f2e8d0';
-    ctx.textAlign = 'center';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('3D WebGL is required to play NFS II: Pakistan', W / 2, H / 2 - 12);
-    ctx.font = '14px sans-serif';
-    ctx.fillStyle = '#a8b0bf';
-    ctx.fillText('Please enable hardware acceleration or open in a WebGL-capable browser.', W / 2, H / 2 + 16);
+    if (PERF.hud) { drawHudGauge(now); drawMinimap(now); }
+    $('countdown').textContent = race.state === 'countdown' ? String(Math.ceil(race.countdown)) : race.startBanner > 0 ? 'GO' : '';
   }
 
   /* ---------------- frame loop ---------------- */
@@ -13311,11 +13557,10 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     requestAnimationFrame(frame);
     const dt = clamp((now - lastFrame) / 1000 || 0.016, 0.001, 0.05);
     lastFrame = now;
-    if (raceActive && race) {
-      if (!paused && race.state !== 'finished') updateRace(dt);
-      else if (race.state === 'finished') updateRace(dt);
-      renderRace(now, dt);
-      if (race.state === 'finished' && race.finishTimer <= 0 && currentScreen !== 'results') openResults();
+    if (currentScreen === 'pause') { pollPlatformInput(); return; }
+    if (raceActive && race && !paused && currentScreen === 'race') {
+      updateRace(dt);
+      if (currentScreen === 'race') renderRace(now, dt);
     }
     if (currentScreen === 'garage') { bindGarageTurntable(); drawGaragePreview(now); }
     if (currentScreen === 'mainMenu') drawMenuPreview(now);
@@ -13395,7 +13640,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const mapped = keyName(e);
     if (mapped) keys[mapped] = false;
   });
-  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  window.addEventListener('blur', () => { touchSteer = 0; for (const k in keys) keys[k] = false; });
 
   function cycleCamera() {
     const modes = ['chase', 'close', 'hood'];
@@ -13556,17 +13801,20 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       let wheelPtr = null, startX = 0, lastAngle = 0, dragged = false;
       const setSteerVisual = deg => {
         const clamped = Math.max(-105, Math.min(105, deg));
+        lastAngle = clamped;
         if (ring) ring.style.transform = `rotate(${clamped.toFixed(1)}deg)`;
         wheel.setAttribute('aria-valuenow', String(Math.round((clamped / 105) * 100)));
+        touchSteer = clamped / 105;
         if (clamped < -14) { keys.left = true; keys.right = false; }
         else if (clamped > 14) { keys.right = true; keys.left = false; }
         else { keys.left = false; keys.right = false; }
       };
       const releaseWheel = e => {
-        if (wheelPtr !== null && (!e || e.pointerId === wheelPtr)) {
+        if (!e || e.pointerId === wheelPtr) {
           try { if (e && wheel.releasePointerCapture) wheel.releasePointerCapture(e.pointerId); } catch (err) {}
           wheelPtr = null; dragged = false; lastAngle = 0;
           wheel.classList.remove('grabbing');
+          touchSteer = 0;
           keys.left = false; keys.right = false;
           if (ring) ring.style.transform = 'rotate(0deg)';
           wheel.setAttribute('aria-valuenow', '0');
@@ -13596,6 +13844,17 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       wheel.addEventListener('pointerup', releaseWheel);
       wheel.addEventListener('pointercancel', releaseWheel);
       wheel.addEventListener('lostpointercapture', releaseWheel);
+      wheel.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          setSteerVisual(lastAngle + (e.key === 'ArrowLeft' ? -18 : 18));
+        } else if (e.key === 'Home' || e.key === 'Escape') {
+          e.preventDefault(); releaseWheel();
+        }
+      });
+      wheel.addEventListener('keyup', e => {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') releaseWheel();
+      });
       wheel.addEventListener('contextmenu', e => e.preventDefault());
     }
     bindTouch('tAccel', 'up'); bindTouch('tBrake', 'down'); bindTouch('tHand', 'handbrake'); bindTouch('tNitro', 'nitro');
@@ -13616,10 +13875,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       const ph = document.querySelector('#pause .menu-hint'); if (ph) ph.textContent = 'Tap resume · use HUD buttons for camera';
     }
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) for (const k in keys) keys[k] = false;
+      if (document.hidden) { touchSteer = 0; for (const k in keys) keys[k] = false; }
     });
     resize();
     window.addEventListener('resize', resize);
+    window.visualViewport?.addEventListener('resize', resize);
     window.addEventListener('orientationchange', () => setTimeout(resize, 120));
     bindButtons();
     renderGarageList();

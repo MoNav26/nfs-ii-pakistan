@@ -1079,7 +1079,7 @@
       const bulbMat = new T.MeshBasicMaterial({ color: 0xffc86b });
 
       // Wide promenade embankment + Arabian Sea plane
-      addBox(T, g, 2.2, 1.5, 22.0, wallMat, -5.2, 0.75, 0);
+      addBox(T, g, 1.2, .42, 22.0, wallMat, -5.2, .12, 0);
       addBox(T, g, 8.0, 0.35, 22.0, sandMat, -0.5, 0.17, 0);
       addBox(T, g, 24.0, 0.2, 22.0, seaMat, 14.5, 0.02, 0);
       addBox(T, g, 0.9, 0.24, 21.8, foamMat, 3.6, 0.12, 0);
@@ -1107,8 +1107,10 @@
 
       // Low sunset headland ridge silhouette behind sea
       const ridgeMat = new T.MeshLambertMaterial({ color: 0x2f3b52 });
-      const ridge = addBox(T, g, 6.0, 8.5 + hash(seed + 1) * 3.0, 22.0, ridgeMat, 23.0, 4.0, 0);
-      ridge.rotation.y = (hash(seed) - 0.5) * 0.08;
+      const ridge = new T.Mesh(new T.DodecahedronGeometry(1), ridgeMat);
+      ridge.scale.set(14, 2 + hash(seed + 1) * 4, 22);
+      ridge.position.set(55, -1.6, 0);
+      g.add(ridge);
       return g;
     }
 

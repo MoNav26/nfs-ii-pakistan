@@ -28,6 +28,8 @@
     carKeyFit: '',
     contact: null,
     contactTex: null,
+    floor: null,
+    modelMetrics: null,
     extraDispose: []
   };
 
@@ -131,6 +133,17 @@
       const envTex = makeStudioEnv(renderer);
       scene.environment = envTex;
 
+      // A physical studio floor keeps every model grounded, including the
+      // larger 4x4s and vans that otherwise float over the CSS backdrop.
+      const floor = new THREE.Mesh(
+        new THREE.CircleGeometry(18, 96),
+        new THREE.MeshStandardMaterial({ color: 0x080d1b, metalness: 0.72, roughness: 0.30 })
+      );
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -0.085;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
       const camera = new THREE.PerspectiveCamera(32, 16 / 9, 0.1, 60);
       camera.position.set(0, 1.55, 7.2);
       camera.lookAt(0, 0.62, 0);
@@ -165,6 +178,14 @@
       const warmFill = new THREE.DirectionalLight(0xffd9a8, 0.22);
       warmFill.position.set(4.8, 2.0, -5.0);
       scene.add(warmFill);
+
+      // Vertical softboxes put a clean moving highlight along the body sides.
+      const leftSoftbox = new THREE.RectAreaLight(0xb9d8ff, 3.4, 3.1, 5.4);
+      leftSoftbox.position.set(-4.5, 3.1, 1.6); leftSoftbox.lookAt(0, 0.8, 0);
+      scene.add(leftSoftbox);
+      const rightSoftbox = new THREE.RectAreaLight(0xffd6a6, 2.6, 2.6, 4.6);
+      rightSoftbox.position.set(4.2, 2.5, -2.6); rightSoftbox.lookAt(0, 0.75, 0);
+      scene.add(rightSoftbox);
 
       // Turntable disc with sodium ring (linearized to match sRGBEncoding output)
       const turntable = new THREE.Group();
@@ -209,6 +230,7 @@
       scene.add(contact);
       STATE.contact = contact;
       STATE.contactTex = contactTex;
+      STATE.floor = floor;
 
       scene.add(turntable);
 
@@ -510,11 +532,24 @@
       STATE.carGroup = (window.NFSCarModels && window.NFSCarModels.buildCar)
         ? window.NFSCarModels.buildCar(car, colorHex, { detail: 'high' })
         : buildCar(car, colorHex);
+      // Normalize every source model to the same turntable origin. This makes
+      // framing reliable for the full roster, not just the hand-built fallback.
+      const bounds = new THREE.Box3().setFromObject(STATE.carGroup);
+      const size = new THREE.Vector3(); const center = new THREE.Vector3();
+      bounds.getSize(size); bounds.getCenter(center);
+      STATE.carGroup.position.set(-center.x, -bounds.min.y, -center.z);
+      STATE.modelMetrics = {
+        width: Math.max(0.8, size.x), length: Math.max(1.1, size.z), height: Math.max(0.65, size.y)
+      };
       STATE.scene.add(STATE.carGroup);
       STATE.carKey = key;
       STATE.camDist = 0; // re-fit camera for the new model
-      const d0 = car.dims || [4.1, 1.66, 1.38];
-      if (STATE.contact) STATE.contact.scale.set(d0[1] * 1.55, d0[0] * 1.3, 1);
+      const mm = STATE.modelMetrics;
+      if (STATE.contact) STATE.contact.scale.set(mm.width * 1.65, mm.length * 1.34, 1);
+      if (STATE.turntable) {
+        const discScale = Math.max(0.92, Math.min(1.24, Math.max(mm.width, mm.length * 0.70) / 2.9));
+        STATE.turntable.scale.setScalar(discScale);
+      }
     }
 
     const tNow = nowMs();
@@ -530,16 +565,16 @@
     if (STATE.contact) STATE.contact.rotation.z = yaw;
 
     // Heroic low 3/4 stance, auto-distanced so wide cars never clip in 3-column panels
-    const dims = car.dims || [4.1, 1.66, 1.38];
+    const mm = STATE.modelMetrics || { width: (car.dims || [4.1, 1.66, 1.38])[1], length: (car.dims || [4.1, 1.66, 1.38])[0], height: (car.dims || [4.1, 1.66, 1.38])[2] };
     // Auto-fit: bounding radius of the car swept over any yaw, fitted to the tighter of vertical/horizontal FOV
     const aspect = Math.max(0.3, STATE.camera.aspect);
     const vf = STATE.camera.fov * Math.PI / 180;
     const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
-    const rad = Math.max(1.2, Math.hypot(dims[0], dims[1]) * 0.5 * 1.04);
+    const rad = Math.max(1.2, Math.hypot(mm.length, mm.width) * 0.5 * 1.04);
     const fitHalf = Math.min(vf, hf) / 2;
-    const fitDist = (rad / Math.sin(fitHalf)) * 0.86 + 0.4;
-    const targetDist = Math.min(40, fitDist / Math.max(0.75, opts.zoom || 1));
-    const targetY = Math.max(0.95, dims[2] * 0.86) + (aspect < 1 ? (1 - aspect) * dims[2] * 0.9 : 0);
+    const fitDist = (rad / Math.sin(fitHalf)) * 0.90 + 0.52;
+    const targetDist = Math.min(40, fitDist / Math.max(0.72, opts.zoom || 1));
+    const targetY = Math.max(0.95, mm.height * 0.92) + (aspect < 1 ? (1 - aspect) * mm.height * 0.9 : 0);
     if (!STATE.camDist) { STATE.camDist = targetDist; STATE.camY = targetY; }
     else {
       const k = 1 - Math.exp(-dt * 6);
@@ -548,7 +583,7 @@
     }
     STATE.camera.far = Math.max(60, STATE.camDist * 4);
     STATE.camera.position.set(0, STATE.camY, STATE.camDist);
-    STATE.camera.lookAt(0, dims[2] * 0.40, 0);
+    STATE.camera.lookAt(0, mm.height * 0.43, 0);
     STATE.camera.updateProjectionMatrix();
 
     STATE.canvas.style.display = 'block';
@@ -566,6 +601,7 @@
     if (STATE.contactTex) { STATE.contactTex.dispose(); STATE.contactTex = null; }
     if (STATE.contact) { if (STATE.contact.geometry) STATE.contact.geometry.dispose(); if (STATE.contact.material) STATE.contact.material.dispose(); STATE.contact = null; }
     if (STATE.turntable) { disposeGroup(STATE.turntable); STATE.turntable = null; }
+    if (STATE.floor) { if (STATE.floor.geometry) STATE.floor.geometry.dispose(); if (STATE.floor.material) STATE.floor.material.dispose(); STATE.floor = null; }
     if (STATE.renderer) {
       try { STATE.renderer.forceContextLoss(); } catch (e) {}
       try { STATE.renderer.dispose(); } catch (e) {}
@@ -573,7 +609,7 @@
     }
     if (STATE.canvas && STATE.canvas.parentElement) STATE.canvas.parentElement.removeChild(STATE.canvas);
     STATE.canvas = null; STATE.scene = null; STATE.camera = null; STATE.carKey = ''; STATE.ok = false;
-    STATE.yaw = null; STATE.camDist = 0; STATE.camY = 0; STATE.lastNow = 0; STATE.lastW = 0; STATE.lastH = 0;
+    STATE.yaw = null; STATE.camDist = 0; STATE.camY = 0; STATE.modelMetrics = null; STATE.lastNow = 0; STATE.lastW = 0; STATE.lastH = 0;
   }
 
   window.NFSThreeShowroom = {

@@ -1,0 +1,20 @@
+{
+  "name": "NFS II — Pakistan",
+  "short_name": "NFS2PK",
+  "description": "A fan-made 1997-style Pakistani street-racing game.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070b1c",
+  "theme_color": "#070b1c",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

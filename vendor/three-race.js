@@ -512,6 +512,7 @@
         k.includes('shrine') || k.includes('gazebo') || k.includes('hut') || k.includes('shelter')) {
       return ROAD_HALF_W + 7.6 + ((ws * 7) % 3);
     }
+    if (k === 'overheadbanner') return S.stageObj.id === 'murree' ? 13.1 : 9.24;
     if (k.includes('stall') || k.includes('wall') || k.includes('cliff') || k.includes('rock') || k.includes('pillar')) {
       return ROAD_HALF_W + 6.2 + ((ws * 5) % 3);
     }
@@ -526,7 +527,7 @@
 
   function isSpanningProp(kind) {
     const k = String(kind || '').toLowerCase();
-    return k === 'wire' || k === 'lanternarch' || k === 'pennants' || k.includes('banner') || k.includes('overhead') || k.includes('bunting');
+    return k === 'wire' || k === 'lanternarch' || k === 'pennants' || k.includes('bunting');
   }
 
   function buildBackdropFallback(zone, seed, side, stage) {
@@ -880,6 +881,7 @@
   }
 
   function teardownForRestore() {
+    window.StreetLife?.dispose();
     try { if (S.postFx) S.postFx.dispose(); } catch (e) { /* ignore */ }
     try { if (S.envTex) S.envTex.dispose(); } catch (e) { /* ignore */ }
     try { if (S.renderer) S.renderer.dispose(); } catch (e) { /* ignore */ }
@@ -1204,7 +1206,7 @@
       const pbr = window.NFSThreeShaders.makeRoadPBR(window.THREE, stage);
       S.roadMat.map = pbr.map;
       S.roadMat.normalMap = pbr.normalMap;
-      if (S.roadMat.normalScale && S.roadMat.normalScale.set) S.roadMat.normalScale.set(isRain ? 0.65 : 1.05, isRain ? 0.65 : 1.05);
+      S.roadMat.normalScale.setScalar(isRain ? .085 : .16);
       S.roadMat.roughnessMap = pbr.roughnessMap;
       S.roadMat.roughness = isRain ? 0.62 : 0.88;
       S.roadMat.metalness = isRain ? 0.38 : 0.12;
@@ -1227,7 +1229,7 @@
     // Cache stage day-to-night cycle colors (zero per-frame Color allocs)
     const dn = (mod && mod.dayNight) || {};
     S.dayNightCfg = {
-      startPhase: typeof dn.startPhase === 'number' ? dn.startPhase : 0.15,
+      startPhase: ({ karachi: .6, lahore: .68 })[stage.id] ?? dn.startPhase ?? .15,
       endPhase: typeof dn.endPhase === 'number' ? dn.endPhase : 0.92,
       baseSunInt: isRain ? 0.78 : 1.4,
       baseHemiInt: isRain ? 0.72 : 0.88
@@ -1236,6 +1238,9 @@
       S.todColors.bgDay.set((p.sky && p.sky[0]) || '#0b1330');
       S.todColors.bgNight.set((dn.skyNight && dn.skyNight[0]) || '#060916');
       S.todColors.skyNight.set((dn.skyNight && dn.skyNight[1]) || '#243054');
+      S.todColors.skyDay.set(p.sky[0]);
+      S.todColors.skyDusk.set(p.sky[1]);
+      S.todColors.fogDusk.set(p.sky[2]);
       S.todColors.fogDay.set(fogCol);
       S.todColors.fogNight.set(dn.fogNight || '#0d1224');
       S.todColors.sunDay.set(dn.sunColor || p.sun || '#ffe0ad');
@@ -1322,6 +1327,7 @@
     const seg0 = track.segments[baseIdx];
     const seg1 = track.segments[(baseIdx + 1) % N];
     const baseY = seg0.y * (1 - basePct) + seg1.y * basePct;
+    const elevation = ['murree','quetta','islamabad'].includes(S.stageObj.id) ? .055 : .027;
     const K_X = 0.048;
     const K_DX = 0.28;
 
@@ -1337,7 +1343,7 @@
       x += K_X * (dx * h + 0.5 * K_DX * c * h * h);
       dx += K_DX * c * h;
       fwdX[n + 1] = -x;
-      fwdY[n + 1] = (track.segments[nextIdx].y - baseY) * 0.0042;
+      fwdY[n + 1] = (track.segments[nextIdx].y - baseY) * elevation;
       fwdZ[n + 1] = (n + 1 - basePct) * ROAD_SEG_LEN;
     }
 
@@ -1351,7 +1357,7 @@
       bdx += K_DX * c0 * h;
     }
     fwdX[0] = -bx;
-    fwdY[0] = (seg0.y - baseY) * 0.0042;
+    fwdY[0] = (seg0.y - baseY) * elevation;
     fwdZ[0] = -basePct * ROAD_SEG_LEN;
 
     let minY = 0;
@@ -1374,7 +1380,7 @@
       rdx += K_DX * c * h;
       const i = k + LOOK_BEHIND;
       xs[i] = -rx;
-      ys[i] = (track.segments[idx].y - baseY) * 0.0042;
+      ys[i] = (track.segments[idx].y - baseY) * elevation;
       zs[i] = (k - basePct) * ROAD_SEG_LEN;
       if (ys[i] < minY) minY = ys[i];
     }
@@ -1397,13 +1403,13 @@
     const rMPos = S.rightRumbleGeo.attributes.position.array;
     const lUv = S.leftRumbleGeo.attributes.uv.array;
     const rMUv = S.rightRumbleGeo.attributes.uv.array;
-    const rumbleW = 0.85;
+    const rumbleW = 0.38;
 
     for (let i = 0; i <= TOTAL_SEGS; i++) {
       const cx = xs[i], cy = ys[i], cz = zs[i];
       // Lock texture V coordinate to integer world segment index matching this vertex's position
       const worldSeg = baseIdx + (i - LOOK_BEHIND);
-      const v = worldSeg * 0.25;
+      const v = worldSeg * 0.125;
       rPos[i * 6 + 0] = cx - ROAD_HALF_W; rPos[i * 6 + 1] = cy; rPos[i * 6 + 2] = cz;
       rPos[i * 6 + 3] = cx + ROAD_HALF_W; rPos[i * 6 + 4] = cy; rPos[i * 6 + 5] = cz;
       rUv[i * 4 + 0] = 0; rUv[i * 4 + 1] = v;
@@ -1613,11 +1619,26 @@
       return d;
     };
 
-    // Start/Finish gantry anchored at segment 0 (matching the checkered line & lap counter!)
+    const project = (z, lateral) => {
+      const f = LOOK_BEHIND + relDist(z, p.z) / segLen + basePct;
+      if (f < 0 || f >= TOTAL_SEGS) return null;
+      const i = Math.floor(f), t = f - i;
+      const at = a => a[i] + (a[i+1] - a[i]) * t;
+      return { x: at(xs) - lateral * ROAD_HALF_W, y: at(ys) + 0.14, z: at(zs), yaw: at(yaws) };
+    };
+    window.Districts?.update(window.THREE, S.scene, race, BUF, LOOK_BEHIND, baseIdx, PERF.tier, S.todState.nightFactor, project);
+    // Pedestrian spacing, walking speed and reaction distances are in scene metres.
+    const metres = ROAD_SEG_LEN / segLen;
+    window.StreetLife?.update(window.THREE, S.scene, {
+      stage:race.stage, track: {length: track.length * metres},
+      player: {x:p.x*.9, z:p.z*metres, speed:p.speed}
+    }, now, (z,x)=>project(z/metres,x));
+
+    // Start/finish gantry
     if (S.gantryGroup) {
       const gSeg = relDist(0, p.z) / segLen;
       const gBuf = LOOK_BEHIND + gSeg + basePct;
-      if (gBuf >= 1 && gBuf <= TOTAL_SEGS - 1) {
+      if (gSeg > -0.7 && gBuf >= 1 && gBuf <= TOTAL_SEGS - 1) {
         const pi = Math.max(0, Math.min(TOTAL_SEGS - 1, Math.floor(gBuf)));
         const pf = gBuf - pi;
         S.gantryGroup.visible = true;
@@ -1804,13 +1825,14 @@
             };
             S.wsBackdropMap.set(ws, be);
           }
-          if (be.left) {
+          const vista = S.landmarkPool.find(lm => Math.abs(lm.frac * track.N - ws) < 17);
+          if (be.left && !(vista && vista.offsetX < 0)) {
             be.left.visible = true;
             be.left.position.set(xs[pi] + be.leftOff, ys[pi], zs[pi]);
             be.left.rotation.y = yaws[pi];
             S.visibleBackdrops.push(be.left);
           }
-          if (be.right) {
+          if (be.right && !(vista && vista.offsetX > 0)) {
             be.right.visible = true;
             be.right.position.set(xs[pi] + be.rightOff, ys[pi], zs[pi]);
             be.right.rotation.y = yaws[pi];
@@ -2013,10 +2035,8 @@
       if (isAtmo) {
         const u = S.skyMesh.material.uniforms;
         u.uSunDir.value.set(sunX, sunY, 410).normalize();
-        tc.tmp1.copy(tc.skyDay).lerp(tc.skyDusk, duskFac * 0.65).lerp(tc.skyNight, nightFac);
-        u.uSkyTop.value.copy(tc.tmp1);
-        tc.tmp1.copy(tc.skyDusk).lerp(tc.skyNight, nightFac);
-        u.uSkyMid.value.copy(tc.skyDay).lerp(tc.tmp1, duskFac * 0.7 + nightFac * 0.9);
+        u.uSkyTop.value.copy(tc.skyDay).lerp(tc.skyNight, nightFac);
+        u.uSkyMid.value.copy(tc.skyDusk).lerp(tc.skyNight, nightFac);
         tc.tmp1.copy(tc.fogDay).lerp(tc.fogDusk, duskFac * 0.85).lerp(tc.fogNight, nightFac);
         u.uSkyHor.value.copy(tc.tmp1);
         tc.tmp1.copy(tc.sunDay).lerp(tc.sunDusk, duskFac).lerp(tc.sunNight, nightFac);

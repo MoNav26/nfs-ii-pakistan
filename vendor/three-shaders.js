@@ -137,12 +137,12 @@
       '  vec3 moonD = normalize(vec3(-sunD.x * 0.85, max(0.18, -sunD.y * 0.75 + 0.38), sunD.z));',
       '',
       '  // Rayleigh vertical gradient: horizon -> mid -> zenith',
-      '  vec3 sky = mix(uSkyHor, uSkyMid, smoothstep(0.0, 0.34, h));',
-      '  sky = mix(sky, uSkyTop, smoothstep(0.26, 0.92, h));',
+      '  vec3 sky = mix(uSkyHor, uSkyMid, smoothstep(0.0, 0.23, h));',
+      '  sky = mix(sky, uSkyTop, smoothstep(0.14, 0.61, h));',
       '',
       '  // Mie forward sunset scattering glow around sun',
       '  float cosTheta = max(dot(d, sunD), 0.0);',
-      '  float mie = pow(cosTheta, 6.0) * 0.42 + pow(cosTheta, 48.0) * 0.65;',
+      '  float mie = pow(cosTheta, 10.0) * 0.13 + pow(cosTheta, 95.0) * 0.55;',
       '  float sunFade = smoothstep(-0.18, 0.14, sunD.y) * (1.0 - uNight * 0.82);',
       '  sky += uSunColor * mie * sunFade;',
       '',
@@ -250,7 +250,7 @@
     const aCv = document.createElement('canvas');
     aCv.width = W; aCv.height = H;
     const ac = aCv.getContext('2d');
-    ac.fillStyle = isRain ? '#171c24' : isDust ? '#34302c' : '#262930';
+    ac.fillStyle = isRain ? '#303644' : isDust ? '#574f48' : '#434650';
     ac.fillRect(0, 0, W, H);
 
     // Aggregate speckle
@@ -265,7 +265,7 @@
 
     // Dark rubberized tire tracks
     ac.fillStyle = isRain ? 'rgba(6,8,12,0.42)' : 'rgba(10,12,16,0.28)';
-    for (const tx of [106, 192, 320, 406]) ac.fillRect(tx - 18, 0, 36, H);
+    for (const tx of [59, 111, 230, 282, 401, 453]) ac.fillRect(tx - 11, 0, 22, H);
 
     // Subtle dust drift along shoulders for dusty cities
     if (isDust) {
@@ -297,12 +297,8 @@
       ac.fillRect(170, oy + 12, 6, 124);
       ac.fillRect(336, oy + 12, 6, 124);
     }
-    ac.fillStyle = '#f2dca0';
-    for (const oy of [0, 256]) {
-      ac.fillRect(250, oy + 10, 12, 138);
-    }
-
     const map = markOwned(new THREE.CanvasTexture(aCv));
+    map.encoding = THREE.sRGBEncoding;
     if (THREE.RepeatWrapping !== undefined) {
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;

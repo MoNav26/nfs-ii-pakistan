@@ -96,6 +96,7 @@
   var btnEdges = { pause: false, camera: false, horn: false, restart: false, view3d: false };
   var remapHeld = { up: false, down: false, left: false, right: false, handbrake: false, nitro: false };
   var prevBtn = {}, raf = 0, lastGpActivity = 0, wakeLock = null, wakeVideo = null;
+  var wakePending = false, wakeEpoch = 0, wakeRetryTimer = 0;
 
   function game() { return cfg.game || W.NFS_GAME || null; }
   function screen() { return safe(function () { return cfg.hooks.getScreen ? cfg.hooks.getScreen() : game().screen; }, ''); }
@@ -105,7 +106,18 @@
     var f = hook(name);
     if (f) safe(f);
   }
+  function isRaceScreen() { return screen() === 'race'; }
+  function isGameControlScreen() {
+    var s = screen();
+    return s === 'race' || s === 'pause';
+  }
+  function clearButtonEdges() {
+    btnEdges.pause = btnEdges.camera = btnEdges.horn = btnEdges.restart = btnEdges.view3d = false;
+  }
   function autoPause() {
+    // togglePause() is intentionally a toggle, so never call it after the game
+    // has already moved to its pause screen (for example after a second hide).
+    if (!isRaceScreen()) return;
     var f = hook('pause') || (game() && game().togglePause);
     if (f) safe(f);
     else btnEdges.pause = true;
@@ -177,14 +189,33 @@
       return true;
     }, false);
   }
+  function shouldHoldWake() {
+    return !!(racing && isRaceScreen() && !(D && D.hidden));
+  }
   function acquireWake() {
-    if (!racing) return;
+    if (!shouldHoldWake() || wakeLock || wakeVideo || wakePending) return;
     safe(function () {
       if (N.wakeLock && N.wakeLock.request) {
+        var epoch = wakeEpoch;
+        wakePending = true;
         N.wakeLock.request('screen').then(function (l) {
+          wakePending = false;
+          // A pending request can resolve after a pause, tab hide, or race exit.
+          if (epoch !== wakeEpoch || !shouldHoldWake()) {
+            safe(function () { l.release(); });
+            return;
+          }
           wakeLock = l;
-          if (l && l.addEventListener) l.addEventListener('release', function () { wakeLock = null; });
-        }).catch(function () {});
+          if (l && l.addEventListener) l.addEventListener('release', function () {
+            if (wakeLock === l) wakeLock = null;
+            // Browsers can release locks when interrupted. Restore only while
+            // the race is visibly active, never from a menu or pause screen.
+            if (shouldHoldWake()) {
+              clearTimeout(wakeRetryTimer);
+              wakeRetryTimer = setTimeout(acquireWake, 500);
+            }
+          });
+        }).catch(function () { wakePending = false; });
       } else if (D && D.body && !wakeVideo && isTouch()) {
         var v = D.createElement('video'); v.setAttribute('playsinline', ''); v.muted = true; v.loop = true;
         v.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-9px;top:-9px';
@@ -195,6 +226,9 @@
     });
   }
   function releaseWake() {
+    wakeEpoch++;
+    wakePending = false;
+    clearTimeout(wakeRetryTimer);
     safe(function () { if (wakeLock && wakeLock.release) wakeLock.release(); wakeLock = null; });
     safe(function () { if (wakeVideo) { wakeVideo.pause(); if (wakeVideo.parentNode) wakeVideo.parentNode.removeChild(wakeVideo); wakeVideo = null; } });
   }
@@ -222,11 +256,17 @@
     if (!D) return;
     if (D.hidden) {
       for (var r in remapHeld) remapHeld[r] = false;
-      if (racing || screen() === 'race') autoPause();
+      clearButtonEdges();
+      if (isRaceScreen()) autoPause();
       releaseWake();
     } else {
-      acquireWake();
-      safe(function () { if (W.__nfsPlatCtx && W.__nfsPlatCtx.state === 'suspended') W.__nfsPlatCtx.resume(); });
+      // Visibility restoration must not resume a paused game or its audio.
+      // Wake/audio are restored by the next active race frame after the player
+      // explicitly resumes.
+      if (isRaceScreen()) {
+        acquireWake();
+        safe(function () { if (W.__nfsPlatCtx && W.__nfsPlatCtx.state === 'suspended') W.__nfsPlatCtx.resume(); });
+      }
     }
   }
 
@@ -272,7 +312,7 @@
     if (typeof b !== 'object') return +b || 0;
     return typeof b.value === 'number' ? b.value : (b.pressed ? 1 : 0);
   }
-  function edge(name, down, fn) { if (down && !prevBtn[name]) fn(); prevBtn[name] = down; }
+  function edge(name, down, fn, enabled) { if (enabled && down && !prevBtn[name]) fn(); prevBtn[name] = down; }
   // Standard mapping: 0 A/Cross, 1 B/Circle, 2 X/Square, 3 Y/Triangle, 4 LB/L1, 5 RB/R1,
   // 6 LT/L2, 7 RT/R2, 8 Back/Select, 9 Start/Options, 10 L3, 11 R3, 12-15 D-pad
   function pollGamepad() {
@@ -283,7 +323,9 @@
     var dpadL = btn(p, 14) > 0.5, dpadR = btn(p, 15) > 0.5;
     var steer = curve(sx, dz);
     if (!steer && (dpadL || dpadR)) steer = dpadR ? 1 : -1;
-    steer = clamp(steer * clamp(+data.sensitivity || 1, 0.5, 1.5), -1, 1) * (data.invertSteer ? -1 : 1);
+    // The game engine owns sensitivity and inversion so every input method
+    // receives exactly the same treatment. Keep platform axes raw here.
+    steer = clamp(steer, -1, 1);
     var rt = btn(p, 7), lt = btn(p, 6);
     var thr = Math.max(rt, btn(p, 0)), brk = Math.max(lt, btn(p, 2)); // RT/A gas, LT/X brake
     if (p.buttons && p.buttons.length < 8) { thr = btn(p, 0); brk = btn(p, 1); }
@@ -296,12 +338,14 @@
     gpState.handbrake = hb; gpState.nitro = nit;
     gpState.active = true;
 
-    edge('start', btn(p, 9) > 0.5, function () { triggerEdge('pause'); });
-    edge('y', btn(p, 3) > 0.5, function () { triggerEdge('camera'); });
-    edge('l3', btn(p, 10) > 0.5, function () { triggerEdge('horn'); });
-    edge('back', btn(p, 8) > 0.5, function () { triggerEdge('restart'); });
-    edge('r3', btn(p, 11) > 0.5, function () { triggerEdge('view3d'); });
-    edge('lb', nit, function () { var f = hook('nitro'); if (f) safe(f); });
+    var controlsActive = isGameControlScreen();
+    if (!controlsActive) clearButtonEdges();
+    edge('start', btn(p, 9) > 0.5, function () { triggerEdge('pause'); }, controlsActive);
+    edge('y', btn(p, 3) > 0.5, function () { triggerEdge('camera'); }, controlsActive);
+    edge('l3', btn(p, 10) > 0.5, function () { triggerEdge('horn'); }, controlsActive);
+    edge('back', btn(p, 8) > 0.5, function () { triggerEdge('restart'); }, controlsActive);
+    edge('r3', btn(p, 11) > 0.5, function () { triggerEdge('view3d'); }, controlsActive);
+    edge('lb', nit, function () { var f = hook('nitro'); if (f) safe(f); }, controlsActive);
     return gpState;
   }
   function gpLoop() {
@@ -339,7 +383,8 @@
     if (!pickPad()) {
       gpState.connected = false; gpState.active = false; gpState.steer = gpState.throttle = gpState.brake = 0;
       gpState.handbrake = gpState.nitro = false;
-      if (racing || screen() === 'race') autoPause();
+      clearButtonEdges();
+      if (isRaceScreen()) autoPause();
     }
     showHint('Controller disconnected'); emit('gamepad', { connected: false });
   }
@@ -384,7 +429,8 @@
     var opt = { passive: false };
     safe(function () {
       D.addEventListener('touchmove', function (e) {
-        if (racing || screen() === 'race' || screen() === 'pause' || (e.touches && e.touches.length > 1)) e.preventDefault();
+        // Paused and options panels are deliberately scrollable on touch.
+        if (isRaceScreen() || (e.touches && e.touches.length > 1)) e.preventDefault();
       }, opt);
       ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) { D.addEventListener(t, function (e) { e.preventDefault(); }, opt); });
       var lastTap = 0;
@@ -429,10 +475,11 @@
   /* ---------- public polling ---------- */
   function getAxes() {
     if (pickPad()) pollGamepad();
+    if (isRaceScreen()) acquireWake();
     var rSteer = (remapHeld.right ? 1 : 0) - (remapHeld.left ? 1 : 0);
     var rActive = !!(remapHeld.up || remapHeld.down || remapHeld.left || remapHeld.right || remapHeld.handbrake || remapHeld.nitro);
     var active = gpState.active || rActive;
-    var steer = gpState.active ? gpState.steer : clamp(rSteer * clamp(+data.sensitivity || 1, 0.5, 1.5), -1, 1) * (data.invertSteer ? -1 : 1);
+    var steer = gpState.active ? gpState.steer : rSteer;
     return {
       steer: active ? steer : 0,
       throttle: gpState.active ? gpState.throttle : (remapHeld.up ? 1 : 0),
@@ -444,9 +491,13 @@
     };
   }
   function getButtons() {
+    if (!isGameControlScreen()) {
+      clearButtonEdges();
+      return { pause: false, camera: false, horn: false, restart: false, view3d: false };
+    }
     if (pickPad() && !raf) pollGamepad();
     var out = { pause: btnEdges.pause, camera: btnEdges.camera, horn: btnEdges.horn, restart: btnEdges.restart, view3d: btnEdges.view3d };
-    btnEdges.pause = btnEdges.camera = btnEdges.horn = btnEdges.restart = btnEdges.view3d = false;
+    clearButtonEdges();
     return out;
   }
 
