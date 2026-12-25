@@ -5518,9 +5518,9 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   text-align: right;
 }
 
-/* Sleek single-line Zone Popup sitting clear below the start gantry */
+/* Sleek single-line Zone Popup sitting clear below the Turn Arrow Cue */
 .zone-popup {
-  top: calc(env(safe-area-inset-top, 0px) + 74px) !important;
+  top: calc(env(safe-area-inset-top, 0px) + 120px) !important;
   padding: 8px 20px !important;
   max-width: min(92vw, 440px);
   background: rgba(8, 12, 28, 0.90) !important;
@@ -5553,6 +5553,122 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   backdrop-filter: blur(8px);
   border: 1px solid rgba(110, 210, 255, 0.36) !important;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+/* 6b. 9/10 Gameplay HUD: Damage pips, Turn Cue, Draft/Drift badges, Stacked callouts */
+.hud-damage {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: calc(env(safe-area-inset-left, 0px) + 18px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--glass-bg, rgba(8, 12, 28, 0.84));
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 194, 92, 0.24);
+  border-radius: 6px;
+  z-index: 42;
+  pointer-events: none;
+}
+.hud-damage .dmg-k {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(226, 234, 246, 0.78);
+}
+.hud-damage .dmg-pips { display: flex; gap: 3px; }
+.hud-damage .dmg-pip {
+  width: 10px;
+  height: 7px;
+  border-radius: 2px;
+  background: rgba(84, 214, 138, 0.88);
+  box-shadow: 0 0 6px rgba(84, 214, 138, 0.4);
+  transition: background 0.16s ease, box-shadow 0.16s ease;
+}
+.hud-damage.warn .dmg-pip.ok { background: rgba(255, 186, 66, 0.92); box-shadow: 0 0 6px rgba(255, 186, 66, 0.45); }
+.hud-damage.crit { border-color: rgba(255, 72, 92, 0.8); animation: dmgPulse 0.65s infinite alternate; }
+.hud-damage.crit .dmg-pip.ok { background: rgba(255, 72, 92, 0.95); box-shadow: 0 0 8px rgba(255, 72, 92, 0.7); }
+.hud-damage .dmg-pip.lost { background: rgba(255, 255, 255, 0.14); box-shadow: none; }
+@keyframes dmgPulse { from { transform: scale(1); } to { transform: scale(1.04); } }
+
+.hud-turn-cue {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px;
+  background: rgba(8, 12, 28, 0.86);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 194, 92, 0.55);
+  border-radius: 999px;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  color: #ffe39a;
+  z-index: 44;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.hud-turn-cue.show { display: flex; }
+.hud-turn-cue.brake {
+  border-color: rgba(255, 78, 86, 0.88);
+  color: #ff9aa0;
+  background: rgba(42, 8, 16, 0.88);
+}
+.hud-turn-cue .tc-arr { font-size: 20px; line-height: 1; }
+
+.hud-live-badge {
+  position: fixed;
+  right: calc(env(safe-area-inset-right, 0px) + 18px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 258px);
+  display: none;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: rgba(12, 46, 72, 0.88);
+  border: 1px solid rgba(94, 231, 255, 0.8);
+  color: #9ef0ff;
+  box-shadow: 0 0 14px rgba(94, 231, 255, 0.35);
+  z-index: 44;
+  pointer-events: none;
+}
+.hud-live-badge.show { display: block; }
+.hud-live-badge.gold {
+  background: rgba(74, 48, 8, 0.90);
+  border-color: rgba(255, 206, 86, 0.92);
+  color: #ffe28a;
+  box-shadow: 0 0 16px rgba(255, 192, 58, 0.5);
+}
+
+.race-msg-sub {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(13px, 1.45vw, 20px);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9ef0ff;
+  text-shadow: 0 2px 0 #05080f, 0 0 14px rgba(94, 231, 255, 0.45);
+  min-height: 1.1em;
+}
+.race-msg-sub:empty { display: none; }
+
+/* Keep Garage CTA visible on shorter laptop windows */
+@media (max-height: 760px) and (min-width: 761px) {
+  .garage-detail { gap: 8px !important; }
+  .garage-blurb, .garage-fact { display: none !important; }
+  .garage-specs { padding: 6px 0 !important; }
 }
 
 /* 7. Mobile Portrait (390px) — Always show Pause/CAM, declutter upper road view */
@@ -5612,6 +5728,14 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   .zone-popup-name { font-size: 13px !important; }
   .zone-popup-sub { font-size: 10px !important; }
   .race-hint { margin-bottom: 48px !important; }
+  .hud-live-badge {
+    right: auto !important;
+    left: 50% !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 76px) !important;
+    transform: translateX(-50%);
+  }
+  .hud-turn-cue { top: calc(env(safe-area-inset-top, 0px) + 54px) !important; padding: 3px 10px !important; font-size: 13px !important; }
+  .hud-damage { top: calc(env(safe-area-inset-top, 0px) + 92px) !important; left: calc(env(safe-area-inset-left, 0px) + 10px) !important; }
 }
 </style>
 </head>
@@ -6527,6 +6651,20 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
       <span id="hudStylePts" class="style-points">0 pts</span>
     </div>
 
+    <div id="hudDamage" class="hud-damage" aria-label="Car integrity">
+      <span class="dmg-k">HP</span>
+      <span id="hudDmgPips" class="dmg-pips">
+        <i class="dmg-pip ok"></i><i class="dmg-pip ok"></i><i class="dmg-pip ok"></i><i class="dmg-pip ok"></i><i class="dmg-pip ok"></i>
+      </span>
+    </div>
+
+    <div id="hudTurnCue" class="hud-turn-cue" aria-live="polite">
+      <span id="hudTurnArr" class="tc-arr">↱</span>
+      <span id="hudTurnSpd">110</span>
+    </div>
+
+    <div id="hudLiveBadge" class="hud-live-badge" aria-live="polite">DRAFT</div>
+
     <div id="hudNitroWrap" class="hud-nitro-wrap" aria-label="Nitro boost">
       <div class="hud-nitro-head"><span>NOS</span><span id="hudNitroVal">100%</span></div>
       <div class="hud-nitro-bar"><i id="hudNitroFill" class="hud-nitro-fill"></i></div>
@@ -6545,6 +6683,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
 
     <div class="hud-center">
       <div id="raceMsg" class="race-msg" aria-live="polite"></div>
+      <div id="raceMsg2" class="race-msg-sub" aria-live="polite"></div>
       <div id="wrongWay" class="wrong-way">Wrong Way</div>
       <div id="raceHint" class="race-hint"></div>
     </div>
@@ -11349,7 +11488,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/meshopt_decoder.js"></script>
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js"></script>
-<script src="./vendor/three-postfx.js"></script>
+<script src="./vendor/three-postfx.js?v=15"></script>
 <script src="./vendor/car-models.js?v=13"></script>
 <script src="./vendor/three-showroom.js"></script>
 <script src="./vendor/tracks/karachi.js"></script>
@@ -11358,11 +11497,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 <script src="./vendor/tracks/peshawar.js"></script>
 <script src="./vendor/tracks/quetta.js"></script>
 <script src="./vendor/tracks/murree.js"></script>
-<script src="./vendor/nfs-platform.js"></script>
+<script src="./vendor/nfs-platform.js?v=15"></script>
 <script src="./vendor/nfs-audio-ext.js"></script>
 <script src="./vendor/districts.js"></script>
 <script src="./vendor/street-life.js"></script>
-<script src="./vendor/three-race.js?v=14"></script>
+<script src="./vendor/three-race.js?v=15"></script>
   <script>
 
 /* ============================================================
@@ -11881,17 +12020,17 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (mode === 'time') track.traffic = [];
     const laps = mode === 'champ' ? 2 : mode === 'knockout' ? 5 : mode === 'checkpoint' ? 3 : clamp(+save.settings.laps || 2, 2, 5);
     const difficulty = save.settings.difficulty;
-    const aiScale = difficulty === 'rookie' ? 0.88 : difficulty === 'elite' ? 1.055 : 1;
+    const aiScale = difficulty === 'rookie' ? 0.85 : difficulty === 'elite' ? 1.03 : 0.96;
 
     // True rival leveling: match rival cars to player class/upgrades, scale gently
     // with career wins, and escalate across Championship rounds.
     const eff = getEffectiveCar(car);
     const upg = getCarUpgrades(car.id);
-    const upgAvg = ((upg.engine || 0) + (upg.tires || 0) + (upg.brakes || 0) + (upg.nitro || 0)) / 12;
+    const upgAvg = ((upg.engine || 0) + (upg.handling || 0) + (upg.braking || 0) + (upg.nitro || 0)) / 12;
     const careerWins = (save.career && save.career.wins) || 0;
-    const careerLvl = clamp(careerWins * 0.012, 0, 0.12);
-    const champBoost = mode === 'champ' && typeof champ !== 'undefined' && champ ? clamp((champ.round || 0) * 0.025, 0, 0.125) : 0;
-    const rivalTuneMul = 1.0 + upgAvg * 0.14 + careerLvl * 0.65 + champBoost;
+    const careerLvl = clamp(careerWins * 0.010, 0, 0.09);
+    const champBoost = mode === 'champ' && save.champ && save.champ.active ? clamp((save.champ.round || 0) * 0.022, 0, 0.11) : 0;
+    const rivalTuneMul = 1.0 + upgAvg * 0.12 + careerLvl * 0.55 + champBoost;
     const rivalPool = CARS.filter(c => c.id !== car.id).slice().sort((a, b) => Math.abs(a.topSpeed - eff.topSpeed) - Math.abs(b.topSpeed - eff.topSpeed));
     const rivalCount = mode === 'time' || mode === 'checkpoint' ? 0 : mode === 'knockout' ? 5 : 7;
     const rivals = rivalCount === 0 ? [] : RIVALS.slice(0, rivalCount).map((r, i) => {
@@ -11934,28 +12073,37 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       finished: false, finishTime: null, eliminated: false,
       steer: 0, drift: 0, offroad: false, bounce: 0,
       squat: 0, lean: 0, bodyYaw: 0,
-      gear: 1, rpm: 0.15, collisionCd: 0, hitCount: 0, wreckTimer: 0, respawnGhost: 0, potholeCd: 0, potholeBounce: 0, potholeMsgCd: 0, smoke: [], skid: 0,
+      gear: 1, rpm: 0.15, collisionCd: 0, hitCount: 0, damage: 0, wreckTimer: 0, respawnGhost: 0, potholeCd: 0, potholeBounce: 0, potholeMsgCd: 0, smoke: [], skid: 0,
       nitro: eff.nitroCap, nitroMax: eff.nitroCap, nitroActive: false,
-      nearMissCount: 0, driftScore: 0, cleanLap: true, cleanLaps: 0,
+      driftCharge: 0, driftBoostTimer: 0, driftBoostPower: 0, driftBoosts: 0,
+      draftCharge: 0, slingshotTimer: 0, draftSlingshots: 0,
+      nearMissCount: 0, potholeDodges: 0, takedowns: 0, driftScore: 0, cleanLap: true, cleanLaps: 0,
       stylePoints: 0, combo: 0, comboTimer: 0, comboMult: 1, bestCombo: 1,
       ghostRec: [], ghostSampleT: 0
     };
 
-    const cpBaseTime = difficulty === 'rookie' ? 36 : difficulty === 'elite' ? 27 : 31;
+    // Scale Checkpoint Blitz timers to track length & car top speed so every track + car is clearable!
+    const cpSectors = 4;
+    const cpDiffMul = difficulty === 'rookie' ? 1.34 : difficulty === 'elite' ? 1.08 : 1.20;
+    const cpSectorLen = track.length / cpSectors;
+    const cpParSec = cpSectorLen / Math.max(20, (eff.topSpeed * 0.72 / 3.6) * SEG_LEN);
+    const cpBaseTime = Math.max(28, Math.round(cpParSec * cpDiffMul + 8));
+    const cpBonus = Math.max(18, Math.round(cpParSec * cpDiffMul));
     race = {
       mode, stage, track, car, player, rivals, ghost: ghostCar, laps,
       time: 0, countdown: 3.0, state: 'countdown', finishTimer: 0,
       lastCount: 4, results: null, awardDone: false,
       difficulty, aiScale, camera: save.settings.camera,
-      shake: 0, roll: 0, msgTimer: 0, wrongWayTimer: 0,
+      shake: 0, roll: 0, hitStop: 0, msgTimer: 0, msg2Timer: 0, wrongWayTimer: 0,
       startBanner: 0, frameId: 0, camX: 0,
       fx: { fog: stage.weather === 'rain' ? 0.35 : 0, dust: stage.weather === 'dust' ? 0.35 : 0, rain: stage.weather === 'rain' ? 0.65 : 0, gust: 0 },
       hazards: [],
       potholes: track.potholes || [],
       event: { active: null, label: '', cls: '', timer: 7 + Math.random() * 6, dur: 0, dir: 1 },
-      checkpoint: { timer: cpBaseTime, nextSector: 1, sectors: 4, passed: 0, bonus: difficulty === 'rookie' ? 14 : difficulty === 'elite' ? 10 : 12 },
+      checkpoint: { timer: cpBaseTime, nextSector: 1, sectors: cpSectors, passed: 0, bonus: cpBonus },
       lastZoneId: null, zonePopupTimer: 0,
-      cashEarned: 0, finishReason: '', assist: { label: 'CLEAR AHEAD', caution: false, timer: 0 }
+      cashEarned: 0, finishReason: '', assist: { label: 'CLEAR AHEAD', caution: false, timer: 0, arrow: '', spd: 0 },
+      tipsShown: { drift: false, draft: false }
     };
     mapPointsForRace = routePoints(stage);
     raceActive = true;
@@ -11974,6 +12122,9 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     $('hudStageName').textContent = stage.name;
     $('hudRadio').textContent = cityRadio(stage);
     $('raceMsg').textContent = '';
+    if ($('raceMsg2')) $('raceMsg2').textContent = '';
+    if ($('hudLiveBadge')) $('hudLiveBadge').classList.remove('show', 'gold');
+    if ($('hudTurnCue')) $('hudTurnCue').classList.remove('show', 'brake');
     const zp = $('zonePopup'); if (zp) zp.classList.remove('show');
     const ea = $('eventAlert'); if (ea) ea.classList.remove('show');
     const mp = $('hudModePill'); if (mp) mp.classList.remove('show', 'good', 'bad', 'warn');
@@ -12073,6 +12224,27 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
           ev.label = 'DUST GUST · LOW GRIP';
           ev.cls = 'dust';
           try { window.NFSAudioExt?.event?.('gust', 0.8); } catch (e) {}
+        } else if (sid === 'lahore') {
+          if (Math.random() < 0.5) {
+            ev.active = 'dustgust'; ev.dur = 5.0;
+            ev.label = 'BASANT BREEZE · HOLD LINE';
+            ev.cls = 'wind';
+            try { window.NFSAudioExt?.event?.('gust', 0.65); } catch (e) {}
+          } else {
+            ev.active = 'crosswind'; ev.dur = 5.0;
+            ev.label = 'EVENING RUSH · WATCH RICKSHAWS';
+            ev.cls = 'dust';
+          }
+        } else if (sid === 'islamabad') {
+          if (Math.random() < 0.55) {
+            ev.active = 'landslide'; ev.dur = 5.5;
+            ev.label = 'MARGALLA FOG BANK · LOW VISIBILITY';
+            ev.cls = 'rain';
+          } else {
+            ev.active = 'squall'; ev.dur = 5.5;
+            ev.label = 'MONSOON SHOWER · WET ASPHALT';
+            ev.cls = 'rain';
+          }
         } else if (sid === 'murree') {
           if (Math.random() < 0.55) {
             ev.active = 'landslide'; ev.dur = 6.0;
@@ -12175,7 +12347,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (totalDist >= cp.nextSector * sectorLen) {
         cp.nextSector++;
         cp.passed++;
-        cp.timer = Math.min(60, cp.timer + cp.bonus);
+        cp.timer = Math.min(90, cp.timer + cp.bonus);
         p.nitro = Math.min(p.nitroMax, p.nitro + 25);
         race.cashEarned += 250;
         showMsg(`CHECKPOINT! +${cp.bonus}s`, 1.4);
@@ -12240,6 +12412,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (severity < 0.82) {
       a.label = p.nitroActive ? 'NOS · HOLD YOUR LINE' : 'CLEAR AHEAD';
       a.caution = false;
+      a.arrow = ''; a.spd = 0;
       return;
     }
     const direction = (strongest || weighted) > 0 ? 'RIGHT' : 'LEFT';
@@ -12248,6 +12421,8 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const brake = p.speed > advised + 7;
     a.label = brake ? `BRAKE · ${direction} ${Math.round(advised)}` : `APEX ${direction} · ${Math.round(advised)}`;
     a.caution = brake;
+    a.arrow = direction === 'RIGHT' ? (severity > 2.2 ? '↷' : '↱') : (severity > 2.2 ? '↶' : '↰');
+    a.spd = Math.round(advised);
   }
 
   function updateRace(dt) {
@@ -12281,11 +12456,18 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     }
     if (race.state !== 'racing') return;
 
+    if (race.hitStop > 0) {
+      race.hitStop = Math.max(0, race.hitStop - dt);
+      race.shake = Math.max(0, race.shake - dt * 0.8);
+      return;
+    }
     race.time += dt;
     race.startBanner = Math.max(0, race.startBanner - dt);
     race.shake = Math.max(0, race.shake - dt * 2.4);
     race.msgTimer = Math.max(0, race.msgTimer - dt);
     if (race.msgTimer <= 0) $('raceMsg').textContent = '';
+    race.msg2Timer = Math.max(0, (race.msg2Timer || 0) - dt);
+    if (race.msg2Timer <= 0 && $('raceMsg2')) $('raceMsg2').textContent = '';
     const curSeg = race.track.segments[Math.floor(race.player.z / SEG_LEN) % race.track.N];
     const motionScale = save.settings.reducedMotion ? 0.25 : 1;
     race.roll = damp(race.roll, (-race.player.steer * 0.022 - curSeg.curve * 0.0015) * motionScale, 5, dt);
@@ -12365,6 +12547,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const inv = save.settings.invertSteer ? -1 : 1;
 
     let rawSteer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    const usingKeys = Math.abs(touchSteer) <= 0.02 && !(padAxes && padAxes.active);
     if (Math.abs(touchSteer) > 0.02) rawSteer = touchSteer;
     let throttle = keys.up ? 1 : 0;
     let brake = keys.down ? 1 : 0;
@@ -12379,9 +12562,9 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     }
     const turn = clamp(rawSteer * sens * inv, -1.25, 1.25);
 
-    // Class-specific physics tuning (Street, Sport, GT)
+    // Class-specific physics tuning (Street, Sport, GT) — smoother keyboard tap feel
     const klass = car.klass || 'Street';
-    const steerResp = klass === 'Sport' ? 10.5 : klass === 'GT' ? 7.8 : 9.2;
+    const steerResp = (klass === 'Sport' ? 9.0 : klass === 'GT' ? 7.2 : 8.2) * (usingKeys ? 0.78 : 1.0);
     const understeer = klass === 'Street' ? 0.16 : klass === 'GT' ? 0.10 : 0.06;
     const driftSlip = klass === 'GT' ? 1.25 : klass === 'Sport' ? 1.15 : 0.95;
     p.steer = damp(p.steer, turn, steerResp, dt);
@@ -12400,15 +12583,17 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (p.wreckTimer <= 0) {
         p.wreckTimer = 0;
         p.hitCount = 0;
+        p.damage = 0;
         p.x = 0;
         p.steer = 0;
         p.drift = 0;
+        p.driftCharge = 0;
         p.bodyYaw = 0;
         p.lean = 0;
-        p.speed = 32;
+        p.speed = Math.max(45, eff.topSpeed * 0.42);
         p.respawnGhost = 2.0;
         p.collisionCd = 0.8;
-        showMsg('RESPAWNED · GO!', 0.9);
+        showMsg('RESPAWNED · GO!', 0.95, 2);
       }
       return;
     }
@@ -12426,53 +12611,108 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     const wasNitro = p.nitroActive;
     p.nitroActive = wantNitro && p.nitro > 4 && p.speed > 18 && !brake;
     if (touchNitroLatched && (p.nitro <= 4 || brake)) setTouchNitro(false);
+    // Slipstream drafting works behind rivals AND big traffic (even during NOS!)
+    let isDrafting = false;
+    if (p.speed > 55) {
+      for (const r of race.rivals) {
+        if (r.ghost || r.eliminated || r.finished) continue;
+        if (Math.abs(playerProgress() - aiProgress(r)) > race.track.length * 0.45) continue;
+        const dz = relZ(r.z, p.z);
+        if (dz > 130 && dz < 840 && Math.abs(r.x - p.x) < 0.32) { isDrafting = true; break; }
+      }
+      if (!isDrafting) {
+        for (const t of race.track.traffic) {
+          if (t.kind !== 'bus' && t.kind !== 'truck' && t.kind !== 'van' && t.kind !== 'minibus') continue;
+          const dz = relZ(t.z, p.z);
+          if (dz > 140 && dz < 760 && Math.abs(t.x - p.x) < 0.36) { isDrafting = true; break; }
+        }
+      }
+    }
+    if (isDrafting) {
+      p.draftCharge = Math.min(1.6, (p.draftCharge || 0) + dt);
+      p.speed += 8.5 * dt;
+      if (!p.nitroActive) p.nitro = Math.min(p.nitroMax, p.nitro + 10 * dt);
+      if (p.draftCharge >= 1.2 && (p.slingshotTimer || 0) <= 0) {
+        p.slingshotTimer = 1.05;
+        p.draftCharge = 0;
+        p.draftSlingshots = (p.draftSlingshots || 0) + 1;
+        addStreetCred('SLINGSHOT', 26);
+        showSubMsg('SLINGSHOT! +10 km/h', 1.0);
+        try { window.NFSAudioExt?.event?.('nearMiss', 0.78); } catch (e) {}
+      } else if (race.tipsShown && !race.tipsShown.draft && race.time > 6 && p.draftCharge > 0.35) {
+        race.tipsShown.draft = true;
+        showSubMsg('HOLD DRAFT FOR SLINGSHOT BOOST', 1.4);
+      }
+    } else {
+      p.draftCharge = Math.max(0, (p.draftCharge || 0) - dt * 1.4);
+    }
+    p.slingshotTimer = Math.max(0, (p.slingshotTimer || 0) - dt);
+
+    // Drift Mini-Turbo (Blue @ 0.65s, Gold @ 1.45s)
+    const isDrifting = hand && p.speed > 45 && Math.abs(p.steer) > 0.22 && !p.offroad;
+    if (isDrifting) {
+      p.driftCharge = Math.min(2.0, (p.driftCharge || 0) + dt);
+      if (race.tipsShown && !race.tipsShown.drift && p.driftCharge > 0.25) {
+        race.tipsShown.drift = true;
+        showSubMsg('RELEASE SHIFT FOR DRIFT TURBO!', 1.3);
+      }
+    } else {
+      if ((p.driftCharge || 0) >= 0.65) {
+        const gold = p.driftCharge >= 1.45;
+        p.driftBoostTimer = gold ? 1.2 : 0.9;
+        p.driftBoostPower = gold ? 24 : 14;
+        p.driftBoosts = (p.driftBoosts || 0) + 1;
+        if (gold) p.nitro = Math.min(p.nitroMax, p.nitro + 12);
+        p.backfire = 0.16;
+        addStreetCred(gold ? 'GOLD DRIFT' : 'DRIFT TURBO', gold ? 34 : 18);
+        showSubMsg(gold ? 'GOLD MINI-TURBO! +NOS' : 'MINI-TURBO!', 0.95);
+        try { window.NFSAudioExt?.backfire?.(gold ? 0.95 : 0.68); } catch (e) {}
+        try { window.NFSPlatform?.haptic?.('nitro', gold ? 0.45 : 0.28); } catch (e) {}
+      }
+      p.driftCharge = 0;
+    }
+    p.driftBoostTimer = Math.max(0, (p.driftBoostTimer || 0) - dt);
+
     if (p.nitroActive) {
-      p.nitro = Math.max(0, p.nitro - 28 * dt);
+      p.nitro = Math.max(0, p.nitro - 26 * dt);
       p.backfire = Math.max(p.backfire || 0, 0.12);
       if (!wasNitro) {
         try { window.NFSAudioExt?.event?.('nitro', 0.9); } catch (e) {}
         try { window.NFSPlatform?.haptic?.('nitro', 0.35); } catch (e) {}
       }
     } else {
-      // Recharge nitro from drifting, drafting behind rivals, and passive trickles
-      let recharge = 1.6;
+      // Recharge nitro from drifting and passive trickle
+      let recharge = 2.0;
       if (Math.abs(p.drift) > 0.28 && p.speed > 55) {
-        recharge += 14;
-        p.driftScore += dt * p.speed * 0.12;
-        addStreetCred('DRIFT', dt * p.speed * 0.038);
-      }
-      // Slipstream draft check
-      for (const r of race.rivals) {
-        if (r.ghost || r.eliminated || r.finished) continue;
-        const dz = relZ(r.z, p.z);
-        if (dz > 140 && dz < 780 && Math.abs(r.x - p.x) < 0.28 && p.speed > 65) {
-          recharge += 9;
-          p.speed += 6.5 * dt; // draft pull
-          break;
-        }
+        recharge += 15;
+        p.driftScore += dt * p.speed * 0.14;
+        addStreetCred('DRIFT', dt * p.speed * 0.04);
       }
       p.nitro = Math.min(p.nitroMax, p.nitro + recharge * dt);
     }
 
-    const topCap = eff.topSpeed * (p.nitroActive ? (1 + 0.20 * (eff.nitroPower || 1)) : 1);
+    const driftBoostExtra = p.driftBoostTimer > 0 ? (p.driftBoostPower || 14) : 0;
+    const draftExtra = p.slingshotTimer > 0 ? 10 : 0;
+    const topCap = eff.topSpeed * (p.nitroActive ? (1 + 0.20 * (eff.nitroPower || 1)) : 1) + driftBoostExtra + draftExtra;
     const speedPct = clamp(p.speed / topCap, 0, 1.3);
     p.skid = (hand && p.speed > 36) ? clamp((p.speed - 36) / 85, 0, 1)
       : (p.offroad && p.speed > 25 ? 0.38 : (wet > 0.5 && Math.abs(p.steer) > 0.75 && p.speed > 95 ? 0.35 : 0));
 
-    // Longitudinal: accel, hill slope, brake, aero drag, offroad drag
+    // Longitudinal: balanced arcade launch acceleration, hill slope, brake, softer drift drag
     const hillForce = -(seg.hill || 0) * 0.35; // uphill slows, downhill boosts
     if (throttle > 0.02 && p.speed < topCap) {
-      const a = (100 / Math.max(4.5, eff.accel)) * 1.95 * throttle * Math.pow(Math.max(0.06, 1 - speedPct), 0.68);
-      const boostMul = p.nitroActive ? (1.42 * (eff.nitroPower || 1)) : 1;
-      p.speed += a * dt * (hand ? 0.38 : 1) * boostMul;
+      const a = (100 / Math.max(4.5, eff.accel)) * 2.45 * throttle * Math.pow(Math.max(0.08, 1 - speedPct), 0.62);
+      const boostMul = p.nitroActive ? (1.42 * (eff.nitroPower || 1)) : (p.driftBoostTimer > 0 ? 1.32 : (p.slingshotTimer > 0 ? 1.18 : 1));
+      p.speed += a * dt * (hand ? 0.62 : 1) * boostMul;
     }
+    if (p.driftBoostTimer > 0) p.speed += 16 * dt;
     if (brake > 0.02) {
       const b = (50 + eff.braking * 1.18) * brake * brakeGrip * dt;
       p.speed = Math.max(0, p.speed - b);
     }
     p.speed = Math.max(0, p.speed + hillForce * dt);
     if (throttle <= 0.02 && brake <= 0.02) p.speed = Math.max(0, p.speed - (8 + p.speed * 0.16) * dt);
-    if (hand) p.speed = Math.max(0, p.speed - 24 * dt);
+    if (hand) p.speed = Math.max(0, p.speed - 14 * dt);
     // Gentle off-road drag that keeps a crawl floor so players never stall stuck
     if (p.offroad) {
       const drag = throttle > 0.05 && p.speed < 44 ? 0 : (p.speed < 44 ? 10 : 18 + p.speed * 0.28);
@@ -12537,7 +12777,12 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         }
         persist();
       }
-      if (p.cleanLap) { race.cashEarned += 1000; p.cleanLaps++; }
+      if (p.cleanLap) {
+        race.cashEarned += 1000;
+        p.cleanLaps++;
+        p.damage = Math.max(0, (p.damage || 0) - 0.85);
+        p.hitCount = Math.ceil(p.damage);
+      }
       p.cleanLap = true;
       p.ghostRec = [];
       p.ghostSampleT = 0;
@@ -12584,6 +12829,10 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (p.skid > 0.2 && p.speed > 30) {
       p.smoke.push({ x: W / 2 + (Math.random() - 0.5) * 80, y: H * 0.84, r: 8 + Math.random() * 16, life: 1, vx: (Math.random() - 0.5) * 50, vy: -20 - Math.random() * 40 });
     }
+    // Engine/hood damage smoke when heavily battered (3+ damage) or wrecking
+    if (((p.damage || 0) >= 3 || (p.wreckTimer || 0) > 0) && Math.random() < ((p.wreckTimer || 0) > 0 ? 0.72 : 0.30)) {
+      p.smoke.push({ x: W / 2 + (Math.random() - 0.5) * 38, y: H * 0.74, r: 10 + Math.random() * 18, life: 1, vx: (Math.random() - 0.5) * 36, vy: -55 - Math.random() * 45 });
+    }
     for (const s of p.smoke) { s.life -= dt * 1.2; s.x += s.vx * dt; s.y += s.vy * dt; s.r += dt * 28; }
     p.smoke = p.smoke.filter(s => s.life > 0);
   }
@@ -12610,21 +12859,23 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (r.ghost) continue;
       r.collisionCd = Math.max(0, (r.collisionCd || 0) - dt);
       r.respawnGhost = Math.max(0, (r.respawnGhost || 0) - dt);
+      r.lastHitByPlayer = Math.max(0, (r.lastHitByPlayer || 0) - dt);
       if ((r.wreckTimer || 0) > 0) {
         r.wreckTimer -= dt;
         r.speed = damp(r.speed, 0, 4.0, dt);
+        r.braking = true;
         if (r.wreckTimer <= 0) {
           r.wreckTimer = 0;
           r.hitCount = 0;
           r.x = LANES[(Math.random() * 3) | 0];
           r.targetX = r.x;
-          r.speed = 40;
+          r.speed = Math.max(45, r.car.topSpeed * 0.42);
           r.respawnGhost = 2.0;
           r.collisionCd = 0.8;
         }
         continue;
       }
-      if (r.finished || r.eliminated) { r.speed = damp(r.speed, 0, 1.2, dt); continue; }
+      if (r.finished || r.eliminated) { r.speed = damp(r.speed, 0, 1.2, dt); r.braking = true; continue; }
       const idx = Math.floor(r.z / SEG_LEN) % track.N;
       const look = track.segments[(idx + 14) % track.N];
       const corner = Math.abs(look.curve);
@@ -12633,14 +12884,14 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       // Personality modifiers
       const cornerBrake = pers === 'lateBraker' ? 0.036 : pers === 'smooth' ? 0.042 : pers === 'chaotic' ? 0.055 : 0.048;
       const paceBonus = pers === 'aggressive' ? 1.03 : pers === 'underdog' ? 0.96 : 1.0;
-      const cap = Math.min(r.car.topSpeed * 1.12 * (r.tuneMul || 1), pTop * (1.0 + (r.skill - 0.9) * 0.50)) * paceBonus;
-      let target = cap * (0.78 + r.skill * 0.17) * r.aiScale;
-      target *= 1 - Math.min(0.32, corner * cornerBrake);
+      const cap = Math.min(r.car.topSpeed * 1.08 * (r.tuneMul || 1), pTop * (1.0 + (r.skill - 0.9) * 0.45)) * paceBonus;
+      let target = cap * (0.76 + r.skill * 0.16) * r.aiScale;
+      target *= 1 - Math.min(0.30, corner * cornerBrake);
       if (race.fx.rain > 0.4) target *= 0.93;
 
       // Smart rubber-band scaled gently by difficulty
       const gap = playerProgress() - aiProgress(r);
-      const rbMax = race.difficulty === 'rookie' ? 0.08 : race.difficulty === 'elite' ? 0.15 : 0.12;
+      const rbMax = race.difficulty === 'rookie' ? 0.07 : race.difficulty === 'elite' ? 0.12 : 0.10;
       target *= 1 + clamp(gap / 2600, -rbMax, rbMax);
 
       // Clean overtaking: evaluate left/center/right lanes against traffic AND rivals
@@ -12669,8 +12920,8 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
           target *= 0.88;
         }
       }
-      // Blocker personality subtly defends line when just ahead of player
-      if (!blocked && pers === 'blocker' && r.laneLock <= 0) {
+      // Blocker personality subtly defends line when just ahead of player (same lap only!)
+      if (!blocked && pers === 'blocker' && r.laneLock <= 0 && Math.abs(playerProgress() - aiProgress(r)) < track.length * 0.45) {
         const dzP = relZ(r.z, race.player.z);
         if (dzP > 140 && dzP < 650) r.targetX = clamp(race.player.x, -0.72, 0.72);
       }
@@ -12683,9 +12934,19 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         r.wobble = 0;
         r.targetX = clamp(LANES[(Math.random() * 3) | 0] + (Math.random() - 0.5) * 0.16, -0.76, 0.76);
       }
+      const prevRx = r.x;
       r.x = damp(r.x, r.targetX, 2.6, dt);
-      const accel = target > r.speed ? (14 + r.car.hp * 0.065) : 82;
-      r.speed += clamp(target - r.speed, -accel * dt, accel * dt);
+      const latVel = (r.x - prevRx) / Math.max(0.004, dt);
+      // Tapered acceleration curve matching player physics (no rocket AI launches!)
+      const rPct = clamp(r.speed / Math.max(40, cap), 0, 1.25);
+      const rAccel = target > r.speed
+        ? (100 / Math.max(4.5, r.car.accel || 14)) * 2.15 * Math.pow(Math.max(0.08, 1 - rPct), 0.62)
+        : 62;
+      r.braking = target < r.speed - 8 || (corner > 1.4 && r.speed > cap * 0.72);
+      r.lean = damp(r.lean || 0, clamp(latVel * 0.08 + look.curve * 0.008, -0.14, 0.14), 6, dt);
+      r.bodyYaw = damp(r.bodyYaw || 0, clamp(latVel * 0.18, -0.35, 0.35), 7, dt);
+      r.squat = damp(r.squat || 0, r.braking ? -0.015 : (target > r.speed + 6 ? 0.012 : 0), 6, dt);
+      r.speed += clamp(target - r.speed, -rAccel * dt, rAccel * dt);
       r.z += r.speed / 3.6 * SEG_LEN * dt;
       if (r.z >= track.length) {
         r.z -= track.length; r.lap++;
@@ -12694,10 +12955,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
           r.finishTime = race.time;
         }
       }
-      if (race.time >= 1.5 && !r.finished && !r.eliminated && r.collisionCd <= 0) {
-        // Rival-vs-rival realistic rubbing & momentum exchange
+      if (race.time >= 1.5 && !r.finished && !r.eliminated && r.collisionCd <= 0 && (r.respawnGhost || 0) <= 0) {
+        // Rival-vs-rival realistic rubbing & momentum exchange (same lap only!)
         for (const o of race.rivals) {
-          if (o === r || o.ghost || o.finished || o.eliminated || (o.collisionCd || 0) > 0) continue;
+          if (o === r || o.ghost || o.finished || o.eliminated || (o.collisionCd || 0) > 0 || (o.respawnGhost || 0) > 0) continue;
+          if (Math.abs(aiProgress(o) - aiProgress(r)) > track.length * 0.45) continue;
           const dzR = relZ(o.z, r.z);
           const dxR = r.x - o.x;
           if (Math.abs(dzR) < 260 && Math.abs(dxR) < 0.22) {
@@ -12794,12 +13056,12 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         const relSpd = Math.max(0, p.speed - (t.speed || 45));
         const severity = clamp((isRearEnd ? relSpd / 120 : p.speed / 190) * (tMass / (tMass + pMass)) * 1.45, 0.18, 1.0);
         if (isRearEnd) {
-          // Real forward momentum transfer on nose-to-tail impact
-          const loss = relSpd * clamp(tMass / (tMass + pMass), 0.25, 0.82) * 0.75;
-          p.speed = Math.max(12, p.speed - loss);
+          // Real forward momentum transfer on nose-to-tail impact (no double speed cut!)
+          const loss = relSpd * clamp(tMass / (tMass + pMass), 0.25, 0.82) * 0.72;
+          p.speed = Math.max(14, p.speed - loss);
           t.speed = Math.min(115, (t.speed || 45) + relSpd * clamp(pMass / (tMass + pMass), 0.15, 0.55) * 0.5);
         }
-        hitTraffic(t.x, dz, isRearEnd ? 0.96 : 0.88 - severity * 0.08, t.kind === 'cart' ? 'CART!' : isRearEnd ? 'SHUNT!' : 'TRAFFIC!', severity, isRearEnd ? 'rear' : 'side');
+        hitTraffic(t.x, dz, isRearEnd ? 1.0 : 0.89 - severity * 0.08, t.kind === 'cart' ? 'CART!' : isRearEnd ? 'SHUNT!' : 'TRAFFIC!', severity, isRearEnd ? 'rear' : 'side');
         return;
       }
       if (!t.nearMissed && p.collisionCd <= 0 && p.speed > 75 && dz < 40 && dz > -160 && dx >= lat && dx < lat + 0.38) {
@@ -12808,7 +13070,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         p.nitro = Math.min(p.nitroMax, p.nitro + 18);
         race.cashEarned += 150;
         addStreetCred('NEAR MISS', 28);
-        showMsg('NEAR MISS! +NOS · +PKR 150', 1.0);
+        showSubMsg('NEAR MISS! +NOS · +PKR 150', 1.0);
         try { window.NFSAudioExt?.event?.('nearMiss', 0.85); } catch (e) {}
         try { window.NFSPlatform?.haptic?.('bump', 0.25); } catch (e) {}
       }
@@ -12817,6 +13079,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 
     for (const r of race.rivals) {
       if (r.ghost || r.eliminated || (r.wreckTimer || 0) > 0 || (r.respawnGhost || 0) > 0) continue;
+      if (Math.abs(playerProgress() - aiProgress(r)) > race.track.length * 0.45) continue;
       const dz = relZ(r.z, p.z);
       const dx = Math.abs(r.x - p.x);
       if (Math.abs(dz) < 300 && dx < 0.22) {
@@ -12840,8 +13103,9 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
           r.speed = Math.max(15, r.speed * (0.96 - sev * 0.04));
         }
         r.collisionCd = 0.42;
-        registerRivalHit(r);
-        hitTraffic(r.x, dz, isRearEnd ? 0.98 : 0.93, isRearEnd ? 'SHUNT!' : 'TRADE PAINT!', sev, isRearEnd ? 'rear' : 'side');
+        r.lastHitByPlayer = 2.5;
+        registerRivalHit(r, true);
+        hitTraffic(r.x, dz, isRearEnd ? 1.0 : 0.94, isRearEnd ? 'SHUNT!' : 'TRADE PAINT!', sev, isRearEnd ? 'rear' : 'side');
         return;
       }
     }
@@ -12853,7 +13117,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         const dz = relZ(hz.z, p.z);
         if (Math.abs(dz) < 200 && Math.abs(hz.x - p.x) < (hz.r || 0.22) + 0.14) {
           race.hazards.splice(i, 1);
-          hitTraffic(hz.x, dz, 0.72, 'ROCKFALL!');
+          hitTraffic(hz.x, dz, 0.72, 'ROCKFALL!', 0.78, 'rear');
           return;
         }
       }
@@ -12886,12 +13150,13 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
         if (!ph.nearMissed && (p.potholeCd || 0) <= 0 && p.collisionCd <= 0 && p.speed > 65 && dz < 20 && dz > -150 && dx >= hitR && dx < hitR + 0.34) {
           ph.nearMissed = true;
           p.nearMissCount++;
+          p.potholeDodges = (p.potholeDodges || 0) + 1;
           p.nitro = Math.min(p.nitroMax, p.nitro + 12);
           race.cashEarned += 100;
           addStreetCred('POTHOLE DODGE', 22);
           if ((p.potholeMsgCd || 0) <= 0) {
-            p.potholeMsgCd = 1.6;
-            showMsg('POTHOLE DODGE! +NOS · +PKR 100', 0.9);
+            p.potholeMsgCd = 1.4;
+            showSubMsg('POTHOLE DODGE! +NOS · +PKR 100', 0.95);
           }
           try { window.NFSAudioExt?.event?.('nearMiss', 0.72); } catch (e) {}
           try { window.NFSPlatform?.haptic?.('bump', 0.20); } catch (e) {}
@@ -12899,16 +13164,27 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       }
     }
   }
-  function registerRivalHit(r) {
+  function registerRivalHit(r, byPlayer) {
     if (!r || r.ghost || r.finished || r.eliminated || (r.wreckTimer || 0) > 0) return;
     r.hitCount = (r.hitCount || 0) + 1;
     if (r.hitCount >= 5) {
       r.hitCount = 0;
       r.wreckTimer = 1.5;
       r.speed *= 0.25;
-      if (Math.abs(relZ(r.z, race.player.z)) < 1400) {
+      const isTakedown = !!(byPlayer || (r.lastHitByPlayer || 0) > 0);
+      if (isTakedown) {
+        const p = race.player;
+        p.takedowns = (p.takedowns || 0) + 1;
+        p.nitro = Math.min(p.nitroMax, p.nitro + 35);
+        race.cashEarned += 1500;
+        addStreetCred('TAKEDOWN', 60);
+        if (!save.settings.reducedMotion) race.hitStop = 0.075;
+        showMsg('TAKEDOWN! +35 NOS · +PKR 1,500', 1.45, 2);
+        try { window.NFSAudioExt?.event?.('crash', 0.9); } catch (e) {}
+        try { window.NFSPlatform?.haptic?.('crash', 0.85); } catch (e) {}
+      } else if (Math.abs(relZ(r.z, race.player.z)) < 1400) {
         try { window.NFSAudioExt?.event?.('crash', 0.65); } catch (e) {}
-        showMsg('RIVAL WRECKED!', 0.95);
+        showMsg('RIVAL WRECKED!', 0.95, 1);
       }
     }
   }
@@ -12929,27 +13205,32 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     race.shake = Math.max(race.shake || 0, (0.28 + sev * 0.58) * shakeMul);
     p.collisionCd = kind === 'side' ? 0.38 : 0.52;
     bump(0.35 + sev * 0.55, sev > 0.48 ? 'crash' : 'curb');
+    if (sev > 0.58 && !save.settings.reducedMotion) race.hitStop = Math.max(race.hitStop || 0, 0.045);
     try { spawnSparks(W * (0.5 - sep * 0.09), H * 0.69, Math.round(7 + sev * 12)); } catch (e) {}
     try { window.NFSPlatform?.haptic?.('crash', sev * 0.8); } catch (e) {}
-    // Track car-to-car hits: every 5th hit wrecks & respawns the car cleanly on track
-    if (label && label !== 'ROCKFALL!') {
-      p.hitCount = (p.hitCount || 0) + 1;
-      if (p.hitCount >= 5) {
+    // Severity-weighted integrity damage (motorbike rub < sedan < bus/truck/rockfall), wrecks at 5.0
+    if (label) {
+      const dmgAdd = label === 'ROCKFALL!' ? 1.15 : clamp(0.45 + sev * 1.15, 0.45, 1.65);
+      p.damage = clamp((p.damage || 0) + dmgAdd, 0, 5.0);
+      p.hitCount = Math.ceil(p.damage);
+      if (p.damage >= 5.0) {
+        p.damage = 0;
         p.hitCount = 0;
         p.wreckTimer = 1.6;
         p.speed *= 0.22;
-        race.shake = Math.max(race.shake || 0, 0.9 * shakeMul);
-        try { spawnSparks(W * 0.5, H * 0.65, 22); } catch (e) {}
-        try { window.NFSAudioExt?.event?.('crash', 0.9); } catch (e) {}
-        showMsg('WRECKED! RESPAWNING…', 1.45);
+        if (!save.settings.reducedMotion) race.hitStop = 0.075;
+        race.shake = Math.max(race.shake || 0, 0.95 * shakeMul);
+        try { spawnSparks(W * 0.5, H * 0.65, 24); } catch (e) {}
+        try { window.NFSAudioExt?.event?.('crash', 0.95); } catch (e) {}
+        showMsg('WRECKED! RESPAWNING…', 1.5, 2);
         return;
       }
-      if (p.hitCount === 4) {
-        showMsg('HIT 4/5 · ONE MORE WRECK!', 0.95);
+      if (p.damage >= 3.6) {
+        showMsg('CRITICAL DAMAGE · WATCH OUT!', 1.0, 2);
         return;
       }
     }
-    showMsg(label || 'CONTACT!', 0.85);
+    showMsg(label || 'CONTACT!', 0.85, 1);
   }
   function spawnSparks(x, y, count, tint) {
     if (!race || save.settings.reducedMotion) return;
@@ -12976,9 +13257,20 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (sound === 'crash') { try { window.NFSAudio.crash(intensity); } catch (e) {} }
     else { try { window.NFSAudio.crash(0.4); } catch (e) {} }
   }
-  function showMsg(text, secs) {
+  function showMsg(text, secs, prio) {
+    if (race && (race.msgPriority || 0) > (prio || 1) && race.msgTimer > 0) {
+      showSubMsg(text, secs);
+      return;
+    }
     $('raceMsg').textContent = text;
     race.msgTimer = secs || 1.2;
+    race.msgPriority = prio || 1;
+  }
+  function showSubMsg(text, secs) {
+    const el = $('raceMsg2');
+    if (!el || !race) return;
+    el.textContent = text;
+    race.msg2Timer = secs || 1.0;
   }
 
   function finishRace() {
@@ -13010,7 +13302,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     save.cash = (save.cash || 0) + totalCash;
     save.career = save.career || { races: 0, wins: 0, nearMisses: 0 };
     save.career.races++;
-    if (pos === 1 && !p.eliminated && race.finishReason !== 'TIME UP') save.career.wins++;
+    if (pos === 1 && !p.eliminated && race.finishReason !== 'TIME UP' && race.mode !== 'time' && race.mode !== 'checkpoint') save.career.wins++;
     save.career.nearMisses += p.nearMissCount;
 
     const best = p.bestLap;
@@ -13044,7 +13336,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   }
   function estimateFinish(r) {
     const remain = (race.laps - r.lap) * race.track.length - r.z;
-    const spd = Math.max(120, r.car.topSpeed * 0.72) / 3.6 * SEG_LEN;
+    const spd = Math.max(70, r.car.topSpeed * 0.72) / 3.6 * SEG_LEN;
     return race.time + remain / spd;
   }
 
@@ -13601,6 +13893,44 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     if (nVal) nVal.textContent = nPct + '%';
     if (nWrap) nWrap.classList.toggle('active', !!p.nitroActive);
 
+    // 5-pip Integrity / Damage HUD meter (immediate visual feedback on every hit)
+    const dmgEl = $('hudDamage'), pipsEl = $('hudDmgPips');
+    if (dmgEl && pipsEl) {
+      const lost = Math.min(5, Math.max(0, Math.ceil((p.damage || 0) - 0.01)));
+      const left = Math.max(0, 5 - lost);
+      dmgEl.classList.toggle('warn', left <= 3 && left > 1);
+      dmgEl.classList.toggle('crit', left <= 1);
+      const kids = pipsEl.children;
+      for (let i = 0; i < kids.length; i++) {
+        kids[i].classList.toggle('ok', i < left);
+        kids[i].classList.toggle('lost', i >= left);
+      }
+    }
+
+    // Top-center compact Turn Arrow Cue (↱ 95)
+    const tcEl = $('hudTurnCue'), tcArr = $('hudTurnArr'), tcSpd = $('hudTurnSpd');
+    if (tcEl && tcArr && tcSpd) {
+      const hasTurn = !!(race.assist && race.assist.arrow && race.state === 'racing');
+      tcEl.classList.toggle('show', hasTurn);
+      tcEl.classList.toggle('brake', hasTurn && !!race.assist.caution);
+      if (hasTurn) {
+        tcArr.textContent = race.assist.arrow;
+        tcSpd.textContent = String(race.assist.spd || '');
+      }
+    }
+
+    // Live Draft / Drift Charge Badge
+    const lbEl = $('hudLiveBadge');
+    if (lbEl) {
+      lbEl.classList.remove('show', 'gold');
+      if (race.state === 'racing') {
+        if ((p.driftCharge || 0) >= 1.45) { lbEl.textContent = 'GOLD DRIFT!'; lbEl.classList.add('show', 'gold'); }
+        else if ((p.driftCharge || 0) >= 0.65) { lbEl.textContent = 'MINI-TURBO'; lbEl.classList.add('show'); }
+        else if ((p.slingshotTimer || 0) > 0) { lbEl.textContent = 'SLINGSHOT!'; lbEl.classList.add('show', 'gold'); }
+        else if ((p.draftCharge || 0) > 0.25) { lbEl.textContent = 'DRAFT'; lbEl.classList.add('show'); }
+      }
+    }
+
     // Live Time-of-Day HUD badge (from NFSThreeRace.getTimeOfDay() or lap-progress fallback)
     const todEl = $('hudTod');
     if (todEl) {
@@ -13864,7 +14194,10 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       const p = race.player;
       recap.innerHTML = [
         ['Street Cred', `x${(p.bestCombo || 1).toFixed(2)}`],
-        ['Style bonus', '+' + fmtPrice(race.styleBonus || 0)],
+        ['Near Misses', String(p.nearMissCount || 0)],
+        ['Drift Turbos', String(p.driftBoosts || 0)],
+        ['Takedowns', String(p.takedowns || 0)],
+        ['Slingshots', String(p.draftSlingshots || 0)],
         ['Clean laps', `${p.cleanLaps || 0}/${race.laps}`]
       ].map(([k, v]) => `<div class="recap-stat"><span class="recap-k">${k}</span><strong>${v}</strong></div>`).join('');
     }

@@ -74,6 +74,12 @@
     potholeDryMat: null,
     potholeMudMat: null,
     potholeRimMat: null,
+    chevronPool: [],
+    chevronGeo: null,
+    chevronPoleGeo: null,
+    chevronPoleMat: null,
+    chevronMat: null,
+    rivalPips: [],
     sunOrb: null,
     sunHalo: null,
     moonOrb: null,
@@ -942,7 +948,8 @@
     S.renderer = null; S.scene = null; S.camera = null; S.canvas = null; S.overlayCanvas = null; S.overlayCtx = null;
     S.postFx = null;
     S.envTex = null; S.stageKey = ''; S.playerKey = ''; S.playerGroup = null; S.gantryGroup = null;
-    S.rivalPool = []; S.trafficMap.clear(); S.propPool = []; S.lampPool = []; S.hazardPool = []; S.potholePool = [];
+    S.rivalPool = []; S.trafficMap.clear(); S.propPool = []; S.lampPool = []; S.hazardPool = []; S.potholePool = []; S.chevronPool = [];
+    S.rivalPips = [];
     S.wsPropMap.clear(); S.wsLampMap.clear(); S.wsBackdropMap.clear();
     S.visibleProps.length = 0; S.visibleLamps.length = 0; S.visibleBackdrops.length = 0; S.nightEmissiveMats.clear();
     S.landmarkPool = [];
@@ -950,6 +957,7 @@
     S.rainLines = null; S.lastFov = 0; S.frustum = null; S.projScreenMat = null; S.tmpSphere = null;
     S.hazardGeo = null; S.hazardMat = null; S.baseFogDensity = 0; S.baseFogFar = 0;
     S.potholeGeo = null; S.potholeRimGeo = null; S.potholeDryMat = null; S.potholeMudMat = null; S.potholeRimMat = null;
+    S.chevronGeo = null; S.chevronPoleGeo = null; S.chevronPoleMat = null; S.chevronMat = null;
     S.sunOrb = null; S.sunHalo = null; S.moonOrb = null; S.starPoints = null; S.playerHeadGlow = null;
     S.todColors = null; S.dayNightCfg = null; S.lastNightFac = -1;
     _geoCache.clear(); _matCache.clear();
@@ -1116,18 +1124,44 @@
       S.hazardMat = new THREE.MeshLambertMaterial({ color: 0x6b6156, flatShading: true });
       S.hazardMat.userData._nfsShared = true;
 
-      // Pooled 3D road pothole decals (shared crater + crumbled rim, zero per-frame allocs)
+      // Pooled 3D road pothole decals (high-contrast pale crumbled rim + deep core so readable at speed)
       S.potholePool = [];
       S.potholeGeo = new THREE.CircleGeometry(1, 10);
       S.potholeGeo.rotateX(-Math.PI / 2);
       S.potholeGeo.userData._nfsShared = true;
-      S.potholeRimGeo = new THREE.RingGeometry(0.84, 1.24, 10);
+      S.potholeRimGeo = new THREE.RingGeometry(0.82, 1.32, 10);
       S.potholeRimGeo.rotateX(-Math.PI / 2);
       S.potholeRimGeo.userData._nfsShared = true;
-      S.potholeDryMat = new THREE.MeshLambertMaterial({ color: 0x151619, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      S.potholeMudMat = new THREE.MeshStandardMaterial({ color: 0x261f17, roughness: 0.16, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-      S.potholeRimMat = new THREE.MeshLambertMaterial({ color: 0x4c4a46, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      S.potholeDryMat = new THREE.MeshLambertMaterial({ color: 0x090a0d, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      S.potholeMudMat = new THREE.MeshStandardMaterial({ color: 0x1d1711, roughness: 0.12, metalness: 0.45, emissive: 0x1c2836, emissiveIntensity: 0.18, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      S.potholeRimMat = new THREE.MeshLambertMaterial({ color: 0xa4967d, emissive: 0x262119, emissiveIntensity: 0.25, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
       S.potholeDryMat.userData._nfsShared = true; S.potholeMudMat.userData._nfsShared = true; S.potholeRimMat.userData._nfsShared = true;
+
+      // Pooled 3D outside-corner reflective chevron signboards
+      const chCv = document.createElement('canvas'); chCv.width = 128; chCv.height = 96;
+      const chc = chCv.getContext('2d');
+      chc.fillStyle = '#181a1f'; chc.fillRect(0, 0, 128, 96);
+      chc.strokeStyle = '#ffbf36'; chc.lineWidth = 5; chc.strokeRect(3, 3, 122, 90);
+      chc.fillStyle = '#ffbf36';
+      chc.beginPath(); chc.moveTo(28, 12); chc.lineTo(66, 12); chc.lineTo(104, 48); chc.lineTo(66, 84); chc.lineTo(28, 84); chc.lineTo(66, 48); chc.closePath(); chc.fill();
+      const chTex = new THREE.CanvasTexture(chCv); chTex._nfsOwned = true;
+      S.chevronPool = [];
+      S.chevronGeo = new THREE.BoxGeometry(1.45, 1.05, 0.08);
+      S.chevronGeo.userData._nfsShared = true;
+      S.chevronPoleGeo = new THREE.CylinderGeometry(0.055, 0.065, 1.9, 6);
+      S.chevronPoleGeo.userData._nfsShared = true;
+      S.chevronPoleMat = new THREE.MeshLambertMaterial({ color: 0x565a62 });
+      S.chevronPoleMat.userData._nfsShared = true;
+      S.chevronMat = new THREE.MeshStandardMaterial({ map: chTex, emissiveMap: chTex, emissive: 0xffd058, emissiveIntensity: 0.48, roughness: 0.35, metalness: 0.1 });
+      S.chevronMat.userData._nfsShared = true;
+      S.nightEmissiveMats.add(S.chevronMat);
+      for (let i = 0; i < 12; i++) {
+        const g = new THREE.Group();
+        const pole = new THREE.Mesh(S.chevronPoleGeo, S.chevronPoleMat); pole.position.y = 0.95;
+        const board = new THREE.Mesh(S.chevronGeo, S.chevronMat); board.position.y = 1.68;
+        g.add(pole); g.add(board); g.visible = false;
+        scene.add(g); S.chevronPool.push(g);
+      }
 
       // Celestial Day-to-Night rig: Sun orb + additive halo + Moon orb + Night starfield + Headlight ground glow
       const haloCv = document.createElement('canvas'); haloCv.width = 128; haloCv.height = 128;
@@ -1516,11 +1550,16 @@
     const ctx = S.overlayCtx;
     if (!ctx) return;
     const p = race.player, stage = race.stage;
-    const hasSpeedFx = (p.speed || 0) >= 110;
+    const topSpd = Math.max(95, (p.eff || p.car || {}).topSpeed || 180);
+    const spdFrac = (p.speed || 0) / topSpd;
+    const hasSpeedFx = spdFrac >= 0.62 || !!p.nitroActive || (p.slingshotTimer || 0) > 0;
+    const hasDraft = (p.draftCharge || 0) > 0.08 && !p.nitroActive;
     const hasSmoke = camMode !== 'hood' && p.smoke && p.smoke.length > 0;
     const hasBackfire = camMode !== 'hood' && p.backfire > 0 && !!exhaustScreen;
     const hasSparks = race.sparks && race.sparks.length > 0;
-    const hasFx = camMode === 'hood' || hasSpeedFx || hasSmoke || hasBackfire || hasSparks;
+    const hasPips = S.rivalPips && S.rivalPips.length > 0;
+    const hasCritDmg = (p.damage || 0) >= 3.6 && (p.wreckTimer || 0) <= 0;
+    const hasFx = camMode === 'hood' || hasSpeedFx || hasDraft || hasSmoke || hasBackfire || hasSparks || hasPips || hasCritDmg;
 
     if (S.lastCamMode === 'hood' && camMode !== 'hood') {
       if (typeof ctx.reset === 'function') ctx.reset();
@@ -1569,8 +1608,62 @@
     }
 
     if (window.NFSArt) {
-      window.NFSArt.drawSpeedFx(ctx, Math.min(1, (p.speed || 0) / 220), now / 1000);
+      const fxPct = Math.min(1, Math.max(spdFrac * 0.92, p.nitroActive ? 0.98 : 0, (p.slingshotTimer || 0) > 0 ? 0.88 : 0));
+      window.NFSArt.drawSpeedFx(ctx, fxPct, now / 1000);
       if (camMode !== 'hood' && p.smoke && p.smoke.length) window.NFSArt.drawTireSmoke(ctx, p.smoke);
+    }
+    // Slipstream drafting wind ribbons converging toward car nose
+    if (hasDraft) {
+      const da = Math.min(1, p.draftCharge / 0.8);
+      ctx.save();
+      ctx.strokeStyle = `rgba(110,232,255,${0.28 + da * 0.42})`;
+      ctx.lineWidth = 1.6 + da * 1.4;
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const ph = ((now * 0.0045 + i * 0.31) % 1);
+        const y0 = H * (0.48 + ph * 0.28);
+        const x0 = W * 0.5 + side * (W * 0.02 + ph * W * 0.09);
+        ctx.globalAlpha = (1 - ph) * (0.35 + da * 0.45);
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + side * 18, y0 + 28); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // Critical damage pulsing red edge vignette (4+/5 hits)
+    if (hasCritDmg) {
+      const pulse = 0.22 + Math.sin(now * 0.011) * 0.14;
+      const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.28, W * 0.5, H * 0.5, Math.max(W, H) * 0.68);
+      vg.addColorStop(0, 'rgba(255,30,45,0)');
+      vg.addColorStop(1, `rgba(255,30,45,${pulse.toFixed(3)})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    // Floating rival position + name pips ahead on the road (anti-overlap vertical nudge)
+    if (hasPips) {
+      ctx.save();
+      ctx.font = '800 10px "Segoe UI",system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const placed = [];
+      for (const pip of S.rivalPips) {
+        const txt = pip.ghost ? 'GHOST' : `#${pip.pos} ${pip.name}`;
+        const tw = Math.max(36, ctx.measureText(txt).width + 12);
+        const px = pip.x;
+        let py = Math.max(58, pip.y);
+        for (let tries = 0; tries < 4; tries++) {
+          const hit = placed.some(q => Math.abs(q.x - px) < (q.w + tw) * 0.52 && Math.abs(q.y - py) < 20);
+          if (!hit) break;
+          py = Math.max(58, py - 21);
+        }
+        placed.push({ x: px, y: py, w: tw });
+        ctx.globalAlpha = pip.alpha;
+        ctx.fillStyle = pip.ghost ? 'rgba(20,60,82,0.78)' : 'rgba(10,14,26,0.78)';
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(px - tw / 2, py - 9, tw, 17, 4); else ctx.rect(px - tw / 2, py - 9, tw, 17);
+        ctx.fill();
+        ctx.strokeStyle = pip.ghost ? 'rgba(94,231,255,0.75)' : 'rgba(255,179,71,0.75)';
+        ctx.lineWidth = 1; ctx.stroke();
+        ctx.fillStyle = pip.ghost ? '#9ef0ff' : '#fff6e0';
+        ctx.fillText(txt, px, py);
+      }
+      ctx.restore();
     }
     // Exhaust backfire projected directly from the car's REAL 3D exhaust tip!
     if (camMode !== 'hood' && p.backfire > 0 && exhaustScreen) {
@@ -1658,8 +1751,9 @@
     }
 
     const targetPx = -p.x * ROAD_HALF_W * 0.90;
+    const pWreckSpin = (p.wreckTimer || 0) > 0 ? (1.6 - p.wreckTimer) * 7.5 : 0;
     S.playerGroup.position.set(targetPx, (p.bounce || 0) * 0.015, 0);
-    S.playerGroup.rotation.y = -(p.bodyYaw || 0) * 0.45;
+    S.playerGroup.rotation.y = -(p.bodyYaw || 0) * 0.45 + pWreckSpin;
     // Outward body roll under centrifugal cornering force!
     S.playerGroup.rotation.z = -(p.lean || 0) * 0.52;
     S.playerGroup.rotation.x = -(p.squat || 0) * 1.4;
@@ -1952,7 +2046,10 @@
       });
     }
 
-    // Rivals with smooth yaw, hill pitch, and wheel spin
+    // Rivals with smooth yaw, lean, braking lights, wreck spin & floating name pips
+    S.rivalPips = [];
+    const aliveList = race.rivals.filter(rv => !rv.ghost && !rv.eliminated).concat([p]);
+    aliveList.sort((a, b) => (b.lap * track.length + b.z) - (a.lap * track.length + a.z));
     while (S.rivalPool.length < race.rivals.length) {
       const m = window.NFSCarModels.buildCar({ id: 'corolla', body: 'sedan' }, '#cccccc', { detail: 'race' });
       S.scene.add(m); S.rivalPool.push({ mesh: m, key: '' });
@@ -1987,15 +2084,28 @@
       const pf = fBuf - pi;
       const rBlink = (r.respawnGhost || 0) > 0 && Math.floor(race.time * 12) % 2 === 0;
       entry.mesh.visible = !rBlink;
-      entry.mesh.position.set(
-        xs[pi] + (xs[pi + 1] - xs[pi]) * pf - r.x * ROAD_HALF_W * 0.90,
-        ys[pi] + (ys[pi + 1] - ys[pi]) * pf + (r.bounce || 0) * 0.015,
-        zs[pi] + (zs[pi + 1] - zs[pi]) * pf
-      );
-      entry.mesh.rotation.y = yaws[pi] + (yaws[pi + 1] - yaws[pi]) * pf;
-      entry.mesh.rotation.x = pitches[pi] + (pitches[pi + 1] - pitches[pi]) * pf;
+      const rx = xs[pi] + (xs[pi + 1] - xs[pi]) * pf - r.x * ROAD_HALF_W * 0.90;
+      const ry = ys[pi] + (ys[pi + 1] - ys[pi]) * pf + (r.bounce || 0) * 0.015;
+      const rz = zs[pi] + (zs[pi + 1] - zs[pi]) * pf;
+      entry.mesh.position.set(rx, ry, rz);
+      const rWreckSpin = (r.wreckTimer || 0) > 0 ? (1.5 - r.wreckTimer) * 7.8 : 0;
+      entry.mesh.rotation.y = yaws[pi] + (yaws[pi + 1] - yaws[pi]) * pf - (r.bodyYaw || 0) * 0.35 + rWreckSpin;
+      entry.mesh.rotation.x = pitches[pi] + (pitches[pi + 1] - pitches[pi]) * pf - (r.squat || 0) * 1.1;
+      entry.mesh.rotation.z = -(r.lean || 0) * 0.45;
+      const rbm = entry.mesh.userData.brakeMats;
+      if (rbm && rbm[0]) rbm[0].emissiveIntensity = r.braking ? 2.4 : 0.42;
       if (entry.mesh.userData.wheels) {
         for (const wg of entry.mesh.userData.wheels) wg.rotation.x += ((r.speed || 0) / 3.6) * stepDt / 0.33;
+      }
+      // Queue floating HUD name pip for rivals 4..26 segments ahead
+      if (!r.eliminated && dSeg > 3.5 && dSeg < 26) {
+        S.rivalPips.push({
+          worldX: rx, worldY: ry + 2.05, worldZ: rz,
+          name: (r.name || '').split(' ')[0].toUpperCase(),
+          pos: aliveList.indexOf(r) + 1,
+          ghost: !!r.ghost,
+          alpha: Math.max(0.35, Math.min(0.95, 1 - (dSeg - 3.5) / 26))
+        });
       }
     }
 
@@ -2086,6 +2196,23 @@
       );
       pe.group.rotation.y = yaws[pi] + (yaws[pi + 1] - yaws[pi]) * pf;
       pe.group.rotation.x = pitches[pi] + (pitches[pi + 1] - pitches[pi]) * pf;
+    }
+
+    // Outside-corner glowing chevron boards for instant corner readability!
+    if (S.chevronPool && S.chevronPool.length) {
+      let cIdx = 0;
+      for (let k = 4; k <= Math.min(54, LOOK_AHEAD) && cIdx < S.chevronPool.length; k += 5) {
+        const ws = ((baseIdx + k) % track.N + track.N) % track.N;
+        const cv = track.segments[ws].curve || 0;
+        if (Math.abs(cv) < 0.72) continue;
+        const pi = k + LOOK_BEHIND;
+        const outSide = cv > 0 ? -1 : 1; // outside shoulder of the turn
+        const ch = S.chevronPool[cIdx++];
+        ch.visible = true;
+        ch.position.set(xs[pi] + outSide * (ROAD_HALF_W + 2.05), ys[pi], zs[pi]);
+        ch.rotation.y = yaws[pi] + (cv > 0 ? Math.PI : 0);
+      }
+      for (; cIdx < S.chevronPool.length; cIdx++) S.chevronPool[cIdx].visible = false;
     }
 
     // Lap-driven Day-to-Night Cycle (smooth sunset -> starlit night + sun/moon arc + emissive glow)
@@ -2223,10 +2350,12 @@
       S.rainLines.position.set(targetPx, 0, 0);
     }
 
-    // Frame-rate independent exponential camera damping!
+    // Frame-rate independent exponential camera damping (car-relative FOV speed rush!)
     const dampK = 1 - Math.exp(-8.5 * (paused ? 0 : stepDt));
-    const speedPct = Math.min(1.1, (p.speed || 0) / 200);
-    const targetFov = (camMode === 'hood' ? 68 : camMode === 'close' ? 58 : 62) + speedPct * (camMode === 'close' ? 10 : 6);
+    const pTopSpd = Math.max(95, (p.eff || p.car || {}).topSpeed || 180);
+    const speedPct = Math.min(1.22, (p.speed || 0) / pTopSpd);
+    const boostFov = (p.nitroActive ? 6.5 : 0) + ((p.slingshotTimer || 0) > 0 ? 4.0 : 0);
+    const targetFov = (camMode === 'hood' ? 68 : camMode === 'close' ? 58 : 62) + speedPct * (camMode === 'close' ? 11 : 7) + boostFov;
     if (Math.abs(targetFov - S.lastFov) > 0.05) {
       S.lastFov = targetFov; S.camera.fov = targetFov; S.camera.updateProjectionMatrix();
     }
@@ -2239,16 +2368,17 @@
     const hitShake = !paused && (race.shake || 0) > 0.05 ? race.shake * 0.10 : 0;
     const sx = hitShake ? (Math.random() - 0.5) * hitShake : 0;
     const sy = hitShake ? (Math.random() - 0.5) * hitShake : 0;
+    const wreckPull = (p.wreckTimer || 0) > 0 ? Math.min(1, (1.6 - p.wreckTimer) * 2.5) * 2.6 : 0;
 
     S.camera.rotation.set(0, 0, 0);
     if (camMode === 'hood') {
       S.camera.position.set(targetPx + sx, 1.38 + sy, 0.95);
       S.camera.lookAt(S.camLookX, 1.0 + ys[LOOK_BEHIND + 14] * 0.35, 34);
     } else if (camMode === 'close') {
-      S.camera.position.set(S.camX + sx, 1.72 + sy, -4.7);
+      S.camera.position.set(S.camX + sx, 1.72 + sy + wreckPull * 0.3, -4.7 - wreckPull);
       S.camera.lookAt(S.camLookX, 0.96, 20);
     } else {
-      S.camera.position.set(S.camX + sx, 2.85 + sy, -8.8);
+      S.camera.position.set(S.camX + sx, 2.85 + sy + wreckPull * 0.35, -8.8 - wreckPull);
       S.camera.lookAt(S.camLookX, 1.15, 24);
     }
     S.camera.rotateZ(S.camRoll);
@@ -2267,6 +2397,20 @@
       }
     }
 
+    // Project floating rival pips onto 2D screen space
+    if (S.rivalPips && S.rivalPips.length) {
+      const projected = [];
+      for (const pip of S.rivalPips) {
+        S.tmpVec.set(pip.worldX, pip.worldY, pip.worldZ).project(S.camera);
+        if (S.tmpVec.z < -1 || S.tmpVec.z > 1) continue;
+        const sx2 = (S.tmpVec.x * 0.5 + 0.5) * w, sy2 = (-S.tmpVec.y * 0.5 + 0.5) * h;
+        if (sx2 >= 24 && sx2 <= w - 24 && sy2 >= 52 && sy2 <= h - 40) {
+          projected.push({ x: sx2, y: sy2, name: pip.name, pos: pip.pos, ghost: pip.ghost, alpha: pip.alpha });
+        }
+      }
+      S.rivalPips = projected;
+    }
+
     // Project actual 3D exhaust tip onto 2D overlay screen coords
     let exhaustScreen = null;
     if (p.backfire > 0 && S.playerGroup.userData.exhaustLocal) {
@@ -2281,6 +2425,7 @@
     if (S.postFx) {
       S.postFx.render(S.renderer, S.scene, S.camera, {
         speed: p.speed || 0,
+        topSpeed: pTopSpd,
         nitro: !!(p.nitroOn || p.nitroActive),
         nightFactor: S.todState ? S.todState.nightFactor : 0,
         tier: PERF.tier

@@ -222,13 +222,15 @@
         r.clear();
         r.render(quadScene, quadCamera);
 
-        // Pass 3: composite -> screen
+        // Pass 3: composite -> screen (speed effects scaled to car's own top speed!)
+        const topSpd = Math.max(95, Number(opts.topSpeed) || 180);
+        const spdFrac = speed / topSpd;
         compMat.uniforms.tScene.value = sceneRT.texture;
         compMat.uniforms.tBloom.value = bloomRT1.texture;
         compMat.uniforms.uBloomStrength.value = 0.34 + night * 0.28 + (nitro ? 0.18 : 0.0);
-        const blurAmt = Math.max(0, Math.min(1, (speed - 130) / 140)) + (nitro ? 0.38 : 0.0);
+        const blurAmt = Math.max(0, Math.min(1, (spdFrac - 0.66) / 0.42)) + (nitro ? 0.36 : 0.0);
         compMat.uniforms.uMotionBlur.value = Math.min(1.0, blurAmt);
-        compMat.uniforms.uChroma.value = nitro ? 0.85 : Math.max(0, (speed - 190) / 180) * 0.32;
+        compMat.uniforms.uChroma.value = nitro ? 0.78 : Math.max(0, (spdFrac - 0.88) / 0.30) * 0.32;
         compMat.uniforms.uNight.value = night;
         quadMesh.material = compMat;
         r.setRenderTarget(null);

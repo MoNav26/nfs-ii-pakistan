@@ -465,9 +465,9 @@
       }
     });
     safe(function () {
-      if (!N.serviceWorker || !W.fetch) return;
+      if (!N.serviceWorker || (W.location && W.location.protocol === 'file:')) return;
       var swUrl = W.NFS_SW_URL || 'nfs-sw.js';
-      W.fetch(swUrl, { method: 'HEAD' }).then(function (r) { if (r && r.ok) return N.serviceWorker.register(swUrl); }).catch(function () {});
+      N.serviceWorker.register(swUrl).catch(function () {});
     });
     return true;
   }
