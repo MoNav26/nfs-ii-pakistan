@@ -1248,7 +1248,8 @@
   // Optional external .glb sculpted car model registry (assets/models/<carId>.glb)
   const GLB_MANIFEST = new Set([
     'e30', 'civic95', 'civic96', 'city95', 'corolla', 'hilux',
-    'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100'
+    'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100',
+    'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar'
   ]);
   const GLB_YAW_FIX = { audi100: Math.PI };
   const EXTERNAL_MODELS = new Map();
@@ -1511,48 +1512,77 @@
       if (wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
     }
 
+    // Bespoke Blender GLBs already include modeled lamps, regional plates,
+    // chrome exhaust tips, and closed underbodies; bind their native lamp
+    // materials directly and only add overlay boxes on legacy third-party GLBs.
+    const nativeHeadMats = [];
+    const nativeBrakeMats = [];
+    let hasNativePlates = false;
+    inner.traverse((o) => {
+      if (o.name === 'Plate_Front' || o.name === 'Plate_Rear') hasNativePlates = true;
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const lbl = String(o.name || '');
+      if (lbl === 'Headlights' || /^Headlights/.test(lbl)) {
+        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+        cloned.forEach(m => { if (m && m.emissive && !nativeHeadMats.includes(m)) nativeHeadMats.push(m); });
+        o.material = Array.isArray(o.material) ? cloned : cloned[0];
+      } else if (lbl === 'BrakeLights' || /^BrakeLights/.test(lbl)) {
+        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+        cloned.forEach(m => { if (m && m.emissive && !nativeBrakeMats.includes(m)) nativeBrakeMats.push(m); });
+        o.material = Array.isArray(o.material) ? cloned : cloned[0];
+      }
+    });
+    const isBespokeGLB = hasNativePlates && nativeHeadMats.length > 0 && nativeBrakeMats.length > 0;
+
     // Some supplied GLBs have beautiful bodywork but unlit/static lamps.  Add
     // very thin, non-invasive emissive lenses at the calibrated extremities;
     // this gives the race renderer the same night/brake feedback as a
     // procedural car without replacing the asset's own fascia.
-    const headMat = new THREE.MeshStandardMaterial({ color: 0xfff5da, emissive: 0xffe3a8, emissiveIntensity: 0.7, roughness: 0.12 });
-    const brakeMat = new THREE.MeshStandardMaterial({ color: 0xc92020, emissive: 0xff2820, emissiveIntensity: 0.55, roughness: 0.18 });
     const hasDoc = typeof document !== 'undefined';
     const shMats = hasDoc ? getSharedMats() : null;
-    const revMat = shMats ? shMats.reverse : new THREE.MeshStandardMaterial({ color: 0xf4f6fa, emissive: 0xdde6f2, emissiveIntensity: 0.22, roughness: 0.16 });
-    const chrMat = shMats ? shMats.chrome : new THREE.MeshStandardMaterial({ color: 0xe6ecf4, metalness: 0.96, roughness: 0.10 });
-    const wellMat = shMats ? shMats.well : new THREE.MeshBasicMaterial({ color: 0x050608 });
-    const plateMat = hasDoc ? getPlateMaterial(makePlateText(car)) : new THREE.MeshBasicMaterial({ color: 0xf1ede0 });
-    const lightY = Math.max(0.32, targetH * 0.40);
-    const lightX = targetW * 0.30;
-    const lensW = Math.max(0.12, targetW * 0.18);
-    const lensH = Math.max(0.055, targetH * 0.065);
-    for (const sx of [-1, 1]) {
-      addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, targetL / 2 + 0.010, headMat);
-      addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, -targetL / 2 - 0.010, brakeMat);
-      // Flanking rear amber turn indicators & white reverse strips
-      addBox(root, lensW * 0.34, lensH * 0.85, 0.014, sx * (lightX + lensW * 0.62), lightY, -targetL / 2 - 0.011, revMat);
+    let brakeMats = nativeBrakeMats;
+    let headMats = nativeHeadMats;
+    if (!isBespokeGLB) {
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xfff5da, emissive: 0xffe3a8, emissiveIntensity: 0.7, roughness: 0.12 });
+      const brakeMat = new THREE.MeshStandardMaterial({ color: 0xc92020, emissive: 0xff2820, emissiveIntensity: 0.55, roughness: 0.18 });
+      headMats = [headMat];
+      brakeMats = [brakeMat];
+      const revMat = shMats ? shMats.reverse : new THREE.MeshStandardMaterial({ color: 0xf4f6fa, emissive: 0xdde6f2, emissiveIntensity: 0.22, roughness: 0.16 });
+      const chrMat = shMats ? shMats.chrome : new THREE.MeshStandardMaterial({ color: 0xe6ecf4, metalness: 0.96, roughness: 0.10 });
+      const wellMat = shMats ? shMats.well : new THREE.MeshBasicMaterial({ color: 0x050608 });
+      const plateMat = hasDoc ? getPlateMaterial(makePlateText(car)) : new THREE.MeshBasicMaterial({ color: 0xf1ede0 });
+      const lightY = Math.max(0.32, targetH * 0.40);
+      const lightX = targetW * 0.30;
+      const lensW = Math.max(0.12, targetW * 0.18);
+      const lensH = Math.max(0.055, targetH * 0.065);
+      for (const sx of [-1, 1]) {
+        addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, targetL / 2 + 0.010, headMat);
+        addBox(root, lensW, lensH, 0.014, sx * lightX, lightY, -targetL / 2 - 0.010, brakeMat);
+        // Flanking rear amber turn indicators & white reverse strips
+        addBox(root, lensW * 0.34, lensH * 0.85, 0.014, sx * (lightX + lensW * 0.62), lightY, -targetL / 2 - 0.011, revMat);
+      }
+      const amberMat = new THREE.MeshStandardMaterial({ color: 0xffa62e, emissive: 0xff8210, emissiveIntensity: 0.42, roughness: 0.22 });
+      for (const sx of [-1, 1]) {
+        addBox(root, lensW * 0.36, lensH * 0.75, 0.014, sx * (lightX + lensW * 0.62), lightY + lensH * 0.85, -targetL / 2 - 0.011, amberMat);
+      }
+      // Front & rear regional Pakistani license plates
+      const plateW = Math.min(0.46, targetW * 0.28);
+      const plateY = Math.max(0.30, lightY - 0.11);
+      addBox(root, plateW, 0.11, 0.016, 0, plateY, targetL / 2 + 0.014, plateMat);
+      addBox(root, plateW, 0.11, 0.016, 0, plateY, -targetL / 2 - 0.014, plateMat);
+      // Chrome exhaust tip(s) (dual on sport/GT models)
+      const glbSport = /^(civic95|civic96|lancer|e30|audi100)$/.test(String(car && car.id || ''));
+      const exhCount = glbSport ? 2 : 1;
+      for (let e = 0; e < exhCount; e++) {
+        const exh = new THREE.Mesh(getCylGeo(0.036, 0.036, 0.16, 10), chrMat);
+        exh.rotation.x = Math.PI / 2;
+        exh.position.set(targetW * 0.30 + e * 0.09, 0.30, -targetL / 2 - 0.07);
+        root.add(exh);
+      }
+      // Recessed matte-black underbody floor pan to prevent light leaks under open-bottom GLBs
+      addBox(root, Math.max(0.8, (size.x || targetW) * 0.76), 0.05, targetL * 0.72, 0, 0.24, 0, wellMat);
     }
-    const amberMat = new THREE.MeshStandardMaterial({ color: 0xffa62e, emissive: 0xff8210, emissiveIntensity: 0.42, roughness: 0.22 });
-    for (const sx of [-1, 1]) {
-      addBox(root, lensW * 0.36, lensH * 0.75, 0.014, sx * (lightX + lensW * 0.62), lightY + lensH * 0.85, -targetL / 2 - 0.011, amberMat);
-    }
-    // Front & rear regional Pakistani license plates
-    const plateW = Math.min(0.46, targetW * 0.28);
-    const plateY = Math.max(0.30, lightY - 0.11);
-    addBox(root, plateW, 0.11, 0.016, 0, plateY, targetL / 2 + 0.014, plateMat);
-    addBox(root, plateW, 0.11, 0.016, 0, plateY, -targetL / 2 - 0.014, plateMat);
-    // Chrome exhaust tip(s) (dual on sport/GT models)
-    const glbSport = /^(civic95|civic96|lancer|e30|audi100)$/.test(String(car && car.id || ''));
-    const exhCount = glbSport ? 2 : 1;
-    for (let e = 0; e < exhCount; e++) {
-      const exh = new THREE.Mesh(getCylGeo(0.036, 0.036, 0.16, 10), chrMat);
-      exh.rotation.x = Math.PI / 2;
-      exh.position.set(targetW * 0.30 + e * 0.09, 0.30, -targetL / 2 - 0.07);
-      root.add(exh);
-    }
-    // Recessed matte-black underbody floor pan to prevent light leaks under open-bottom GLBs
-    addBox(root, Math.max(0.8, (size.x || targetW) * 0.76), 0.05, targetL * 0.72, 0, 0.24, 0, wellMat);
 
     // Optional soft ground shadow in race mode
     if (opts.detail === 'race' && shMats) {
@@ -1587,8 +1617,8 @@
     }
 
     root.userData = {
-      brakeMats: [brakeMat],
-      headMats: [headMat],
+      brakeMats,
+      headMats,
       headCones,
       wheels,
       wheelR: Math.max(0.22, targetH * 0.22),
