@@ -11216,6 +11216,15 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
   let lastHudGauge = 0, lastMinimap = 0;
   let toastTimer = 0;
   const keys = Object.create(null);
+  let touchNitroLatched = false;
+  function setTouchNitro(on) {
+    touchNitroLatched = !!on;
+    const el = $('tNitro');
+    if (el) {
+      el.classList.toggle('on', touchNitroLatched);
+      el.setAttribute('aria-pressed', touchNitroLatched ? 'true' : 'false');
+    }
+  }
   let touchSteer = 0;
 
   const screenIds = ['splash', 'mainMenu', 'garage', 'stageScreen', 'options', 'credits', 'pause', 'results', 'champScreen'];
@@ -12022,7 +12031,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     let throttle = keys.up ? 1 : 0;
     let brake = keys.down ? 1 : 0;
     let hand = !!keys.handbrake;
-    let wantNitro = !!keys.nitro;
+    let wantNitro = !!keys.nitro || touchNitroLatched;
     if (padAxes && padAxes.active) {
       if (Math.abs(padAxes.steer) > 0.04) rawSteer = padAxes.steer;
       if (padAxes.throttle > 0.04) throttle = Math.max(throttle, padAxes.throttle);
@@ -12057,6 +12066,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     // Nitro boost logic
     const wasNitro = p.nitroActive;
     p.nitroActive = wantNitro && p.nitro > 4 && p.speed > 18 && !brake;
+    if (touchNitroLatched && (p.nitro <= 4 || brake)) setTouchNitro(false);
     if (p.nitroActive) {
       p.nitro = Math.max(0, p.nitro - 28 * dt);
       p.backfire = Math.max(p.backfire || 0, 0.12);
@@ -13514,6 +13524,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     touchSteer = 0;
     document.querySelector('#pause .pause-note').textContent = 'Engine idling. The city waits.';
     keys.left = keys.right = keys.up = keys.down = keys.handbrake = keys.nitro = false;
+    setTouchNitro(false);
     showScreen('pause');
     hud.classList.remove('show');
     try { window.NFSAudio.suspend(); } catch (e) {}
@@ -13526,6 +13537,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
     try { window.NFSPlatform?.setRaceActive?.(false); } catch (e) {}
     if (window.NFSThreeRace) window.NFSThreeRace.hide();
     keys.left = keys.right = keys.up = keys.down = keys.handbrake = keys.nitro = false;
+    setTouchNitro(false);
     raceActive = false; race = null; paused = false;
     hud.classList.remove('show'); touch.classList.remove('show');
     showScreen('mainMenu');
@@ -13857,7 +13869,16 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       });
       wheel.addEventListener('contextmenu', e => e.preventDefault());
     }
-    bindTouch('tAccel', 'up'); bindTouch('tBrake', 'down'); bindTouch('tHand', 'handbrake'); bindTouch('tNitro', 'nitro');
+    bindTouch('tAccel', 'up'); bindTouch('tBrake', 'down'); bindTouch('tHand', 'handbrake');
+    const tNitroEl = $('tNitro');
+    if (tNitroEl) {
+      tNitroEl.setAttribute('aria-pressed', 'false');
+      tNitroEl.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        setTouchNitro(!touchNitroLatched);
+        try { window.NFSPlatform?.haptic?.('tap', 0.2); } catch (err) {}
+      }, { passive: false });
+    }
     bindTouch('tLeft', 'left'); bindTouch('tRight', 'right');
 
     bindOptions();
