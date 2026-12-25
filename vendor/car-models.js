@@ -1251,7 +1251,7 @@
     'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100',
     'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar'
   ]);
-  const GLB_YAW_FIX = {};
+  const GLB_YAW_FIX = { audi100: Math.PI };
   const EXTERNAL_MODELS = new Map();
   const MODEL_VERSIONS = new Map();
   const PENDING_LOADS = new Map();
