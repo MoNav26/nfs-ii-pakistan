@@ -1131,7 +1131,7 @@
       g.add(beam);
       g.add(beam.target);
       if (THREE.AdditiveBlending !== undefined) {
-        const coneGeo = getCylGeo(0.14, 1.75, 15.0, 12);
+        const coneGeo = getCylGeo(0.12, 0.90, 11.0, 10);
         const coneMat = new THREE.MeshBasicMaterial({
           color: 0xffe8b0,
           transparent: true,
@@ -1142,8 +1142,8 @@
         });
         for (const sx of [-1, 1]) {
           const cm = new THREE.Mesh(coneGeo, coneMat);
-          cm.rotation.x = Math.PI / 2 - 0.06;
-          cm.position.set(sx * W * 0.34, Math.max(0.32, hy - 0.12), L / 2 + 7.5);
+          cm.rotation.x = Math.PI / 2 - 0.01;
+          cm.position.set(sx * W * 0.34, Math.max(0.58, hy), L / 2 + 5.6);
           cm.visible = false;
           g.add(cm);
           headCones.push(cm);
@@ -1170,6 +1170,7 @@
     'e30', 'civic95', 'civic96', 'city95', 'corolla', 'hilux',
     'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100'
   ]);
+  const GLB_YAW_FIX = { audi100: Math.PI };
   const EXTERNAL_MODELS = new Map();
   const MODEL_VERSIONS = new Map();
   const PENDING_LOADS = new Map();
@@ -1260,6 +1261,7 @@
       if (paint.convertSRGBToLinear) paint.convertSRGBToLinear();
       const bodyRE = /body|paint|panel|door|hood|bonnet|roof|fender|wing|bumper|chassis|exterior/i;
       const skipRE = /glass|window|wheel|rim|tire|tyre|lamp|light|chrome|mirror|seat|interior/i;
+      let paintedAny = false;
       inner.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -1271,10 +1273,41 @@
           clone.color.copy(paint);
           if (clone.metalness !== undefined) clone.metalness = Math.max(0.24, clone.metalness || 0.0);
           if (clone.roughness !== undefined) clone.roughness = Math.min(0.34, Math.max(0.16, clone.roughness || 0.24));
+          paintedAny = true;
           return clone;
         });
         o.material = Array.isArray(o.material) ? painted : painted[0];
       });
+      // Fallback for GLBs with generic names (e.g. Object_12 on audi100/pajero):
+      // tint the highest-vertex opaque non-glass/non-wheel/non-chrome mesh.
+      if (!paintedAny) {
+        let bestMesh = null, bestVerts = 0;
+        inner.traverse((o) => {
+          if (!o.isMesh || !o.material || !o.geometry) return;
+          const mats = Array.isArray(o.material) ? o.material : [o.material];
+          const label = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
+          if (skipRE.test(label)) return;
+          const mat = mats[0];
+          if (!mat || !mat.color || !mat.clone || mat.transparent) return;
+          if (mat.metalness !== undefined && mat.metalness >= 0.88) return;
+          const luma = mat.color.r * 0.299 + mat.color.g * 0.587 + mat.color.b * 0.114;
+          if (luma <= 0.10) return;
+          const verts = o.geometry.attributes && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
+          if (verts > bestVerts) { bestVerts = verts; bestMesh = o; }
+        });
+        if (bestMesh) {
+          const mats = Array.isArray(bestMesh.material) ? bestMesh.material : [bestMesh.material];
+          const painted = mats.map((mat) => {
+            if (!mat || !mat.color || !mat.clone) return mat;
+            const clone = mat.clone();
+            clone.color.copy(paint);
+            if (clone.metalness !== undefined) clone.metalness = Math.max(0.24, clone.metalness || 0.0);
+            if (clone.roughness !== undefined) clone.roughness = Math.min(0.34, Math.max(0.16, clone.roughness || 0.24));
+            return clone;
+          });
+          bestMesh.material = Array.isArray(bestMesh.material) ? painted : painted[0];
+        }
+      }
     }
 
     // Strip stray low-vertex studio floors, cages, or backdrop planes (e.g. city95, pajero)
@@ -1313,6 +1346,11 @@
       box.setFromObject(inner);
       box.getSize(size);
     }
+    if (car && GLB_YAW_FIX[car.id]) {
+      inner.rotation.y += GLB_YAW_FIX[car.id];
+      box.setFromObject(inner);
+      box.getSize(size);
+    }
     const maxLen = Math.max(0.001, size.z);
     const s = targetL / maxLen;
     inner.scale.multiplyScalar(s);
@@ -1320,10 +1358,12 @@
     box.getCenter(center);
     box.getSize(size);
     inner.position.set(-center.x, -box.min.y + 0.02, -center.z);
+    inner.updateMatrixWorld(true);
 
-    // Collect wheel meshes if named, and enable shadows on opaque meshes
+    // Collect wheel meshes if named (and strictly centered on their pivot), and enable shadows on opaque meshes
     const wheels = [];
     const seenW = new Set();
+    const wheelCandidates = [];
     inner.traverse((o) => {
       if (o.isMesh) {
         const isTrans = !!(o.material && o.material.transparent);
@@ -1337,10 +1377,18 @@
         while (wheelRoot.parent && wheelRoot.parent !== inner && /wheel|tire|rim/i.test(wheelRoot.parent.name || '')) wheelRoot = wheelRoot.parent;
         if (!seenW.has(wheelRoot)) {
           seenW.add(wheelRoot);
-          wheels.push(wheelRoot);
+          wheelCandidates.push(wheelRoot);
         }
       }
     });
+    const wPos = new THREE.Vector3();
+    const wCenter = new THREE.Vector3();
+    for (const wr of wheelCandidates) {
+      const wb = new THREE.Box3().setFromObject(wr);
+      wb.getCenter(wCenter);
+      wr.getWorldPosition(wPos);
+      if (wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
+    }
 
     // Some supplied GLBs have beautiful bodywork but unlit/static lamps.  Add
     // very thin, non-invasive emissive lenses at the calibrated extremities;
@@ -1370,7 +1418,7 @@
     // Player volumetric headlight beam cones in race mode
     const headCones = [];
     if (opts.isPlayer && opts.detail === 'race' && THREE.AdditiveBlending !== undefined) {
-      const coneGeo = getCylGeo(0.14, 1.75, 15.0, 12);
+      const coneGeo = getCylGeo(0.12, 0.90, 11.0, 10);
       const coneMat = new THREE.MeshBasicMaterial({
         color: 0xffe8b0,
         transparent: true,
@@ -1379,11 +1427,11 @@
         blending: THREE.AdditiveBlending,
         side: THREE.DoubleSide
       });
-      const hy = Math.max(0.55, size.y * 0.42);
+      const hy = Math.max(0.58, size.y * 0.42);
       for (const sx of [-1, 1]) {
         const cm = new THREE.Mesh(coneGeo, coneMat);
-        cm.rotation.x = Math.PI / 2 - 0.06;
-        cm.position.set(sx * targetW * 0.34, hy - 0.10, targetL / 2 + 7.5);
+        cm.rotation.x = Math.PI / 2 - 0.01;
+        cm.position.set(sx * targetW * 0.34, hy, targetL / 2 + 5.6);
         cm.visible = false;
         root.add(cm);
         headCones.push(cm);
