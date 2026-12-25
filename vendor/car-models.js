@@ -1492,6 +1492,22 @@
           return c;
         });
         o.material = Array.isArray(o.material) ? shiny : shiny[0];
+        return;
+      }
+      // Keep tire sidewalls matte dark charcoal rubber (fixes pale tires on merc70/w123/hilux)
+      if (/\b(tire|tyre|rubber|neum|pneu|llanta)\b/i.test(lbl) && !/rim|alloy|hub|cap|wheel_nut|chrome/i.test(lbl)) {
+        const rub = mats.map((m) => {
+          if (!m || !m.clone || m.map) return m;
+          const c = m.clone();
+          if (c.color) {
+            const luma = c.color.r * 0.299 + c.color.g * 0.587 + c.color.b * 0.114;
+            if (luma > 0.22) c.color.setHex(0x181b22);
+          }
+          if (c.metalness !== undefined) c.metalness = 0.04;
+          if (c.roughness !== undefined) c.roughness = 0.90;
+          return c;
+        });
+        o.material = Array.isArray(o.material) ? rub : rub[0];
       }
     });
     // Fallback for baked single-material GLBs with ZERO separate glass meshes (e.g. merc70, w123):

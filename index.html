@@ -5092,7 +5092,7 @@ body.touch-device .car-view-tabs button { min-width: 42px; min-height: 30px; }
 .hud-nitro-wrap {
   position: fixed;
   right: max(18px, env(safe-area-inset-right, 0px));
-  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 166px);
+  bottom: calc(max(18px, env(safe-area-inset-bottom, 0px)) + 194px);
   z-index: 18;
   width: 148px;
   padding: 6px 9px;
@@ -5486,6 +5486,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
 }
 .hud-block.hud-hint {
+  pointer-events: auto !important;
   cursor: pointer;
   padding: 6px 12px !important;
   border: 1px solid rgba(255, 194, 92, 0.42) !important;
@@ -5610,6 +5611,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   }
   .zone-popup-name { font-size: 13px !important; }
   .zone-popup-sub { font-size: 10px !important; }
+  .race-hint { margin-bottom: 48px !important; }
 }
 </style>
 </head>
@@ -6490,7 +6492,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
         <span id="hudCarName" class="hud-car">Suzuki Mehran</span>
         <span id="hudRadio" class="hud-radio">Radio Pakistan · 101 FM</span>
       </div>
-      <div class="hud-block hud-hint">
+      <div id="hudPauseDesk" class="hud-block hud-hint" role="button" tabindex="0" aria-label="Pause race">
         <span class="hud-kicker">Esc</span>
         <span class="hud-small">Pause</span>
       </div>
@@ -11421,6 +11423,7 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
       if (cv) sizeCanvas(cv);
     }
     sizeCanvas($('previewCanvas'));
+    if (currentScreen === 'stageScreen' && typeof drawStageScreenMap === 'function') drawStageScreenMap();
   }
 
   function sizeCanvas(cv) {
@@ -14062,6 +14065,11 @@ window.NFS_CAR_PHOTOS = {"fx":{"cover":"data:image/webp;base64,UklGRuJCAABXRUJQV
 
     $('pauseResume').addEventListener('click', togglePause);
     $('hudPause').addEventListener('click', e => { e.preventDefault(); togglePause(); });
+    const hpd = $('hudPauseDesk');
+    if (hpd) {
+      hpd.addEventListener('click', e => { e.preventDefault(); togglePause(); });
+      hpd.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); togglePause(); } });
+    }
     $('hudCam').addEventListener('click', e => { e.preventDefault(); cycleCamera(); });
     $('pauseRestart').addEventListener('click', () => { paused = false; try { window.NFSAudio.resume(); } catch (e) {} restartRace(); });
     $('pauseOptions').addEventListener('click', () => { optionsReturn = 'pause'; showScreen('options'); });
