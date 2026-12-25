@@ -1251,7 +1251,7 @@
     'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100',
     'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar'
   ]);
-  const GLB_YAW_FIX = { audi100: Math.PI };
+  const GLB_YAW_FIX = {};
   const EXTERNAL_MODELS = new Map();
   const MODEL_VERSIONS = new Map();
   const PENDING_LOADS = new Map();
@@ -1391,29 +1391,43 @@
       }
     }
 
-    // Strip stray low-vertex studio floors, cages, or backdrop planes (e.g. city95, pajero)
-    // so bounding-box normalization fits the actual vehicle instead of empty scene bounds.
-    inner.updateMatrixWorld(true);
-    const meshStats = [];
-    const tmpSize = new THREE.Vector3();
+    // Detect our bespoke Blender GLBs BEFORE any legacy community-GLB cleanup so
+    // clean low-vertex Glass_*, Plate_*, Headlights, and BrakeLights meshes are
+    // NEVER stripped by the legacy outlier/junk heuristic (which matches /light/).
+    let hasNativePlateF = false, hasNativePlateR = false, hasNativeHead = false, hasNativeBrake = false;
     inner.traverse((o) => {
-      if (!o.isMesh || !o.geometry) return;
-      const verts = o.geometry.attributes && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
-      const mb = new THREE.Box3().setFromObject(o);
-      mb.getSize(tmpSize);
-      const maxDim = Math.max(tmpSize.x, tmpSize.y, tmpSize.z);
-      meshStats.push({ mesh: o, verts, maxDim });
+      if (o.name === 'Plate_Front') hasNativePlateF = true;
+      else if (o.name === 'Plate_Rear') hasNativePlateR = true;
+      else if (o.name === 'Headlights' || /^Headlights/.test(o.name || '')) hasNativeHead = true;
+      else if (o.name === 'BrakeLights' || /^BrakeLights/.test(o.name || '')) hasNativeBrake = true;
     });
-    const dense = meshStats.filter(m => m.verts >= 200).sort((a, b) => b.verts - a.verts);
-    const refMaxDim = dense.length ? dense[Math.min(Math.floor(dense.length * 0.25), dense.length - 1)].maxDim : 0;
-    const junkNameRE = /ground|floor|plane|shadow|backdrop|studio|camera|light/i;
-    for (const st of meshStats) {
-      const isTinyVerts = st.verts <= 64;
-      const isOutlier = isTinyVerts && refMaxDim > 0 && st.maxDim > refMaxDim * 2.4;
-      const isJunk = isTinyVerts && junkNameRE.test(st.mesh.name || '');
-      if ((isOutlier || isJunk) && st.mesh.parent) {
-        st.mesh.visible = false;
-        st.mesh.parent.remove(st.mesh);
+    const isBespokeGLB = hasNativePlateF && hasNativePlateR && hasNativeHead && hasNativeBrake;
+
+    // Strip stray low-vertex studio floors, cages, or backdrop planes on legacy
+    // third-party GLBs so bounding-box normalization fits the actual vehicle.
+    if (!isBespokeGLB) {
+      inner.updateMatrixWorld(true);
+      const meshStats = [];
+      const tmpSize = new THREE.Vector3();
+      inner.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        const verts = o.geometry.attributes && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
+        const mb = new THREE.Box3().setFromObject(o);
+        mb.getSize(tmpSize);
+        const maxDim = Math.max(tmpSize.x, tmpSize.y, tmpSize.z);
+        meshStats.push({ mesh: o, verts, maxDim });
+      });
+      const dense = meshStats.filter(m => m.verts >= 200).sort((a, b) => b.verts - a.verts);
+      const refMaxDim = dense.length ? dense[Math.min(Math.floor(dense.length * 0.25), dense.length - 1)].maxDim : 0;
+      const junkNameRE = /ground|floor|plane|shadow|backdrop|studio|camera|light/i;
+      for (const st of meshStats) {
+        const isTinyVerts = st.verts <= 64;
+        const isOutlier = isTinyVerts && refMaxDim > 0 && st.maxDim > refMaxDim * 2.4;
+        const isJunk = isTinyVerts && junkNameRE.test(st.mesh.name || '');
+        if ((isOutlier || isJunk) && st.mesh.parent) {
+          st.mesh.visible = false;
+          st.mesh.parent.remove(st.mesh);
+        }
       }
     }
 
@@ -1512,28 +1526,26 @@
       if (wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
     }
 
-    // Bespoke Blender GLBs already include modeled lamps, regional plates,
-    // chrome exhaust tips, and closed underbodies; bind their native lamp
-    // materials directly and only add overlay boxes on legacy third-party GLBs.
+    // Bind native lamp materials on bespoke Blender GLBs directly (already
+    // detected above before legacy outlier/junk filtering).
     const nativeHeadMats = [];
     const nativeBrakeMats = [];
-    let hasNativePlates = false;
-    inner.traverse((o) => {
-      if (o.name === 'Plate_Front' || o.name === 'Plate_Rear') hasNativePlates = true;
-      if (!o.isMesh || !o.material) return;
-      const mats = Array.isArray(o.material) ? o.material : [o.material];
-      const lbl = String(o.name || '');
-      if (lbl === 'Headlights' || /^Headlights/.test(lbl)) {
-        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
-        cloned.forEach(m => { if (m && m.emissive && !nativeHeadMats.includes(m)) nativeHeadMats.push(m); });
-        o.material = Array.isArray(o.material) ? cloned : cloned[0];
-      } else if (lbl === 'BrakeLights' || /^BrakeLights/.test(lbl)) {
-        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
-        cloned.forEach(m => { if (m && m.emissive && !nativeBrakeMats.includes(m)) nativeBrakeMats.push(m); });
-        o.material = Array.isArray(o.material) ? cloned : cloned[0];
-      }
-    });
-    const isBespokeGLB = hasNativePlates && nativeHeadMats.length > 0 && nativeBrakeMats.length > 0;
+    if (isBespokeGLB) {
+      inner.traverse((o) => {
+        if (!o.isMesh || !o.material) return;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const lbl = String(o.name || '');
+        if (lbl === 'Headlights' || /^Headlights/.test(lbl)) {
+          const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+          cloned.forEach(m => { if (m && m.emissive && !nativeHeadMats.includes(m)) nativeHeadMats.push(m); });
+          o.material = Array.isArray(o.material) ? cloned : cloned[0];
+        } else if (lbl === 'BrakeLights' || /^BrakeLights/.test(lbl)) {
+          const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+          cloned.forEach(m => { if (m && m.emissive && !nativeBrakeMats.includes(m)) nativeBrakeMats.push(m); });
+          o.material = Array.isArray(o.material) ? cloned : cloned[0];
+        }
+      });
+    }
 
     // Some supplied GLBs have beautiful bodywork but unlit/static lamps.  Add
     // very thin, non-invasive emissive lenses at the calibrated extremities;
