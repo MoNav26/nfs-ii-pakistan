@@ -3,11 +3,13 @@ NFS II: Pakistan — 3D Car Models (`assets/models/*.glb`)
 All 21 cars use real 3D artist `.glb` models normalized at load time by
 `vendor/car-models.js`.
 
-Community Pack (11 cars — from pedrosoandre/carros):
-- audi100.glb, city95.glb, civic95.glb, civic96.glb, corolla.glb, e30.glb,
-  hilux.glb, lancer.glb, pajero.glb, sunny.glb, swift.glb
+Community Pack (4 remaining cars — from pedrosoandre/carros):
+- city95.glb  (no free 1995-99 Honda City SX8 on Sketchfab yet)
+- civic96.glb (Civic EK)
+- e30.glb     (BMW E30)
+- pajero.glb  (Mitsubishi Pajero)
 
-Sketchfab Additions (10 cars — optimized & aligned in Blender 4.5.10 LTS):
+Sketchfab Era-Matched Additions (17 cars — aligned & optimized in Blender 4.5.10 LTS):
 - mehran.glb   : "PS1-Style Maruti 800 - Game Ready" by PROJEKTSANSSTUDIOS (@projektsansstudios) — CC Attribution
                  https://sketchfab.com/3d-models/ps1-style-maruti-800-game-ready-07af5bfb6f484e3d93d97743ef04dfd0
 - fx.glb       : "Low poly old maruti800 car" by sujoypaul5 (@sujoypaul5) — Free Standard
@@ -28,3 +30,17 @@ Sketchfab Additions (10 cars — optimized & aligned in Blender 4.5.10 LTS):
                  https://sketchfab.com/3d-models/mercedes-benz-w114-coupe-1969-c1fb7c4bdf9c4a30b95bbc48601eb9a1
 - w123.glb     : "Mercedes- Benz W123 sedan 1975" by Nieve5677 (@niev) — CC Attribution
                  https://sketchfab.com/3d-models/mercedes-benz-w123-sedan-1975-1c04ef6c80924903bcc7194eef375394
+- hilux.glb    : "Toyota Hilux" (5th-gen N80) by David_Holiday (@David_Holiday) — CC Attribution
+                 https://sketchfab.com/3d-models/toyota-hilux-417915f419f945c8a424b2a7943eb25a
+- swift.glb    : "Chevrolet OLD Geo Metro" (Suzuki Swift EA) by zairiq zairiq (@zairiqzairiq) — CC Attribution
+                 https://sketchfab.com/3d-models/chevrolet-old-geo-metro-164fcdf845d5452297e0b2369423af0e
+- sunny.glb    : "2004 Nissan Tsuru" (Nissan Sunny B13) by OUTPISTON (@outpiston, source @niev) — CC BY-NC-SA
+                 https://sketchfab.com/3d-models/2004-nissan-tsuru-6f6f6c22b2d44745ac4e94368a94017b
+- audi100.glb  : "Audi 100 C3 (1985) — Low Poly 3D Model" by Yuriy Melnikov (@melnikov.yuriy) — CC Attribution
+                 https://sketchfab.com/3d-models/audi-100-c3-1985-low-poly-3d-model-824a625302d94b5d841c93e522ff4edc
+- lancer.glb   : "1995 Mitsubishi Lancer Evolution III GSR Edition" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
+                 https://sketchfab.com/3d-models/1995-mitsubishi-lancer-evolution-iii-gsr-edition-edaa8c9958604592ba95312cba01cab2
+- civic95.glb  : "1993 Honda Civic Hatchback" (EG) by kingtinee (@kingtinee) — CC Attribution
+                 https://sketchfab.com/3d-models/1993-honda-civic-hatchback-18e956bcf53b4f1191a9fb6b5b70efe2
+- corolla.glb  : "Toyota Corolla 1995 White" (AE100/101) by LEON elenaisakova248 (@elenaisakova248) — CC Attribution
+                 https://sketchfab.com/3d-models/toyota-corolla-1995-white-dd8291114c2444ff8e234b67bbe1952c

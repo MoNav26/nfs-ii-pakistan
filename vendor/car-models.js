@@ -1251,7 +1251,7 @@
     'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100',
     'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar'
   ]);
-  const GLB_YAW_FIX = { audi100: Math.PI };
+  const GLB_YAW_FIX = {};
   const EXTERNAL_MODELS = new Map();
   const MODEL_VERSIONS = new Map();
   const PENDING_LOADS = new Map();
@@ -1340,8 +1340,8 @@
     if (paintHex) {
       const paint = new THREE.Color(paintHex);
       if (paint.convertSRGBToLinear) paint.convertSRGBToLinear();
-      const bodyRE = /body|paint|panel|door|hood|bonnet|roof|fender|wing|bumper|chassis|exterior/i;
-      const skipRE = /glass|window|wheel|rim|tire|tyre|lamp|light|chrome|mirror|seat|interior/i;
+      const bodyRE = /body|paint|boya|panel|door|hood|bonnet|roof|fender|wing|exterior/i;
+      const skipRE = /glass|window|wheel|rim|tire|tyre|lamp|light|chrome|mirror|seat|interior|bumper|plate|car_texture|atlas/i;
       let paintedAny = false;
       inner.traverse((o) => {
         if (!o.isMesh || !o.material) return;
@@ -1350,10 +1350,13 @@
         if (skipRE.test(label) || !bodyRE.test(label)) return;
         const painted = mats.map((mat) => {
           if (!mat || !mat.color || !mat.clone) return mat;
+          // Preserve baked photo-atlas textures (e.g. Mehran/Starlet/Margalla liveries)
+          // while still repainting solid/flat-color body materials like carpaint/Body_Rusty/S_Boya.
+          if (mat.map && /mehran|starlet|margalla|potohar|fx|corolla|audi100|civic95|swift/.test(String(car && car.id || ''))) return mat;
           const clone = mat.clone();
           clone.color.copy(paint);
-          if (clone.metalness !== undefined) clone.metalness = Math.max(0.24, clone.metalness || 0.0);
-          if (clone.roughness !== undefined) clone.roughness = Math.min(0.34, Math.max(0.16, clone.roughness || 0.24));
+          if (clone.metalness !== undefined) clone.metalness = Math.max(0.26, clone.metalness || 0.0);
+          if (clone.roughness !== undefined) clone.roughness = Math.min(0.32, Math.max(0.14, clone.roughness || 0.22));
           paintedAny = true;
           return clone;
         });
@@ -1456,12 +1459,14 @@
     inner.updateMatrixWorld(true);
 
     // Upgrade ALL existing window/glass meshes across international naming conventions
-    // (fixes opaque civic95/e30/city95, frosted lancer/pajero, invisible hilux op=0.05).
+    // (fixes opaque white khyber glass, opaque civic95/e30/city95, frosted lancer/pajero).
+    // Strictly EXCLUDE colored lens glass (orangeglass/redglass/clearglass on merc70/w123!).
     const glbGlassMat = THREE.MeshPhysicalMaterial
       ? new THREE.MeshPhysicalMaterial({ color: 0x0a1929, metalness: 0.86, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 })
       : new THREE.MeshStandardMaterial({ color: 0x0a1929, metalness: 0.90, roughness: 0.06, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
-    const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|cabglass/i;
-    const glassExcludeRE = /headlight|taillight|lamp|lampu|fog|indicator|emblem|orvm|mirror|rim|wheel|tire/i;
+    const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|ventana|cabglass/i;
+    const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire/i;
+    const chromeRE = /chrome|crom|krome/i;
     let upgradedGlassCount = 0;
     inner.traverse((o) => {
       if (!o.isMesh || !o.material) return;
@@ -1474,6 +1479,19 @@
         o.castShadow = false;
         o.receiveShadow = false;
         upgradedGlassCount++;
+        return;
+      }
+      // Polish vintage chrome trim (merc70, w123, bolan, potohar grilles/bumpers/hubcaps)
+      if (chromeRE.test(lbl)) {
+        const shiny = mats.map((m) => {
+          if (!m || !m.clone) return m;
+          const c = m.clone();
+          if (c.color) c.color.setHex(0xeaf0f6);
+          if (c.metalness !== undefined) c.metalness = 0.96;
+          if (c.roughness !== undefined) c.roughness = 0.08;
+          return c;
+        });
+        o.material = Array.isArray(o.material) ? shiny : shiny[0];
       }
     });
     // Fallback for baked single-material GLBs with ZERO separate glass meshes (e.g. merc70, w123):
@@ -1534,36 +1552,39 @@
       if (isIdentityWorld && isIdentityLocal && wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
     }
 
-    // Bind native lamp materials on bespoke Blender GLBs directly (already
-    // detected above before legacy outlier/junk filtering).
+    // Bind native lamp materials directly for bespoke GLBs AND artist GLBs with
+    // named lens materials (e.g. merc70/w123 redglass & clearglass).
     const nativeHeadMats = [];
     const nativeBrakeMats = [];
-    if (isBespokeGLB) {
-      inner.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const lbl = String(o.name || '');
-        if (lbl === 'Headlights' || /^Headlights/.test(lbl)) {
-          const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
-          cloned.forEach(m => { if (m && m.emissive && !nativeHeadMats.includes(m)) nativeHeadMats.push(m); });
-          o.material = Array.isArray(o.material) ? cloned : cloned[0];
-        } else if (lbl === 'BrakeLights' || /^BrakeLights/.test(lbl)) {
-          const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
-          cloned.forEach(m => { if (m && m.emissive && !nativeBrakeMats.includes(m)) nativeBrakeMats.push(m); });
-          o.material = Array.isArray(o.material) ? cloned : cloned[0];
-        }
-      });
-    }
+    inner.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const lbl = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
+      if (/^Headlights|clearglass/i.test(lbl) || mats.some(m => m && /clearglass|headlight/i.test(m.name || ''))) {
+        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+        cloned.forEach(m => { if (m && m.emissive && !nativeHeadMats.includes(m)) { m.emissive.setHex(0xffe3a8); m.emissiveIntensity = 0.25; nativeHeadMats.push(m); } });
+        o.material = Array.isArray(o.material) ? cloned : cloned[0];
+      } else if (/^BrakeLights|redglass/i.test(lbl) || mats.some(m => m && /redglass|brakelights|taillight/i.test(m.name || ''))) {
+        const cloned = mats.map(m => (m && m.clone) ? m.clone() : m);
+        cloned.forEach(m => { if (m && m.emissive && !nativeBrakeMats.includes(m)) { m.emissive.setHex(0xff1e18); m.emissiveIntensity = 0.25; nativeBrakeMats.push(m); } });
+        o.material = Array.isArray(o.material) ? cloned : cloned[0];
+      }
+    });
 
-    // Some supplied GLBs have beautiful bodywork but unlit/static lamps.  Add
-    // very thin, non-invasive emissive lenses at the calibrated extremities;
-    // this gives the race renderer the same night/brake feedback as a
-    // procedural car without replacing the asset's own fascia.
+    // Real artist/Sketchfab GLBs already have sculpted lamps, bumpers, and plates —
+    // never stamp clunky floating white/red boxes over them! Only fall back to
+    // thin emissive overlay lenses on bare untextured shells (civic95/corolla).
+    const bakedDetailIDs = new Set([
+      'mehran', 'fx', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar',
+      'merc70', 'w123', 'e30', 'civic95', 'civic96', 'corolla', 'pajero', 'hilux',
+      'lancer', 'swift', 'city95', 'audi100', 'sunny'
+    ]);
+    const skipFakeOverlays = isBespokeGLB || (car && bakedDetailIDs.has(car.id));
     const hasDoc = typeof document !== 'undefined';
     const shMats = hasDoc ? getSharedMats() : null;
     let brakeMats = nativeBrakeMats;
     let headMats = nativeHeadMats;
-    if (!isBespokeGLB) {
+    if (!skipFakeOverlays) {
       const headMat = new THREE.MeshStandardMaterial({ color: 0xfff5da, emissive: 0xffe3a8, emissiveIntensity: 0.7, roughness: 0.12 });
       const brakeMat = new THREE.MeshStandardMaterial({ color: 0xc92020, emissive: 0xff2820, emissiveIntensity: 0.55, roughness: 0.18 });
       headMats = [headMat];
