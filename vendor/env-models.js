@@ -18,11 +18,6 @@
       ['karachi_clifton_apt', 'karachi_clifton_apt.glb'],
       ['karachi_saddar_arcade', 'karachi_saddar_arcade.glb'],
       ['karachi_lamp', 'karachi_lamp.glb'],
-      ['gb_big_apt', 'gb_big_apt.glb'],
-      ['gb_small_apt', 'gb_small_apt.glb'],
-      ['gb_bank', 'gb_bank.glb'],
-      ['gb_shops', 'gb_shops.glb'],
-      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_palm', 'tree_palm.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
@@ -30,21 +25,12 @@
       ['lahore_minar', 'lahore_minar.glb'],
       ['lahore_badshahi', 'lahore_badshahi.glb'],
       ['lahore_mall_brick', 'lahore_mall_brick.glb'],
-      ['gb_market', 'gb_market.glb'],
-      ['gb_shops', 'gb_shops.glb'],
-      ['gb_bank', 'gb_bank.glb'],
-      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
-      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_neem', 'tree_neem.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
     islamabad: [
       ['islamabad_faisal', 'islamabad_faisal.glb'],
       ['islamabad_blue_area', 'islamabad_blue_area.glb'],
-      ['gb_big_apt', 'gb_big_apt.glb'],
-      ['gb_small_apt', 'gb_small_apt.glb'],
-      ['gb_bank', 'gb_bank.glb'],
-      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_neem', 'tree_neem.glb'],
       ['tree_pine', 'tree_pine.glb'],
       ['bush_cluster', 'bush_cluster.glb']
@@ -52,20 +38,12 @@
     peshawar: [
       ['peshawar_bab_khyber', 'peshawar_bab_khyber.glb'],
       ['peshawar_jharoka', 'peshawar_jharoka.glb'],
-      ['gb_market', 'gb_market.glb'],
-      ['gb_shops', 'gb_shops.glb'],
-      ['gb_kacha_ghar', 'gb_kacha_ghar.glb'],
-      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_olive', 'tree_olive.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
     quetta: [
       ['quetta_fort', 'quetta_fort.glb'],
       ['quetta_compound', 'quetta_compound.glb'],
-      ['gb_kacha_ghar', 'gb_kacha_ghar.glb'],
-      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
-      ['gb_water_tower', 'gb_water_tower.glb'],
-      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_olive', 'tree_olive.glb'],
       ['tree_palm', 'tree_palm.glb'],
       ['bush_cluster', 'bush_cluster.glb']
@@ -73,9 +51,6 @@
     murree: [
       ['murree_gpo', 'murree_gpo.glb'],
       ['murree_cottage', 'murree_cottage.glb'],
-      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
-      ['gb_shops', 'gb_shops.glb'],
-      ['gb_water_tower', 'gb_water_tower.glb'],
       ['tree_pine', 'tree_pine.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ]
@@ -117,12 +92,12 @@
   };
 
   const BACKDROP_MAP = {
-    karachi:   ['karachi_clifton_apt', 'karachi_saddar_arcade', 'gb_big_apt', 'gb_small_apt', 'gb_bank', 'gb_shops', 'gb_masjid'],
-    lahore:    ['lahore_mall_brick', 'gb_market', 'gb_shops', 'gb_bank', 'gb_pakka_ghar', 'gb_masjid'],
-    islamabad: ['islamabad_blue_area', 'gb_big_apt', 'gb_small_apt', 'gb_bank', 'gb_masjid'],
-    peshawar:  ['peshawar_jharoka', 'gb_market', 'gb_shops', 'gb_kacha_ghar', 'gb_masjid'],
-    quetta:    ['quetta_compound', 'gb_kacha_ghar', 'gb_pakka_ghar', 'gb_water_tower', 'gb_masjid'],
-    murree:    ['murree_cottage', 'murree_gpo', 'gb_pakka_ghar', 'gb_shops', 'gb_water_tower']
+    karachi:   ['karachi_clifton_apt', 'karachi_saddar_arcade'],
+    lahore:    ['lahore_mall_brick'],
+    islamabad: ['islamabad_blue_area'],
+    peshawar:  ['peshawar_jharoka'],
+    quetta:    ['quetta_compound'],
+    murree:    ['murree_cottage', 'murree_gpo']
   };
 
   function getLoader() {
@@ -131,15 +106,92 @@
     return window._nfsEnvGltfLoader;
   }
 
+  // Per-model scale overrides (empty while using cohesive city-built Blender GLBs only)
+  const BUILDING_SCALES = {};
+
+  // Shared 256px seamless neutral detail textures (zero extra downloads) to unify
+  // flat Blender hero buildings with textured Gaon Banao SketchUp buildings.
+  let _detailTexCache = null;
+  function getDetailTex(THREE, kind) {
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    if (!_detailTexCache) _detailTexCache = {};
+    if (_detailTexCache[kind]) return _detailTexCache[kind];
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 256;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#efefef';
+    c.fillRect(0, 0, 256, 256);
+    if (kind === 'brick') {
+      // Fine realistic masonry courses (32 rows × 16 cols per tile)
+      for (let row = 0; row < 32; row++) {
+        const y = row * 8;
+        c.fillStyle = 'rgba(130,122,116,0.20)';
+        c.fillRect(0, y, 256, 1);
+        const off = (row % 2) * 8;
+        for (let col = -1; col < 17; col++) {
+          const v = 220 + (((row * 31 + col * 17) & 15) * 2);
+          c.fillStyle = `rgb(${v},${v - 4},${v - 6})`;
+          c.fillRect(col * 16 + off + 1, y + 1, 14, 6);
+        }
+      }
+    } else if (kind === 'adobe') {
+      for (let i = 0; i < 650; i++) {
+        const x = (i * 73) % 256, y = (i * 137) % 256;
+        c.fillStyle = (i % 2) ? 'rgba(165,148,125,0.16)' : 'rgba(255,248,236,0.16)';
+        c.fillRect(x, y, 4 + (i % 5), 2 + (i % 3));
+      }
+    } else if (kind === 'concrete') {
+      for (let y = 0; y < 256; y += 32) {
+        c.fillStyle = 'rgba(120,125,132,0.14)';
+        c.fillRect(0, y, 256, 2);
+      }
+      for (let i = 0; i < 520; i++) {
+        const x = (i * 97) % 256, y = (i * 53) % 256;
+        c.fillStyle = (i % 2) ? 'rgba(110,115,120,0.10)' : 'rgba(255,255,255,0.10)';
+        c.fillRect(x, y, 3, 3);
+      }
+    } else {
+      // plaster / stucco
+      for (let i = 0; i < 480; i++) {
+        const x = (i * 89) % 256, y = (i * 67) % 256;
+        c.fillStyle = (i % 2) ? 'rgba(155,148,140,0.10)' : 'rgba(255,252,246,0.12)';
+        c.fillRect(x, y, 5 + (i % 4), 4);
+      }
+    }
+    const tex = new THREE.CanvasTexture(cv);
+    if (THREE.RepeatWrapping !== undefined) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(kind === 'brick' ? 5 : 4, kind === 'brick' ? 5 : 4);
+    }
+    tex.anisotropy = 4;
+    tex.userData = { _nfsShared: true };
+    _detailTexCache[kind] = tex;
+    return tex;
+  }
+
+  function pickDetailKind(key) {
+    if (/lahore_mall_brick|lahore_badshahi/.test(key)) return 'brick';
+    if (/quetta_|peshawar_/.test(key)) return 'adobe';
+    if (/islamabad_blue_area|karachi_clifton_apt/.test(key)) return 'concrete';
+    return 'plaster';
+  }
+
   function normalizeScene(rawScene, key) {
     const THREE = window.THREE;
+    const isFoliage = key.startsWith('tree_') || key === 'bush_cluster';
+    const isLamp = key.includes('lamp');
+    const isBuilding = !isFoliage && !isLamp;
     const wrap = new THREE.Group();
+    const scArr = BUILDING_SCALES[key];
+    if (scArr) rawScene.scale.set(scArr[0], scArr[1], scArr[2]);
     wrap.add(rawScene);
     wrap.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(rawScene);
     const center = new THREE.Vector3();
     box.getCenter(center);
     rawScene.position.set(-center.x, -box.min.y, -center.z);
+    const detailTex = isBuilding ? getDetailTex(THREE, pickDetailKind(key)) : null;
     // Mark all geometries/materials shared so cloning & eviction never dispose shared GPU buffers
     wrap.traverse(ch => {
       if (!ch.isMesh) return;
@@ -155,11 +207,27 @@
         if (!m.userData) m.userData = {};
         m.userData._nfsShared = true;
         // Alpha-cutout foliage cards need DoubleSide + crisp MASK alphaTest in Three.js r149
-        if (m.alphaTest > 0 || (key.startsWith('tree_') || key === 'bush_cluster') && m.map && /frond|foliage|bough/i.test(m.name || '')) {
+        if (m.alphaTest > 0 || isFoliage && m.map && /frond|foliage|bough/i.test(m.name || '')) {
           m.alphaTest = 0.42;
           m.transparent = false;
           m.depthWrite = true;
           m.side = THREE.DoubleSide;
+        }
+        // Unified PBR material coherence across Blender hero & Gaon Banao SketchUp buildings
+        if (isBuilding && m.isMeshStandardMaterial) {
+          const mn = String(m.name || '').toLowerCase();
+          const isGlass = /glass|win|mirror|glaze/.test(mn) || (m.transparent && m.opacity < 0.85);
+          if (isGlass) {
+            m.roughness = 0.24;
+            m.metalness = 0.35;
+          } else {
+            m.roughness = Math.max(0.78, Math.min(0.90, m.roughness != null ? m.roughness : 0.84));
+            m.metalness = Math.min(0.06, m.metalness != null ? m.metalness : 0.04);
+            if (!m.map && detailTex && ch.geometry && ch.geometry.attributes && ch.geometry.attributes.uv) {
+              m.map = detailTex;
+              m.needsUpdate = true;
+            }
+          }
         }
         if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.18) {
           ch.userData.nightEmissive = true;
@@ -181,7 +249,7 @@
       if (LOADING.has(key)) return LOADING.get(key);
       const p = new Promise(resolve => {
         loader.load(
-          BASE + file + '?v=40',
+          BASE + file + '?v=44',
           gltf => {
             try {
               const norm = normalizeScene(gltf.scene, key);

@@ -351,19 +351,20 @@
       c.fillStyle = mortarHex || '#222b28';
       c.fillRect(0, 0, 128, 128);
       var shades = [baseHex || '#4a5552', '#3f4948', '#56605d', '#37413f'];
-      for (var row = 0; row < 4; row++) {
-        var off = (row % 2) * 16;
-        for (var col = -1; col < 5; col++) {
+      for (var row = 0; row < 8; row++) {
+        var off = (row % 2) * 8;
+        for (var col = -1; col < 9; col++) {
           c.fillStyle = shades[(row * 5 + col + 4) % shades.length];
-          c.fillRect(col * 32 + off + 2, row * 32 + 2, 28, 28);
-          // Rich damp green moss clinging to mortar & lower ashlar edges
-          c.fillStyle = 'rgba(34,76,40,0.38)';
-          c.fillRect(col * 32 + off + 2, row * 32 + 20, 28, 10);
+          c.fillRect(col * 16 + off + 1, row * 16 + 1, 14, 14);
+          // Subtle damp green moss clinging to lower ashlar edges
+          c.fillStyle = 'rgba(34,76,40,0.30)';
+          c.fillRect(col * 16 + off + 1, row * 16 + 10, 14, 5);
         }
       }
       var tex = createOwnedTexture(T, cv);
       tex.wrapS = T.RepeatWrapping;
       tex.wrapT = T.RepeatWrapping;
+      if (tex.repeat && tex.repeat.set) tex.repeat.set(2, 2);
       return tex;
     });
   }

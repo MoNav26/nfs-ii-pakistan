@@ -230,10 +230,10 @@
           c.fillRect(sx, sy, 3, 2);
         }
         c.fillStyle = mortarHex;
-        for (let y = 0; y < h; y += 16) {
-          c.fillRect(0, y, w, 2);
-          const offset = ((y / 16) % 2) * 16;
-          for (let x = offset; x < w; x += 32) c.fillRect(x, y, 2, 16);
+        for (let y = 0; y < h; y += 8) {
+          c.fillRect(0, y, w, 1);
+          const offset = ((y / 8) % 2) * 8;
+          for (let x = offset; x < w; x += 16) c.fillRect(x, y, 1, 8);
         }
       }, true);
     });

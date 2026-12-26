@@ -61,7 +61,7 @@ Quaternius Modular Characters (5 — CC0, rigged & procedurally animated, re-tin
 Environment & Foliage GLBs (`assets/models/env/*.glb`):
 - 15 city-specific hero landmarks/buildings/lamps built in Blender 4.5.10 LTS via `tools/blender/build_all_env_glbs.py`.
 - 5 alpha-cutout organic tree/shrub GLBs (`tree_palm`, `tree_neem`, `tree_olive`, `tree_pine`, `bush_cluster`) built via `tools/blender/build_trees_and_props.py`.
-- 9 custom Pakistani buildings/landmarks extracted & optimized from the user's Gaon Banao SketchUp archive (`gb_pakka_ghar`, `gb_kacha_ghar`, `gb_small_apt`, `gb_big_apt`, `gb_bank`, `gb_market`, `gb_shops`, `gb_masjid`, `gb_water_tower`) via `tools/slice_gaonbanao_glb.js` + `tools/blender/optimize_gb_buildings.py`.
+- Note: 9 Gaon Banao SketchUp building GLBs (`gb_*.glb`) remain on disk unused; they are unwired from `vendor/env-models.js` to keep building art visually consistent across cities.
 
 Real-World Route Data:
 - All 6 street-loop routes fetched via OpenStreetMap / OSRM (ODbL 1.0, © OpenStreetMap contributors) with real SRTM/Copernicus elevation via Open-Meteo Elevation API (`tools/fetch_osm_routes.py`, `tools/convert_routes_to_game.py`).

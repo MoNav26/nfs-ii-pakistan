@@ -5810,6 +5810,211 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   .hud-turn-cue { top: calc(env(safe-area-inset-top, 0px) + 54px) !important; padding: 3px 10px !important; font-size: 13px !important; }
   .hud-damage { top: calc(env(safe-area-inset-top, 0px) + 92px) !important; left: calc(env(safe-area-inset-left, 0px) + 10px) !important; }
 }
+
+/* ============================================================================
+ * v45: Top-Right Minimap + Clean Zero-Overlap HUD + Keybindings Grid
+ * ============================================================================ */
+@media (min-width: 761px) {
+  /* Stage/car info sits cleanly beside TIME on the top-left */
+  .hud-ident {
+    margin-left: 10px !important;
+    margin-right: auto !important;
+    align-items: flex-start !important;
+    text-align: left !important;
+    padding: 4px 12px !important;
+    border-left: 2px solid rgba(255, 194, 92, 0.38);
+  }
+  /* Sector minimap moves to top-right, clear & spacious */
+  .hud-map {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 16px) !important;
+    bottom: auto !important;
+    width: clamp(138px, 13.5vw, 192px) !important;
+    padding: 6px !important;
+    border: 1px solid rgba(255, 194, 92, 0.38) !important;
+    z-index: 44 !important;
+  }
+  /* Pause hint pill sits neatly beside the top-right minimap */
+  .hud-block.hud-hint {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + clamp(138px, 13.5vw, 192px) + 26px) !important;
+    z-index: 45 !important;
+    min-width: 64px;
+    padding: 6px 10px !important;
+  }
+  /* Bottom-right clean stack: NOS bar, Race Assistant above it, Live Badge above that */
+  .hud-nitro-wrap {
+    top: auto !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 16px) !important;
+    width: 172px !important;
+    z-index: 42 !important;
+  }
+  .hud-assist {
+    top: auto !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 68px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 16px) !important;
+    min-width: 172px !important;
+    z-index: 42 !important;
+  }
+  .hud-live-badge {
+    right: calc(env(safe-area-inset-right, 0px) + 16px) !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 124px) !important;
+  }
+}
+@media (max-width: 760px) {
+  .hud-map {
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 10px) !important;
+    bottom: auto !important;
+    width: 102px !important;
+    z-index: 40 !important;
+  }
+  .hud-assist {
+    top: calc(env(safe-area-inset-top, 0px) + 166px) !important;
+    right: calc(env(safe-area-inset-right, 0px) + 10px) !important;
+  }
+}
+
+/* Compact zero-scroll Options & Keybindings card at 1280×720 */
+.options-panel {
+  padding: 10px 18px !important;
+  gap: 0 !important;
+}
+.options-panel .options-head {
+  padding-bottom: 5px !important;
+  margin-bottom: 2px !important;
+}
+.options-panel .options-head .screen-title {
+  font-size: clamp(22px, 2.1vw, 28px) !important;
+}
+.options-panel .options-grid {
+  gap: 6px 10px !important;
+  padding: 4px 0 !important;
+}
+.options-panel .opt-group {
+  padding: 6px 10px !important;
+  gap: 3px !important;
+}
+.options-panel .opt-group h3 {
+  font-size: 11px !important;
+  margin: 0 !important;
+}
+.options-panel .opt-note {
+  font-size: 8.5px !important;
+  margin: 0 0 2px !important;
+}
+.options-panel .opt-btn {
+  padding: 4px 6px !important;
+  font-size: 10.5px !important;
+}
+.options-panel .toggle-row {
+  padding: 2px 0 !important;
+  font-size: 10.5px !important;
+  margin-top: 0 !important;
+}
+.options-panel .range-row {
+  gap: 6px !important;
+  margin-top: 2px !important;
+  font-size: 10px !important;
+}
+.options-panel .options-foot {
+  padding-top: 6px !important;
+  margin-top: 2px !important;
+}
+/* Audio card: compact horizontal toggles + 2×2 sliders saves ~140px vertically */
+.options-grid .opt-group-audio {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 4px 18px !important;
+  align-items: center !important;
+}
+.options-grid .opt-group-audio > h3,
+.options-grid .opt-group-audio > .opt-note {
+  grid-column: 1 / -1 !important;
+}
+.options-grid .opt-group-audio > .toggle-row {
+  grid-column: auto !important;
+}
+@media (min-width: 901px) {
+  .options-grid .opt-group-audio {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .options-grid .opt-group-audio > .range-row {
+    grid-column: auto !important;
+  }
+  .options-grid .opt-group-audio > .range-row:last-child {
+    grid-column: span 2 !important;
+  }
+}
+.opt-group-keys {
+  grid-column: 1 / -1 !important;
+  padding: 6px 12px !important;
+}
+.opt-keys-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.opt-keys-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px 8px;
+}
+@media (max-width: 900px) {
+  .opt-keys-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.keybind-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 4px 8px;
+  background: rgba(12, 18, 38, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+  color: #e8eef7;
+  font-family: var(--ui);
+  font-size: 10px;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.keybind-btn:hover {
+  border-color: rgba(255, 194, 92, 0.65);
+  background: rgba(255, 154, 46, 0.14);
+}
+.keybind-btn.listening {
+  border-color: #ffd166 !important;
+  background: rgba(255, 194, 92, 0.25) !important;
+  color: #fff4d2;
+}
+.keybind-btn .kb-lbl {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 8.5px;
+  color: rgba(212, 222, 238, 0.78);
+  white-space: nowrap;
+}
+.keybind-btn kbd {
+  font-family: var(--display);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #ffd166;
+  background: rgba(0, 0, 0, 0.42);
+  border: 1px solid rgba(255, 209, 102, 0.32);
+  border-radius: 3px;
+  padding: 1px 5px;
+  min-width: 24px;
+  text-align: center;
+  white-space: nowrap;
+}
+.options-grid .opt-group-audio { padding: 6px 10px !important; }
+.options-grid .opt-group-audio .range-row { margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -6602,6 +6807,17 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
                 <input id="optSensitivity" type="range" min="50" max="150" step="5" value="100">
                 <span class="range-val">1.00</span>
               </div>
+            </section>
+
+            <section class="opt-group opt-group-keys">
+              <div class="opt-keys-head">
+                <div>
+                  <h3 style="margin:0;display:inline">Keybindings</h3>
+                  <span class="opt-note" style="margin-left:8px">Click any action and press a key (Esc cancels).</span>
+                </div>
+                <button id="optKeysReset" class="opt-btn" type="button" style="padding:3px 10px!important;font-size:9.5px">Reset Defaults</button>
+              </div>
+              <div id="optKeybinds" class="opt-keys-grid"></div>
             </section>
           </div>
 
@@ -12231,25 +12447,25 @@ window.NFS_CAR_PHOTOS = {};
   <script src="./vendor/three.min.js"></script>
 <script src="./vendor/meshopt_decoder.js"></script>
 <script src="./vendor/GLTFLoader.js"></script>
-<script src="./vendor/three-shaders.js?v=36"></script>
+<script src="./vendor/three-shaders.js?v=42"></script>
 <script src="./vendor/three-postfx.js?v=15"></script>
 <script src="./vendor/car-models.js?v=20"></script>
 <script src="./vendor/three-showroom.js?v=17"></script>
-<script src="./vendor/tracks/karachi.js?v=34"></script>
-<script src="./vendor/tracks/lahore.js?v=29"></script>
+<script src="./vendor/tracks/karachi.js?v=43"></script>
+<script src="./vendor/tracks/lahore.js?v=43"></script>
 <script src="./vendor/tracks/islamabad.js?v=21"></script>
 <script src="./vendor/tracks/peshawar.js?v=21"></script>
 <script src="./vendor/tracks/quetta.js?v=21"></script>
-<script src="./vendor/tracks/murree.js?v=21"></script>
+<script src="./vendor/tracks/murree.js?v=43"></script>
 <script src="./vendor/nfs-platform.js?v=15"></script>
 <script src="./vendor/nfs-audio-ext.js"></script>
 <script src="./vendor/peerjs.min.js?v=33"></script>
 <script src="./vendor/multiplayer.js?v=33"></script>
-<script src="./vendor/districts.js?v=38"></script>
+<script src="./vendor/districts.js?v=46"></script>
 <script src="./vendor/people-models.js?v=31"></script>
 <script src="./vendor/street-life.js?v=31"></script>
-<script src="./vendor/env-models.js?v=40"></script>
-<script src="./vendor/three-race.js?v=40"></script>
+<script src="./vendor/env-models.js?v=44"></script>
+<script src="./vendor/three-race.js?v=47"></script>
   <script>
 
 /* ============================================================
@@ -12330,6 +12546,23 @@ window.NFS_CAR_PHOTOS = {};
 
   /* ---------------- storage / settings ---------------- */
   const SAVE_KEY = 'nfs2pk_save_v1';
+  const DEFAULT_KEYBINDS = {
+    up: 'ArrowUp',
+    down: 'ArrowDown',
+    left: 'ArrowLeft',
+    right: 'ArrowRight',
+    handbrake: ' ',
+    nitro: 'e',
+    camera: 'c',
+    horn: 'h',
+    restart: 'r',
+    mute: 'm'
+  };
+  const KEYBIND_DEFS = [
+    ['up', 'Gas'], ['down', 'Brake'], ['left', 'Left'], ['right', 'Right'],
+    ['handbrake', 'Drift'], ['nitro', 'NOS'], ['camera', 'Camera'],
+    ['horn', 'Horn'], ['restart', 'Restart'], ['mute', 'Mute']
+  ];
   const defaultSave = () => ({
     settings: {
       difficulty: 'racer', laps: 2, traffic: true, music: true, sfx: true,
@@ -12337,6 +12570,7 @@ window.NFS_CAR_PHOTOS = {};
       camera: 'chase', quality: 'auto', scheme: 'wheel', assist: true,
       invertSteer: false, sensitivity: 1.0, reducedMotion: false, colorblind: false
     },
+    keybinds: Object.assign({}, DEFAULT_KEYBINDS),
     carId: 'mehran', color: 2,
     cash: 350000,
     upgrades: {},
@@ -12352,6 +12586,7 @@ window.NFS_CAR_PHOTOS = {};
       const parsed = JSON.parse(raw);
       save = Object.assign(defaultSave(), parsed);
       save.settings = Object.assign(defaultSave().settings, parsed.settings || {});
+      save.keybinds = Object.assign({}, DEFAULT_KEYBINDS, parsed.keybinds || {});
       save.champ = Object.assign(defaultSave().champ, parsed.champ || {});
       save.career = Object.assign(defaultSave().career, parsed.career || {});
       save.best = parsed.best || {};
@@ -13522,17 +13757,26 @@ window.NFS_CAR_PHOTOS = {};
     if (wet > 0.55 && p.speed > 110) p.x += Math.sin(race.time * 9 + p.z * 0.01) * 0.05 * wet * dt;
     if (p.offroad) p.x += Math.sin(race.time * 18 + p.z * 0.02) * dt * 0.05;
 
-    // Barriers — clean inward bounce so you can always wiggle right back onto the track
-    if (Math.abs(p.x) > 1.96) {
+    // Building / outer wall collision — immediate crisp crash reset back to road center
+    if (Math.abs(p.x) > 1.94) {
       const side = Math.sign(p.x);
-      p.x = side * 1.86;
-      const steeringOut = Math.sign(p.steer) === side;
-      if (steeringOut) p.steer *= 0.15;
+      p.x = side * 1.88;
       p.cleanLap = false;
-      if (steeringOut && p.collisionCd <= 0) {
-        p.speed = Math.max(26, p.speed * 0.88);
-        p.collisionCd = 0.32;
-        bump(0.38, 'barrier');
+      if ((p.wreckTimer || 0) <= 0 && (p.respawnGhost || 0) <= 0) {
+        const shakeMul = save.settings.reducedMotion ? 0.2 : 1;
+        p.damage = 0;
+        p.hitCount = 0;
+        p.wreckTimer = 0.85;
+        p.speed = Math.max(0, p.speed * 0.16);
+        p.steer = 0;
+        p.drift = 0;
+        p.collisionCd = 0.6;
+        race.shake = Math.max(race.shake || 0, 0.88 * shakeMul);
+        if (!save.settings.reducedMotion) race.hitStop = Math.max(race.hitStop || 0, 0.055);
+        try { spawnSparks(W * (0.5 + side * 0.18), H * 0.62, 18); } catch (e) {}
+        try { window.NFSAudioExt?.event?.('crash', 0.9); } catch (e) {}
+        bump(0.8, 'crash');
+        showMsg('HIT BUILDING · RESETTING…', 0.85, 2);
       }
     }
 
@@ -14865,37 +15109,58 @@ window.NFS_CAR_PHOTOS = {};
     c.clearRect(0, 0, w, h);
     const pts = mapPointsForRace;
     if (!pts) return;
-    const XY = mapFitter(pts, w, h, Math.min(w, h) * 0.13);
-    c.strokeStyle = 'rgba(15,20,30,.92)'; c.lineWidth = 6.5; c.lineJoin = 'round';
+    const XY = mapFitter(pts, w, h, Math.min(w, h) * 0.14);
+    c.strokeStyle = 'rgba(5,8,16,.96)'; c.lineWidth = 8.2; c.lineJoin = 'round'; c.lineCap = 'round';
     c.beginPath(); pts.forEach((p, i) => { const [x, y] = XY(p); i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke();
-    c.strokeStyle = race.stage.palette.accent || 'rgba(255,175,90,.65)'; c.lineWidth = 2.2;
+    c.strokeStyle = 'rgba(255,255,255,.32)'; c.lineWidth = 3.8; c.stroke();
+    c.strokeStyle = race.stage.palette.accent || 'rgba(255,175,90,.85)'; c.lineWidth = 2.0;
     c.stroke();
     // Start/finish marker
     const [sx, sy] = XY(pts[0]);
-    c.fillStyle = '#f5efe0'; c.fillRect(sx - 3, sy - 3, 6, 6);
-    c.fillStyle = '#141822'; c.fillRect(sx - 3, sy - 3, 3, 3); c.fillRect(sx, sy, 3, 3);
+    c.fillStyle = '#f5efe0'; c.fillRect(sx - 3.5, sy - 3.5, 7, 7);
+    c.fillStyle = '#141822'; c.fillRect(sx - 3.5, sy - 3.5, 3.5, 3.5); c.fillRect(sx, sy, 3.5, 3.5);
     // Traffic dim dots
-    c.fillStyle = 'rgba(200,210,225,.35)';
+    c.fillStyle = 'rgba(200,210,225,.28)';
     for (const t of race.track.traffic) {
       const [tx, ty] = XY(mapPointAt(t.z / race.track.length));
-      c.beginPath(); c.arc(tx, ty, 1.5, 0, TAU); c.fill();
+      c.beginPath(); c.arc(tx, ty, 1.4, 0, TAU); c.fill();
     }
     // Hazards (landslide rocks)
     if (race.hazards && race.hazards.length) {
-      c.fillStyle = '#ff4d4d';
+      c.fillStyle = '#ff2d2d';
+      c.strokeStyle = '#070a12'; c.lineWidth = 1.1;
       for (const hz of race.hazards) {
         const [hx, hy] = XY(mapPointAt(hz.z / race.track.length));
-        c.beginPath(); c.arc(hx, hy, 2.5, 0, TAU); c.fill();
+        c.beginPath(); c.arc(hx, hy, 2.8, 0, TAU); c.fill(); c.stroke();
       }
     }
-    // Rivals & Ghost
+    // Prominent high-contrast Rivals & Ghost markers (leader gets a bright gold ring)
+    let leader = null;
+    for (const r of race.rivals) {
+      if (r.eliminated || r.ghost) continue;
+      if (!leader || (r.lap || 0) * race.track.length + r.z > (leader.lap || 0) * race.track.length + leader.z) leader = r;
+    }
     for (const r of race.rivals) {
       if (r.eliminated) continue;
       const [rx, ry] = XY(mapPointAt(r.z / race.track.length));
-      c.fillStyle = r.ghost ? '#5ee7ff' : '#ff7b4a';
-      c.beginPath(); c.arc(rx, ry, r.ghost ? 2.6 : 2.4, 0, TAU); c.fill();
+      const isLead = r === leader;
+      const rad = r.ghost ? 4.0 : (isLead ? 5.2 : 4.4);
+      c.beginPath();
+      c.arc(rx, ry, rad + 1.8, 0, TAU);
+      c.fillStyle = r.ghost ? 'rgba(94,231,255,0.28)' : (isLead ? 'rgba(255,212,59,0.40)' : 'rgba(255,75,58,0.34)');
+      c.fill();
+      c.beginPath();
+      c.arc(rx, ry, rad, 0, TAU);
+      c.fillStyle = r.ghost ? '#5ee7ff' : (isLead ? '#ffd43b' : '#ff4b3a');
+      c.strokeStyle = '#05080f';
+      c.lineWidth = 1.7;
+      c.fill(); c.stroke();
+      c.beginPath();
+      c.arc(rx - rad * 0.25, ry - rad * 0.25, rad * 0.30, 0, TAU);
+      c.fillStyle = '#fff9f0';
+      c.fill();
     }
-    // Player directional arrow
+    // Player directional chevron (drawn on top, crisp white/cyan)
     const p = race.player;
     const frac = (p.z % race.track.length) / race.track.length;
     const [px, py] = XY(mapPointAt(frac));
@@ -14904,12 +15169,16 @@ window.NFS_CAR_PHOTOS = {};
     c.save();
     c.translate(px, py);
     c.rotate(ang);
-    c.fillStyle = '#fff8e2';
-    c.strokeStyle = '#0d111a';
-    c.lineWidth = 1.2;
+    c.fillStyle = '#72f7ff';
+    c.strokeStyle = '#05080f';
+    c.lineWidth = 2.0;
     c.beginPath();
-    c.moveTo(5.2, 0); c.lineTo(-3.6, -3.4); c.lineTo(-2.0, 0); c.lineTo(-3.6, 3.4); c.closePath();
+    c.moveTo(6.8, 0); c.lineTo(-4.6, -4.4); c.lineTo(-2.2, 0); c.lineTo(-4.6, 4.4); c.closePath();
     c.fill(); c.stroke();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(4.0, 0); c.lineTo(-2.2, -2.0); c.lineTo(-1.0, 0); c.lineTo(-2.2, 2.0); c.closePath();
+    c.fill();
     c.restore();
   }
   let mapPointsForRace = null;
@@ -14946,8 +15215,49 @@ window.NFS_CAR_PHOTOS = {};
     syncRange('optSfxVol', (s.sfxVol ?? 0.9) * 100);
     syncRange('optAmbVol', (s.ambVol ?? 0.75) * 100);
     syncRange('optSensitivity', (s.sensitivity ?? 1.0) * 100, v => (v / 100).toFixed(2));
+    renderKeybindsUI();
+  }
+  let rebindingAction = null;
+  function formatKeyLabel(k) {
+    if (!k) return '—';
+    if (k === ' ') return 'SPACE';
+    if (k === 'ArrowUp') return '↑';
+    if (k === 'ArrowDown') return '↓';
+    if (k === 'ArrowLeft') return '←';
+    if (k === 'ArrowRight') return '→';
+    if (k.length === 1) return k.toUpperCase();
+    return k.replace(/^Key|^Digit/, '').toUpperCase().slice(0, 6);
+  }
+  function renderKeybindsUI() {
+    const grid = $('optKeybinds');
+    if (!grid) return;
+    if (!save.keybinds) save.keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+    grid.innerHTML = KEYBIND_DEFS.map(([act, lbl]) => {
+      const listening = rebindingAction === act;
+      const val = listening ? 'KEY…' : formatKeyLabel(save.keybinds[act]);
+      return `<button type="button" class="keybind-btn${listening ? ' listening' : ''}" data-bind="${act}"><span class="kb-lbl">${lbl}</span><kbd>${val}</kbd></button>`;
+    }).join('');
   }
   function bindOptions() {
+    const kbGrid = $('optKeybinds');
+    if (kbGrid) {
+      kbGrid.addEventListener('click', e => {
+        const btn = e.target.closest('[data-bind]');
+        if (!btn) return;
+        rebindingAction = rebindingAction === btn.dataset.bind ? null : btn.dataset.bind;
+        sfx('click');
+        renderKeybindsUI();
+      });
+    }
+    const kbReset = $('optKeysReset');
+    if (kbReset) {
+      kbReset.addEventListener('click', () => {
+        rebindingAction = null;
+        save.keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+        persist(); renderKeybindsUI(); sfx('click');
+        toast('Controls reset to defaults', 1100);
+      });
+    }
     document.querySelectorAll('[data-opt="difficulty"],[data-opt="laps"],[data-opt="camera"],[data-opt="quality"],[data-opt="scheme"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const opt = btn.dataset.opt;
@@ -15265,15 +15575,32 @@ window.NFS_CAR_PHOTOS = {};
   }
 
   /* ---------------- input ---------------- */
+  function normKey(k) {
+    if (k === 'Spacebar') return ' ';
+    return k && k.length === 1 ? k.toLowerCase() : k;
+  }
+  function keyMatches(e, action) {
+    const kb = save.keybinds || DEFAULT_KEYBINDS;
+    const target = normKey(kb[action] ?? DEFAULT_KEYBINDS[action]);
+    const k = normKey(e.key);
+    if (k === target) return true;
+    // Keep convenient secondary WASD aliases when primary stays default Arrows
+    if (target === 'ArrowUp' && k === 'w') return true;
+    if (target === 'ArrowDown' && k === 's') return true;
+    if (target === 'ArrowLeft' && k === 'a') return true;
+    if (target === 'ArrowRight' && k === 'd') return true;
+    if (target === ' ' && k === 'Shift') return true;
+    if (target === 'e' && (k === 'n' || k === 'x')) return true;
+    return false;
+  }
   function keyName(e) {
-    const k = e.key;
-    if (k === 'ArrowUp' || k === 'w' || k === 'W') return 'up';
-    if (k === 'ArrowDown' || k === 's' || k === 'S') return 'down';
-    if (k === 'ArrowLeft' || k === 'a' || k === 'A') return 'left';
-    if (k === 'ArrowRight' || k === 'd' || k === 'D') return 'right';
-    if (k === 'Shift' || k === ' ' || k === 'Spacebar') return 'handbrake';
+    if (keyMatches(e, 'up')) return 'up';
+    if (keyMatches(e, 'down')) return 'down';
+    if (keyMatches(e, 'left')) return 'left';
+    if (keyMatches(e, 'right')) return 'right';
+    if (keyMatches(e, 'handbrake')) return 'handbrake';
     // Do NOT map Control to nitro: Control+W closes the browser tab while driving with WASD!
-    if (k === 'e' || k === 'E' || k === 'n' || k === 'N' || k === 'x' || k === 'X') return 'nitro';
+    if (keyMatches(e, 'nitro')) return 'nitro';
     return null;
   }
   window.addEventListener('beforeunload', e => {
@@ -15284,6 +15611,32 @@ window.NFS_CAR_PHOTOS = {};
     }
   });
   window.addEventListener('keydown', e => {
+    if (rebindingAction && currentScreen === 'options') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        rebindingAction = null;
+        renderKeybindsUI();
+        return;
+      }
+      if (e.key === 'Control' || e.key === 'Meta' || e.key === 'Alt') return;
+      const newKey = normKey(e.key);
+      if (!save.keybinds) save.keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+      const prevKey = save.keybinds[rebindingAction];
+      for (const [act] of KEYBIND_DEFS) {
+        if (act !== rebindingAction && normKey(save.keybinds[act]) === newKey) {
+          save.keybinds[act] = prevKey;
+        }
+      }
+      save.keybinds[rebindingAction] = newKey;
+      const boundLabel = KEYBIND_DEFS.find(([a]) => a === rebindingAction)?.[1] || rebindingAction;
+      rebindingAction = null;
+      persist();
+      renderKeybindsUI();
+      sfx('click');
+      toast(`${boundLabel} → ${formatKeyLabel(newKey)}`, 1000);
+      return;
+    }
     if (e.ctrlKey && (e.key === 'w' || e.key === 'W') && currentScreen === 'race') {
       e.preventDefault();
     }
@@ -15298,10 +15651,10 @@ window.NFS_CAR_PHOTOS = {};
     ensureAudio();
     if (currentScreen === 'race') {
       if (e.key === 'Escape') { e.preventDefault(); togglePause(); return; }
-      if (e.key === 'c' || e.key === 'C') { cycleCamera(); return; }
-      if (e.key === 'r' || e.key === 'R') { restartRace(); return; }
-      if (e.key === 'm' || e.key === 'M') { toggleMute(); return; }
-      if (e.key === 'h' || e.key === 'H') { try { window.NFSAudio.horn(); window.NFSAudioExt?.event?.('horn', 0.9); } catch (err) {} return; }
+      if (keyMatches(e, 'camera')) { cycleCamera(); return; }
+      if (keyMatches(e, 'restart')) { restartRace(); return; }
+      if (keyMatches(e, 'mute')) { toggleMute(); return; }
+      if (keyMatches(e, 'horn')) { try { window.NFSAudio.horn(); window.NFSAudioExt?.event?.('horn', 0.9); } catch (err) {} return; }
     }
     if (currentScreen === 'pause' && e.key === 'Escape') { togglePause(); return; }
     if (currentScreen === 'splash' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); startFromSplash(); return; }

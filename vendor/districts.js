@@ -175,7 +175,7 @@
       pools[key] = m;
     }
 
-    batch('box',   new T.BoxGeometry(), 4800, wallMat);
+    batch('box',   new T.BoxGeometry(), 8000, wallMat);
     batch('light', new T.BoxGeometry(), 840,  new T.MeshBasicMaterial());
     batch('gable', makeGableGeo(T), 120, wallMat);
     batch('arch',  makeArchGeo(T),  180, wallMat);
@@ -537,6 +537,20 @@
     bBox(put, -0.34, totalH + 0.16, 0, 0.96, 0.36, width + 0.55, trim);
     bBox(put, 0.16, totalH + 0.68, 0, 0.38, 0.80, width + 0.12, wall);
     bBox(put, 0.16, totalH + 1.12, 0, 0.48, 0.15, width + 0.25, trim);
+    // Detail both side end-walls (±Z) so approaching players see recessed windows & trim, never blank red slabs
+    for (const endS of [-1, 1]) {
+      const ez = endS * (width * 0.5 + 0.04);
+      for (let f = 0; f < floors; f++) {
+        const fy = gfH + f * flH;
+        bBox(put, depth * 0.5, fy + 0.12, ez, depth + 0.12, 0.18, 0.18, trim);
+        for (const wx of [depth * 0.28, depth * 0.72]) {
+          bBox(put, wx, fy + 1.55, ez, 1.35, 1.85, 0.16, trim);
+          bBox(put, wx, fy + 1.55, ez + endS * 0.04, 1.05, 1.55, 0.14, 0x222c3a);
+        }
+      }
+      bBox(put, depth * 0.5, gfH * 0.45, ez, 2.2, gfH * 0.68, 0.16, trim);
+      bBox(put, depth * 0.5, gfH * 0.45, ez + endS * 0.04, 1.8, gfH * 0.56, 0.14, 0x241d19);
+    }
 
     // Indo-Saracenic corner cupolas / domes visible even at far distance!
     if (!isModern) {
@@ -1048,8 +1062,8 @@
           }
         }
 
-        // ---- Logically Architected Pakistani Buildings (set well behind 12.57m sidewalk) ----
-        const urbanBldg = !vista && !water && !rural && offset % 6 === 0 && seed % 3 !== 1;
+        // ---- Logically Architected Pakistani Buildings (cleanly interleaved between three-race GLB slots at n % 12 === 0) ----
+        const urbanBldg = !vista && !water && !rural && (n % 12 === 6);
         const murreeRuralLodge = hill && rural && !vista && !water && offset % 18 === 0 && seed % 2 === 0;
         const quettaRuralCompound = dry && rural && !vista && !water && (zone === 'urak-valley' || zone === 'koh-e-murdar') && offset % 24 === 0;
 

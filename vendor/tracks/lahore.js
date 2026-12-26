@@ -198,40 +198,37 @@
 
   // -------------------- PROCEDURAL TEXTURES --------------------
   function makeBrickTexture(THREE, baseHex, mortarHex, archRow) {
-    var key = 'brick|' + baseHex + '|' + mortarHex + '|' + (archRow ? 1 : 0);
+    var key = 'brick2|' + baseHex + '|' + mortarHex;
     return cachedTex(THREE, key, function () {
-      var cv = makeCanvas(128, 128);
+      var cv = makeCanvas(256, 256);
       var c = cv.getContext('2d');
-      c.fillStyle = mortarHex || '#c7ad91';
-      c.fillRect(0, 0, 128, 128);
-      var rows = 10, cols = 6, rh = 128 / rows, cw = 128 / cols;
+      // Subtle recessed sandy-grey mortar (never bright thick white grid lines!)
+      c.fillStyle = mortarHex && mortarHex !== '#d8c2a6' && mortarHex !== '#dfc6a8' && mortarHex !== '#e4cca9'
+        ? mortarHex : '#7c6b5e';
+      c.fillRect(0, 0, 256, 256);
+      var rows = 32, cols = 16, rh = 256 / rows, cw = 256 / cols;
       for (var r = 0; r < rows; r++) {
         var off = (r % 2) * (cw * 0.5);
         for (var col = -1; col <= cols; col++) {
+          var v = 0.80 + hashNum(r * 19 + col * 11) * 0.34;
           c.fillStyle = baseHex || '#8d3528';
-          c.globalAlpha = Math.min(1, 0.86 + hashNum(r * 13 + col * 7) * 0.24);
-          c.fillRect(col * cw + off + 1, r * rh + 1, cw - 2, rh - 2);
+          c.globalAlpha = Math.min(1, v);
+          c.fillRect(col * cw + off + 0.8, r * rh + 0.8, cw - 1.4, rh - 1.4);
+          if (hashNum(r * 37 + col * 23) > 0.88) {
+            c.fillStyle = '#3b241d';
+            c.globalAlpha = 0.24;
+            c.fillRect(col * cw + off + 0.8, r * rh + 0.8, cw - 1.4, rh - 1.4);
+          }
         }
       }
       c.globalAlpha = 1;
-      if (archRow) {
-        c.fillStyle = '#2b1613';
-        for (var i = 0; i < 3; i++) {
-          var ax = 22 + i * 42;
-          c.beginPath();
-          c.arc(ax, 76, 12, Math.PI, 0);
-          c.lineTo(ax + 12, 118);
-          c.lineTo(ax - 12, 118);
-          c.closePath();
-          c.fill();
-          c.fillStyle = '#f3a94b';
-          c.globalAlpha = 0.68;
-          c.fillRect(ax - 7, 82, 14, 24);
-          c.globalAlpha = 1;
-          c.fillStyle = '#2b1613';
-        }
+      // Gentle vertical weathering streaks so facades feel grounded & aged
+      for (var s = 0; s < 10; s++) {
+        var sx = hashNum(s * 53 + 7) * 256;
+        c.fillStyle = s % 2 ? 'rgba(34,20,16,0.12)' : 'rgba(210,196,178,0.06)';
+        c.fillRect(sx, 0, 8 + (s % 5) * 3, 256);
       }
-      return ownTex(cv, THREE);
+      return ownTex(cv, THREE, { repeatX: 2, repeatY: 2 });
     });
   }
 
@@ -865,10 +862,27 @@
       g.add(cap);
     }
 
-    // Recessed glowing heritage arches (2.4m colonnade height)
+    // Recessed framed heritage windows on front AND both side end-walls (never flat bright squares or blank slabs)
+    var paneMat = stdMat(THREE, 0x222c3a, 0.25, 0.35);
     for (var a = -1; a <= 1; a++) {
-      markNight(addBox(THREE, g, 1.25, 2.25, 0.14, glowMat, a * (w * 0.28), 1.9, d * 0.5 + 0.04));
-      markNight(addBox(THREE, g, 1.05, 1.45, 0.14, glowMat, a * (w * 0.28), 5.6, d * 0.5 + 0.04));
+      var wx = a * (w * 0.28);
+      addBox(THREE, g, 1.5, 2.55, 0.16, trimMat, wx, 1.9, d * 0.5 + 0.02);
+      addBox(THREE, g, 1.18, 2.22, 0.16, (a === 0 ? glowMat : paneMat), wx, 1.9, d * 0.5 + 0.06);
+      addBox(THREE, g, 1.32, 1.72, 0.16, trimMat, wx, 5.7, d * 0.5 + 0.02);
+      addBox(THREE, g, 1.0, 1.4, 0.16, paneMat, wx, 5.7, d * 0.5 + 0.06);
+      addBox(THREE, g, 1.32, 1.72, 0.16, trimMat, wx, 8.9, d * 0.5 + 0.02);
+      addBox(THREE, g, 1.0, 1.4, 0.16, (a === 1 ? glowMat : paneMat), wx, 8.9, d * 0.5 + 0.06);
+    }
+    for (var es = -1; es <= 1; es += 2) {
+      var ex = es * (w * 0.5 + 0.02);
+      for (var wy = 5.7; wy <= 9.0; wy += 3.2) {
+        addBox(THREE, g, 0.16, 1.72, 1.32, trimMat, ex, wy, -1.2);
+        addBox(THREE, g, 0.16, 1.4, 1.0, paneMat, ex + es * 0.04, wy, -1.2);
+        addBox(THREE, g, 0.16, 1.72, 1.32, trimMat, ex, wy, 1.2);
+        addBox(THREE, g, 0.16, 1.4, 1.0, paneMat, ex + es * 0.04, wy, 1.2);
+      }
+      addBox(THREE, g, 0.16, 2.4, 1.65, trimMat, ex, 1.85, 0);
+      addBox(THREE, g, 0.16, 2.08, 1.3, paneMat, ex + es * 0.04, 1.85, 0);
     }
     return g;
   }
@@ -1370,8 +1384,35 @@
       g.add(dm2);
     }
     var faceX = -faceDir * 0.4 + faceDir * 3.05;
+    var bdPaneMat = stdMat(THREE, 0x202a36, 0.25, 0.35);
+    var floors = Math.max(2, Math.round((bh - 3.8) / 3.2));
+    for (var fl = 0; fl < floors; fl++) {
+      var bandY = 4.2 + fl * 3.2;
+      addBox(THREE, g, 6.26, 0.22, widthZ + 0.22, trimMat, -faceDir * 0.4, bandY, 0);
+    }
     for (var az = -7.0; az <= 7.01; az += 3.5) {
-      markNight(addBox(THREE, g, 0.24, 2.2, 1.8, bGlowMat, faceX, 2.6, az));
+      addBox(THREE, g, 0.22, 2.55, 2.0, trimMat, faceX, 2.5, az);
+      markNight(addBox(THREE, g, 0.22, 2.2, 1.6, ((Math.round(az) & 1) ? bGlowMat : bdPaneMat), faceX + faceDir * 0.06, 2.5, az));
+      for (var uf = 0; uf < floors; uf++) {
+        var uy = 5.8 + uf * 3.2;
+        if (uy + 1.1 > bh) continue;
+        addBox(THREE, g, 0.22, 1.78, 1.42, trimMat, faceX, uy, az);
+        addBox(THREE, g, 0.22, 1.45, 1.1, ((uf + Math.round(az)) % 4 === 0 ? bGlowMat : bdPaneMat), faceX + faceDir * 0.06, uy, az);
+      }
+    }
+    // Detail both side end-walls (±Z) so approaching cars never see blank flat red slabs!
+    for (var ezS = -1; ezS <= 1; ezS += 2) {
+      var ezP = ezS * (widthZ * 0.5 + 0.02);
+      for (var exOff = -1.6; exOff <= 1.61; exOff += 3.2) {
+        addBox(THREE, g, 1.5, 2.55, 0.18, trimMat, -faceDir * 0.4 + exOff, 2.5, ezP);
+        addBox(THREE, g, 1.18, 2.2, 0.18, bdPaneMat, -faceDir * 0.4 + exOff, 2.5, ezP + ezS * 0.05);
+        for (var ef = 0; ef < floors; ef++) {
+          var ey = 5.8 + ef * 3.2;
+          if (ey + 1.1 > bh) continue;
+          addBox(THREE, g, 1.38, 1.78, 0.18, trimMat, -faceDir * 0.4 + exOff, ey, ezP);
+          addBox(THREE, g, 1.06, 1.45, 0.18, bdPaneMat, -faceDir * 0.4 + exOff, ey, ezP + ezS * 0.05);
+        }
+      }
     }
     if (isBazaar) {
       var fMat = basicMat(THREE, 0xffe082);

@@ -802,28 +802,31 @@
     if (k.includes('dhaba') || k.includes('tower') || k.includes('office') || k.includes('facade') ||
         k.includes('house') || k.includes('cottage') || k.includes('compound') || k.includes('arcade') ||
         k.includes('shrine') || k.includes('gazebo') || k.includes('hut') || k.includes('shelter')) {
-      return ROAD_HALF_W + 7.6 + ((ws * 7) % 3);
+      return ROAD_HALF_W + 8.6 + ((ws * 7) % 3);
     }
     if (k === 'overheadbanner') {
       const sid = S.stageObj && S.stageObj.id;
-      return sid === 'murree' ? 13.1 : sid === 'quetta' ? 11.4 : 9.4;
+      return sid === 'murree' ? 13.4 : sid === 'quetta' ? 13.1 : 12.9;
     }
     if (k.includes('cliff')) {
-      return ROAD_HALF_W + 9.4 + ((ws * 5) % 3);
+      return ROAD_HALF_W + 9.8 + ((ws * 5) % 3);
     }
     if (k.includes('wire') || k.includes('lanternarch') || k.includes('pennants')) {
-      return ROAD_HALF_W + 5.2 + ((ws * 3) % 2);
+      return ROAD_HALF_W + 5.6 + ((ws * 3) % 2);
     }
     if (k.includes('stall') || k.includes('wall') || k.includes('rock') || k.includes('pillar')) {
-      return ROAD_HALF_W + 6.4 + ((ws * 5) % 3);
+      return ROAD_HALF_W + 7.2 + ((ws * 5) % 3);
     }
-    if (k.includes('barrier') || k.includes('sign') || k.includes('cart') || k.includes('beacon') || k.includes('lamp')) {
-      return ROAD_HALF_W + 3.6 + ((ws * 3) % 2);
+    if (k.includes('lamp')) {
+      return ROAD_HALF_W + 5.1;
+    }
+    if (k.includes('barrier') || k.includes('sign') || k.includes('cart') || k.includes('beacon')) {
+      return ROAD_HALF_W + 5.8 + ((ws * 3) % 2);
     }
     if (k.includes('parked')) {
-      return ROAD_HALF_W + 2.8 + ((ws * 3) % 2) * 0.6;
+      return ROAD_HALF_W + 6.4 + ((ws * 3) % 2) * 0.6;
     }
-    return ROAD_HALF_W + 4.8 + ((ws * 7) % 5);
+    return ROAD_HALF_W + 6.0 + ((ws * 7) % 4);
   }
 
   function isSpanningProp(kind) {
@@ -833,11 +836,11 @@
     return k.includes('bunting');
   }
 
-  // Push any roadside prop outward once at build time if a low ground mesh (<3.8m)
-  // would otherwise intrude onto the asphalt/curb (|x| < ROAD_HALF_W + 0.55).
-  function ensureRoadClearance(obj, side, baseOff, yaw) {
+  // Push any roadside prop or building outward once at build time so the road
+  // AND the entire raised footpath (7.97..12.57m) stay completely clear for pedestrians.
+  function ensureRoadClearance(obj, side, baseOff, yaw, isLamp) {
     if (!obj || !window.THREE) return baseOff;
-    const minClear = ROAD_HALF_W + 0.55;
+    const minClear = isLamp ? 12.6 : 12.85;
     obj.position.set(baseOff, 0, 0);
     obj.rotation.y = yaw || 0;
     obj.updateMatrixWorld(true);
@@ -890,10 +893,10 @@
     if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 2 === 0)) {
       const glb = window.NFSEnvModels.getBackdrop(sid, seed);
       if (glb) {
-        // Rotate inner model so -Z front faces inward (+X on left/-1, -X on right/+1)
-        // and vary scale subtly so city skylines don't feel copy-pasted!
+        // All Blender env GLBs author their front facade on +Z (from Blender -Y):
+        // rotate +90° on left-of-world (-X) to face +X, and -90° on right-of-world (+X) to face -X!
         const inner = glb.children[0] || glb;
-        inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        inner.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         const hScale = 0.86 + ((Math.abs(seed * 29) % 100) * 0.0038);
         glb.scale.set(0.96 + (seed % 2) * 0.12, hScale, 0.94 + (seed % 3) * 0.08);
         glb.userData._nfsEnvGLB = true;
@@ -918,7 +921,7 @@
       if (glb) {
         if (!glb.userData._isFoliageGLB) {
           const inner = glb.children[0] || glb;
-          inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+          inner.rotation.y = side < 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         }
         glb.userData.kind = kind;
         glb.userData._nfsEnvGLB = true;
@@ -2626,12 +2629,12 @@
               left: leftObj,
               leftKind,
               leftSpan,
-              leftOff: leftSpan ? 0 : ensureRoadClearance(leftObj, -1, rawLOff, lYaw),
+              leftOff: leftSpan ? 0 : ensureRoadClearance(leftObj, -1, rawLOff, lYaw, lk.includes('lamp')),
               leftYaw: lYaw,
               right: rightObj,
               rightKind,
               rightSpan,
-              rightOff: !rightObj ? 0 : (rightSpan ? 0 : ensureRoadClearance(rightObj, 1, rawROff, rYaw)),
+              rightOff: !rightObj ? 0 : (rightSpan ? 0 : ensureRoadClearance(rightObj, 1, rawROff, rYaw, rk.includes('lamp'))),
               rightYaw: rYaw
             };
             S.wsPropMap.set(ws, pe);
@@ -2677,8 +2680,8 @@
             rightBd.userData.backdrop = true;
             rightBd.visible = false;
             S.scene.add(rightBd);
-            const rawLOff = -(ROAD_HALF_W + 12.2 + ((ws * 5) % 5));
-            const rawROff = ROAD_HALF_W + 12.2 + (((ws + 3) * 5) % 5);
+            const rawLOff = -(ROAD_HALF_W + 13.4 + ((ws * 5) % 4));
+            const rawROff = ROAD_HALF_W + 13.4 + (((ws + 3) * 5) % 4);
             be = {
               left: leftBd,
               leftOff: ensureRoadClearance(leftBd, -1, rawLOff, 0),
@@ -3451,10 +3454,12 @@
     const dampK = 1 - Math.exp(-8.5 * (paused ? 0 : stepDt));
     const pTopSpd = Math.max(95, (p.eff || p.car || {}).topSpeed || 180);
     const speedPct = Math.min(1.22, (p.speed || 0) / pTopSpd);
-    const boostFov = (p.nitroActive ? 6.5 : 0) + ((p.slingshotTimer || 0) > 0 ? 4.0 : 0);
-    const targetFov = (camMode === 'hood' ? 68 : camMode === 'close' ? 58 : 62) + speedPct * (camMode === 'close' ? 11 : 7) + boostFov;
-    if (Math.abs(targetFov - S.lastFov) > 0.05) {
-      S.lastFov = targetFov; S.camera.fov = targetFov; S.camera.updateProjectionMatrix();
+    const targetFov = (camMode === 'hood' ? 68 : camMode === 'close' ? 58 : 62) + speedPct * (camMode === 'close' ? 10 : 6);
+    const fovK = 1 - Math.exp(-3.5 * (paused ? 0 : stepDt));
+    const curFov = Number.isFinite(S.lastFov) ? S.lastFov : targetFov;
+    const nextFov = curFov + (targetFov - curFov) * fovK;
+    if (Math.abs(nextFov - (S.camera.fov || 0)) > 0.04) {
+      S.lastFov = nextFov; S.camera.fov = nextFov; S.camera.updateProjectionMatrix();
     }
 
     S.camX += (targetPx * 0.88 - S.camX) * dampK;

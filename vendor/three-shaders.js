@@ -1504,29 +1504,26 @@
     let normalStrength = 2.4;
 
     if (key === 'brick') {
-      // Sandy recessed mortar base
+      // Fine sandy recessed mortar base with realistic small brick courses (64 rows × 33 cols)
       c.fillStyle = '#9a8a76';
       c.fillRect(0, 0, W, H);
       rc.fillStyle = '#dcdcdc';
       rc.fillRect(0, 0, W, H);
-      for (let row = 0; row < 32; row++) {
-        const y = row * 16;
-        const off = (row % 2) * 16;
-        for (let col = -1; col < 17; col++) {
-          const x = col * 32 + off;
-          const v = 0.78 + rng() * 0.36;
-          const clinker = rng() > 0.91 ? 0.72 : 1.0;
+      for (let row = 0; row < 64; row++) {
+        const y = row * 8;
+        const off = (row % 2) * 8;
+        for (let col = -1; col < 33; col++) {
+          const x = col * 16 + off;
+          const v = 0.80 + rng() * 0.34;
+          const clinker = rng() > 0.91 ? 0.74 : 1.0;
           const rr = Math.round(142 * v * clinker);
           const gg = Math.round(62 * v * clinker);
           const bb = Math.round(46 * v * clinker);
           c.fillStyle = `rgb(${rr},${gg},${bb})`;
-          c.fillRect(x + 1, y + 1, 30, 14);
-          // Subtle kiln grain highlight on top brick edge
-          c.fillStyle = 'rgba(255,220,190,0.08)';
-          c.fillRect(x + 1, y + 1, 30, 2);
+          c.fillRect(x + 1, y + 1, 14, 6);
           const rv = 178 + Math.floor(rng() * 44);
           rc.fillStyle = `rgb(${rv},${rv},${rv})`;
-          rc.fillRect(x + 1, y + 1, 30, 14);
+          rc.fillRect(x + 1, y + 1, 14, 6);
         }
       }
       // Subtle vertical weathering/damp streaks
