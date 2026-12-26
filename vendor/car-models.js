@@ -1456,7 +1456,7 @@
       cuore2000:  ['carpaint'],
       santro2000: ['Carpaint'],
       civic01:    ['carpaint'],
-      corolla02:  ['Super_White_II_040', 'Paint1'],
+      corolla02:  ['Super_White_II_040', 'Paint1', '0131_Silver2'],
       city03:     ['carpaint'],
       lancer03:   ['mM_CarPaint_Max_002', 'mM_CarPaintNormal_Max1'],
       accord03:   ['carpaint'],
@@ -1586,7 +1586,7 @@
       ? new THREE.MeshPhysicalMaterial({ color: 0x0b1724, metalness: 0.18, roughness: 0.14, clearcoat: 0.40, clearcoatRoughness: 0.12, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.48 })
       : new THREE.MeshStandardMaterial({ color: 0x0b1724, metalness: 0.22, roughness: 0.18, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
     const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|ventana|cabglass/i;
-    const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire|surround|glass_02|lightbucket|lightglass/i;
+    const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire|surround|glass_02|lightbucket|lightglass|translucent_glass_gray/i;
     const chromeRE = /chrome|crom|krome/i;
     let upgradedGlassCount = 0;
     inner.traverse((o) => {
