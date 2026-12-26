@@ -18,6 +18,23 @@
   const LOOK_BEHIND = 10;
   const TOTAL_SEGS = LOOK_AHEAD + LOOK_BEHIND;
 
+  // Deterministic 0..1 hash for world-anchored grass, grates, delineators & puddle rings
+  function seeded01(a, b) {
+    let h = Math.imul((a | 0) + 17, 374761393) ^ Math.imul((b | 0) + 31, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+  }
+
+  // City-specific grounded biome palettes (grass/scrub, berm soil, dust motes, mist, fireflies)
+  const CITY_BIOME = {
+    Karachi:   { grass: 0x9b9256, grassAlt: 0xb5a662, berm: '#8a7a5c', dust: true,  dustCol: 0xffd29a, mist: false, fireflies: false, grates: true },
+    Lahore:    { grass: 0x43742d, grassAlt: 0x5d8a3c, berm: '#5d5345', dust: false, dustCol: 0xffd8a8, mist: false, fireflies: true,  grates: true },
+    Islamabad: { grass: 0x3b7d31, grassAlt: 0x589844, berm: '#585c52', dust: false, dustCol: 0xffe0b0, mist: false, fireflies: true,  grates: true },
+    Peshawar:  { grass: 0x7c7545, grassAlt: 0x948752, berm: '#7d6950', dust: true,  dustCol: 0xffc684, mist: false, fireflies: false, grates: true },
+    Quetta:    { grass: 0x82704a, grassAlt: 0x9c8456, berm: '#856b50', dust: true,  dustCol: 0xffc992, mist: false, fireflies: false, grates: false },
+    Murree:    { grass: 0x24552f, grassAlt: 0x386e40, berm: '#464d42', dust: false, dustCol: 0xd0d8e0, mist: true,  fireflies: true,  grates: false }
+  };
+
   // Persistent path buffers (zero per-frame Float32Array allocations!)
   const BUF = {
     xs: new Float32Array(TOTAL_SEGS + 1),
@@ -50,6 +67,22 @@
     leftRumbleGeo: null,
     rightRumbleGeo: null,
     rumbleMat: null,
+    leftBermGeo: null,
+    rightBermGeo: null,
+    bermMat: null,
+    grassMesh: null,
+    grassMat: null,
+    grateMesh: null,
+    grateMat: null,
+    delinPostMesh: null,
+    delinCapMesh: null,
+    delinCapMat: null,
+    baseRoadRoughness: 0.78,
+    baseRoadMetalness: 0.08,
+    baseRoadNormalScale: 0.16,
+    activeBiome: null,
+    sunScreen: null,
+    lastRainAmt: 0,
     gantryGroup: null,
     playerGroup: null,
     playerKey: '',
@@ -91,6 +124,26 @@
     lastNightFac: -1,
     lastTrackN: 0,
     rainLines: null,
+    rainFarLines: null,
+    splashPool: [],
+    splashGeo: null,
+    splashTex: null,
+    dustPoints: null,
+    dustSeeds: null,
+    fireflyPoints: null,
+    fireflySeeds: null,
+    mistPool: [],
+    mistGeo: null,
+    mistMat: null,
+    lampHaloPool: [],
+    lampHaloGeo: null,
+    lampHaloMat: null,
+    lampHaloTex: null,
+    softGlowTex: null,
+    mistTex: null,
+    tmpObj: null,
+    tmpColor: null,
+    tmpColor2: null,
     billboardCache: new Map(),
     // Smooth dt-damped state
     camX: 0,
@@ -146,6 +199,57 @@
         }
       }
     });
+  }
+
+  function disposeEnvDetails() {
+    const rmAndDispose = (obj) => {
+      if (!obj) return;
+      if (obj.parent) obj.parent.remove(obj);
+      disposeObj(obj);
+    };
+    rmAndDispose(S.grassMesh);
+    rmAndDispose(S.grateMesh);
+    rmAndDispose(S.delinPostMesh);
+    rmAndDispose(S.delinCapMesh);
+    rmAndDispose(S.rainFarLines);
+    rmAndDispose(S.dustPoints);
+    rmAndDispose(S.fireflyPoints);
+    for (const sp of S.splashPool) if (sp && sp.mesh) rmAndDispose(sp.mesh);
+    for (const mp of S.mistPool) if (mp && mp.mesh) rmAndDispose(mp.mesh);
+    for (const lh of S.lampHaloPool) if (lh) rmAndDispose(lh);
+    if (S.leftBermGeo) S.leftBermGeo.dispose();
+    if (S.rightBermGeo) S.rightBermGeo.dispose();
+    if (S.bermMat) {
+      if (S.bermMat.map && S.bermMat.map._nfsOwned) S.bermMat.map.dispose();
+      S.bermMat.dispose();
+    }
+    if (S.splashGeo) S.splashGeo.dispose();
+    if (S.splashTex) S.splashTex.dispose();
+    if (S.mistGeo) S.mistGeo.dispose();
+    if (S.mistMat) S.mistMat.dispose();
+    if (S.lampHaloGeo) S.lampHaloGeo.dispose();
+    if (S.lampHaloMat) S.lampHaloMat.dispose();
+    if (S.lampHaloTex) S.lampHaloTex.dispose();
+    if (S.softGlowTex) S.softGlowTex.dispose();
+    if (S.mistTex) S.mistTex.dispose();
+    if (S.grassMat) S.grassMat.dispose();
+    if (S.grateMat) {
+      if (S.grateMat.map && S.grateMat.map._nfsOwned) S.grateMat.map.dispose();
+      S.grateMat.dispose();
+    }
+    S.grassMesh = null; S.grassMat = null;
+    S.grateMesh = null; S.grateMat = null;
+    S.delinPostMesh = null; S.delinCapMesh = null; S.delinCapMat = null;
+    S.leftBermGeo = null; S.rightBermGeo = null; S.bermMat = null;
+    S.rainFarLines = null;
+    S.splashPool = []; S.splashGeo = null; S.splashTex = null;
+    S.dustPoints = null; S.dustSeeds = null;
+    S.fireflyPoints = null; S.fireflySeeds = null;
+    S.mistPool = []; S.mistGeo = null; S.mistMat = null; S.mistTex = null;
+    S.lampHaloPool = []; S.lampHaloGeo = null; S.lampHaloMat = null; S.lampHaloTex = null;
+    S.softGlowTex = null;
+    S.tmpObj = null; S.tmpColor = null; S.tmpColor2 = null;
+    S.sunScreen = null;
   }
 
   function makeRoadTexture(isRain) {
@@ -234,6 +338,130 @@
     tex.anisotropy = PERF.tier === 'low' ? 1 : PERF.tier === 'med' ? 2 : 8;
     tex._nfsOwned = true;
     return tex;
+  }
+
+  function makeBermTexture(baseHex) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const c = cv.getContext('2d');
+    c.fillStyle = baseHex || '#5f5648';
+    c.fillRect(0, 0, 128, 128);
+    // Subtle concrete-edge curb strip on inner side (x: 0..22) blending into compacted gravel/earth
+    const g = c.createLinearGradient(0, 0, 128, 0);
+    g.addColorStop(0.0, 'rgba(195,190,178,0.28)');
+    g.addColorStop(0.18, 'rgba(140,132,118,0.12)');
+    g.addColorStop(0.75, 'rgba(18,16,12,0.12)');
+    g.addColorStop(1.0, 'rgba(10,12,8,0.34)');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 420; i++) {
+      const gx = (i * 47.3) % 128, gy = (i * 29.7) % 128;
+      c.fillStyle = i % 3 === 0 ? 'rgba(255,245,220,0.10)' : 'rgba(12,10,8,0.14)';
+      c.fillRect(gx, gy, 2, 2);
+    }
+    const tex = new window.THREE.CanvasTexture(cv);
+    if (window.THREE.sRGBEncoding !== undefined) tex.encoding = window.THREE.sRGBEncoding;
+    tex.wrapS = window.THREE.ClampToEdgeWrapping;
+    tex.wrapT = window.THREE.RepeatWrapping;
+    tex.anisotropy = PERF.tier === 'low' ? 1 : 2;
+    tex._nfsOwned = true;
+    return tex;
+  }
+
+  function makeGrateTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 64; cv.height = 128;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#3a3d42'; c.fillRect(0, 0, 64, 128);
+    c.strokeStyle = '#5c6068'; c.lineWidth = 5; c.strokeRect(2, 2, 60, 124);
+    c.fillStyle = '#090b0f';
+    for (let y = 12; y < 116; y += 14) {
+      c.fillRect(10, y, 44, 7);
+    }
+    // Subtle center rib
+    c.fillStyle = '#484c52';
+    c.fillRect(29, 4, 6, 120);
+    const tex = new window.THREE.CanvasTexture(cv);
+    tex._nfsOwned = true;
+    return tex;
+  }
+
+  function makeSoftGlowTexture(innerRgba, midRgba, outerRgba) {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const c = cv.getContext('2d');
+    const g = c.createRadialGradient(64, 64, 2, 64, 64, 62);
+    g.addColorStop(0, innerRgba || 'rgba(255,244,210,0.95)');
+    g.addColorStop(0.42, midRgba || 'rgba(255,198,118,0.38)');
+    g.addColorStop(1, outerRgba || 'rgba(255,140,60,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 128, 128);
+    const tex = new window.THREE.CanvasTexture(cv);
+    tex._nfsOwned = true;
+    return tex;
+  }
+
+  function makeSplashRingTexture() {
+    const cv = document.createElement('canvas');
+    cv.width = 128; cv.height = 128;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, 128, 128);
+    const g = c.createRadialGradient(64, 64, 26, 64, 64, 58);
+    g.addColorStop(0.0, 'rgba(210,235,255,0)');
+    g.addColorStop(0.55, 'rgba(215,238,255,0.28)');
+    g.addColorStop(0.76, 'rgba(235,246,255,0.88)');
+    g.addColorStop(0.90, 'rgba(190,222,250,0.22)');
+    g.addColorStop(1.0, 'rgba(190,222,250,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.fill();
+    // Subtle inner ripple ring
+    c.strokeStyle = 'rgba(230,245,255,0.52)';
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(64, 64, 28, 0, Math.PI * 2); c.stroke();
+    const tex = new window.THREE.CanvasTexture(cv);
+    tex._nfsOwned = true;
+    return tex;
+  }
+
+  // Lightweight 3-plane crossed grass/scrub tuft (9 tris, grounded at y=0, vertex AO root->tip)
+  function makeGrassTuftGeometry() {
+    const THREE = window.THREE;
+    const pos = [];
+    const col = [];
+    const norm = [];
+    const blades = [
+      { a: 0.0,  w: 0.24, h: 0.56, lean: 0.09 },
+      { a: 1.05, w: 0.20, h: 0.48, lean: 0.14 },
+      { a: 2.15, w: 0.22, h: 0.62, lean: 0.11 }
+    ];
+    for (const b of blades) {
+      const ca = Math.cos(b.a), sa = Math.sin(b.a);
+      const nx = -sa, nz = ca;
+      const hw = b.w * 0.5;
+      const x0 = -ca * hw, z0 = -sa * hw;
+      const x1 =  ca * hw, z1 =  sa * hw;
+      const tx = nx * b.lean, tz = nz * b.lean;
+      // Split into 2 angled side-leaf triangles + 1 tall central blade triangle
+      const pushV = (x, y, z, r, g, bl) => {
+        pos.push(x, y, z);
+        col.push(r, g, bl);
+        norm.push(nx * 0.35, 0.92, nz * 0.35);
+      };
+      // Central tall blade
+      pushV(x0, 0, z0, 0.38, 0.38, 0.34);
+      pushV(x1, 0, z1, 0.38, 0.38, 0.34);
+      pushV(tx, b.h, tz, 1.0, 1.0, 0.92);
+      // Left fanning blade
+      pushV(x0, 0, z0, 0.36, 0.36, 0.32);
+      pushV(x0 * 0.2, 0, z0 * 0.2, 0.40, 0.40, 0.36);
+      pushV(x0 * 1.9 + tx * 0.5, b.h * 0.72, z0 * 1.9 + tz * 0.5, 0.92, 0.94, 0.85);
+      // Right fanning blade
+      pushV(x1 * 0.2, 0, z1 * 0.2, 0.40, 0.40, 0.36);
+      pushV(x1, 0, z1, 0.36, 0.36, 0.32);
+      pushV(x1 * 1.9 - tx * 0.5, b.h * 0.68, z1 * 1.9 - tz * 0.5, 0.92, 0.94, 0.85);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+    return geo;
   }
 
   function makeStageEnv(renderer, stage) {
@@ -662,6 +890,8 @@
     S.wsBackdropMap.clear();
     S.visibleBackdrops.length = 0;
     S.nightEmissiveMats.clear();
+    if (S.chevronMat) S.nightEmissiveMats.add(S.chevronMat);
+    if (S.delinCapMat) S.nightEmissiveMats.add(S.delinCapMat);
 
     for (const lm of S.landmarkPool) {
       if (lm.obj) { S.scene.remove(lm.obj); disposeObj(lm.obj); }
@@ -940,6 +1170,7 @@
 
   function teardownForRestore() {
     window.StreetLife?.dispose();
+    disposeEnvDetails();
     try { if (S.postFx) S.postFx.dispose(); } catch (e) { /* ignore */ }
     try { if (S.envTex) S.envTex.dispose(); } catch (e) { /* ignore */ }
     try { if (S.renderer) S.renderer.dispose(); } catch (e) { /* ignore */ }
@@ -1251,6 +1482,197 @@
         tmp2: new THREE.Color()
       };
       S.lastNightFac = -1;
+
+      // Grounded environment pools: shoulder berms, instanced grass tufts, drainage grates,
+      // reflector delineators, far misty rain curtain, puddle splashes, dust motes, fireflies,
+      // valley mist wisps, and sodium-lamp glow halos (tier-aware for smooth 60 fps!)
+      S.tmpObj = new THREE.Object3D();
+      S.tmpColor = new THREE.Color();
+      S.tmpColor2 = new THREE.Color();
+
+      S.leftBermGeo = makeRibbonGeo(TOTAL_SEGS);
+      S.rightBermGeo = makeRibbonGeo(TOTAL_SEGS);
+      S.bermMat = new THREE.MeshLambertMaterial({ map: makeBermTexture('#5f5648'), side: THREE.DoubleSide });
+      const leftBerm = new THREE.Mesh(S.leftBermGeo, S.bermMat);
+      const rightBerm = new THREE.Mesh(S.rightBermGeo, S.bermMat);
+      leftBerm.frustumCulled = false; rightBerm.frustumCulled = false;
+      leftBerm.receiveShadow = true; rightBerm.receiveShadow = true;
+      scene.add(leftBerm); scene.add(rightBerm);
+
+      // 3D Instanced Grass Tufts / Coastal Grass / Arid Scrub (1 draw call!)
+      const grassCap = PERF.tier === 'low' ? 140 : PERF.tier === 'med' ? 280 : 460;
+      const grassGeo = makeGrassTuftGeometry();
+      S.grassMat = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+      S.grassMesh = new THREE.InstancedMesh(grassGeo, S.grassMat, grassCap);
+      S.grassMesh.count = 0;
+      S.grassMesh.frustumCulled = false;
+      S.grassMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      // Pre-initialize instanceColor buffer so setColorAt never reallocates mid-race
+      S.grassMesh.setColorAt(0, new THREE.Color(0xffffff));
+      scene.add(S.grassMesh);
+
+      // Curbside Iron Drainage Grates (1 draw call, flush in road gutter)
+      const grateCap = PERF.tier === 'low' ? 14 : PERF.tier === 'med' ? 24 : 34;
+      const grateGeo = new THREE.PlaneGeometry(0.62, 1.15);
+      grateGeo.rotateX(-Math.PI / 2);
+      S.grateMat = new THREE.MeshStandardMaterial({
+        map: makeGrateTexture(), roughness: 0.55, metalness: 0.68,
+        polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+      });
+      S.grateMesh = new THREE.InstancedMesh(grateGeo, S.grateMat, grateCap);
+      S.grateMesh.count = 0;
+      S.grateMesh.frustumCulled = false;
+      S.grateMesh.renderOrder = 1;
+      S.grateMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(S.grateMesh);
+
+      // Slim Highway Reflector Delineator Posts along outer shoulder berm (2 draw calls total)
+      const delinCap = PERF.tier === 'low' ? 30 : PERF.tier === 'med' ? 52 : 76;
+      const delinPostGeo = new THREE.BoxGeometry(0.11, 0.88, 0.08);
+      const delinPostMat = new THREE.MeshLambertMaterial({ color: 0xd8d4ca });
+      const delinTipGeo = new THREE.BoxGeometry(0.125, 0.16, 0.095);
+      S.delinCapMat = new THREE.MeshStandardMaterial({
+        color: 0xffb83c, emissive: 0xffa028, emissiveIntensity: 0.35, roughness: 0.3, metalness: 0.2
+      });
+      S.nightEmissiveMats.add(S.delinCapMat);
+      S.delinPostMesh = new THREE.InstancedMesh(delinPostGeo, delinPostMat, delinCap);
+      S.delinCapMesh = new THREE.InstancedMesh(delinTipGeo, S.delinCapMat, delinCap);
+      S.delinPostMesh.count = 0; S.delinCapMesh.count = 0;
+      S.delinPostMesh.frustumCulled = false; S.delinCapMesh.frustumCulled = false;
+      S.delinPostMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      S.delinCapMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      scene.add(S.delinPostMesh); scene.add(S.delinCapMesh);
+
+      // Far misty angled rain curtain (layered depth behind close fast streaks)
+      const rainFarCount = PERF.tier === 'low' ? 80 : PERF.tier === 'med' ? 165 : 260;
+      const rfPos = new Float32Array(rainFarCount * 6);
+      for (let i = 0; i < rainFarCount; i++) {
+        const rx = (Math.random() - 0.5) * 110, ry = Math.random() * 34, rz = 12 + Math.random() * 115;
+        rfPos[i * 6 + 0] = rx; rfPos[i * 6 + 1] = ry; rfPos[i * 6 + 2] = rz;
+        rfPos[i * 6 + 3] = rx - 0.35; rfPos[i * 6 + 4] = ry - 2.6; rfPos[i * 6 + 5] = rz - 0.5;
+      }
+      const rainFarGeo = new THREE.BufferGeometry();
+      rainFarGeo.setAttribute('position', new THREE.BufferAttribute(rfPos, 3));
+      S.rainFarLines = new THREE.LineSegments(rainFarGeo, new THREE.LineBasicMaterial({ color: 0xa8c6df, transparent: true, opacity: 0.28, depthWrite: false }));
+      S.rainFarLines.visible = false;
+      scene.add(S.rainFarLines);
+
+      // Wet-road puddle splash rings ahead of car (pooled shared geometry + texture)
+      S.splashGeo = new THREE.PlaneGeometry(1, 1);
+      S.splashGeo.rotateX(-Math.PI / 2);
+      S.splashGeo.userData._nfsShared = true;
+      S.splashTex = makeSplashRingTexture();
+      S.splashPool = [];
+      const splashCap = PERF.tier === 'low' ? 8 : PERF.tier === 'med' ? 16 : 24;
+      for (let i = 0; i < splashCap; i++) {
+        const smat = new THREE.MeshBasicMaterial({ map: S.splashTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+        const sm = new THREE.Mesh(S.splashGeo, smat);
+        sm.visible = false;
+        sm.renderOrder = 3;
+        scene.add(sm);
+        S.splashPool.push({
+          mesh: sm,
+          life: (i / splashCap) % 1,
+          speed: 1.65 + (i % 5) * 0.28,
+          lat: ((seeded01(i, 11) - 0.5) * 1.72),
+          dist: 3 + seeded01(i, 29) * 34,
+          rad: 0.42 + seeded01(i, 47) * 0.55
+        });
+      }
+
+      // Soft shared textures for dust motes, fireflies, lamp halos, and valley mist wisps
+      S.softGlowTex = makeSoftGlowTexture('rgba(255,244,206,0.96)', 'rgba(255,194,108,0.40)', 'rgba(255,130,50,0)');
+      S.mistTex = makeSoftGlowTexture('rgba(218,228,236,0.42)', 'rgba(198,210,222,0.20)', 'rgba(180,196,212,0)');
+
+      // Golden floating dust motes (Peshawar, Quetta, Karachi sunset / dust squalls)
+      const dustCap = PERF.tier === 'low' ? 40 : PERF.tier === 'med' ? 85 : 140;
+      const dPos = new Float32Array(dustCap * 3);
+      S.dustSeeds = new Float32Array(dustCap * 3);
+      for (let i = 0; i < dustCap; i++) {
+        const sx0 = (seeded01(i, 3) - 0.5) * 52;
+        const sy0 = 0.8 + seeded01(i, 7) * 9.5;
+        const sz0 = 2 + seeded01(i, 13) * 68;
+        dPos[i * 3] = sx0; dPos[i * 3 + 1] = sy0; dPos[i * 3 + 2] = sz0;
+        S.dustSeeds[i * 3] = sx0; S.dustSeeds[i * 3 + 1] = sy0; S.dustSeeds[i * 3 + 2] = sz0;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
+      S.dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
+        map: S.softGlowTex, color: 0xffd29a, size: 0.58, transparent: true, opacity: 0.55,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+      }));
+      S.dustPoints.visible = false;
+      scene.add(S.dustPoints);
+
+      // Warm twilight fireflies along lush verdant shoulders (Murree, Islamabad, Lahore)
+      const ffCap = PERF.tier === 'low' ? 16 : PERF.tier === 'med' ? 32 : 54;
+      const ffPos = new Float32Array(ffCap * 3);
+      S.fireflySeeds = new Float32Array(ffCap * 3);
+      for (let i = 0; i < ffCap; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const fx0 = side * (ROAD_HALF_W + 1.8 + seeded01(i, 61) * 9.5);
+        const fy0 = 0.6 + seeded01(i, 67) * 3.8;
+        const fz0 = 3 + seeded01(i, 71) * 58;
+        ffPos[i * 3] = fx0; ffPos[i * 3 + 1] = fy0; ffPos[i * 3 + 2] = fz0;
+        S.fireflySeeds[i * 3] = fx0; S.fireflySeeds[i * 3 + 1] = fy0; S.fireflySeeds[i * 3 + 2] = fz0;
+      }
+      const ffGeo = new THREE.BufferGeometry();
+      ffGeo.setAttribute('position', new THREE.BufferAttribute(ffPos, 3));
+      S.fireflyPoints = new THREE.Points(ffGeo, new THREE.PointsMaterial({
+        map: S.softGlowTex, color: 0xffea7c, size: 0.48, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+      }));
+      S.fireflyPoints.visible = false;
+      scene.add(S.fireflyPoints);
+
+      // Drifting translucent valley mist wisps (Murree & foggy conditions)
+      S.mistGeo = new THREE.PlaneGeometry(24, 9);
+      S.mistGeo.userData._nfsShared = true;
+      S.mistMat = new THREE.MeshBasicMaterial({ map: S.mistTex, transparent: true, opacity: 0.24, depthWrite: false, fog: false, side: THREE.DoubleSide });
+      S.mistMat.userData._nfsShared = true;
+      S.mistPool = [];
+      const mistCap = PERF.tier === 'low' ? 5 : PERF.tier === 'med' ? 9 : 13;
+      for (let i = 0; i < mistCap; i++) {
+        const mm = new THREE.Mesh(S.mistGeo, S.mistMat);
+        mm.visible = false;
+        scene.add(mm);
+        S.mistPool.push({
+          mesh: mm,
+          side: i % 2 === 0 ? -1 : 1,
+          offX: 11 + seeded01(i, 83) * 18,
+          offY: 1.6 + seeded01(i, 89) * 4.8,
+          baseZ: 14 + i * 9.5,
+          phase: seeded01(i, 97) * Math.PI * 2
+        });
+      }
+
+      // Subtle tight warm additive streetlamp glow halos near closest lamps at dusk/night
+      const lhCv = document.createElement('canvas'); lhCv.width = 128; lhCv.height = 128;
+      const lhc = lhCv.getContext('2d');
+      const lhg = lhc.createRadialGradient(64, 64, 1, 64, 64, 58);
+      lhg.addColorStop(0.0,  'rgba(255,244,212,0.88)');
+      lhg.addColorStop(0.22, 'rgba(255,204,122,0.34)');
+      lhg.addColorStop(0.52, 'rgba(255,152,68,0.08)');
+      lhg.addColorStop(0.82, 'rgba(255,118,36,0.0)');
+      lhc.fillStyle = lhg; lhc.fillRect(0, 0, 128, 128);
+      S.lampHaloTex = new THREE.CanvasTexture(lhCv);
+      S.lampHaloTex._nfsOwned = true;
+      S.lampHaloGeo = new THREE.PlaneGeometry(1.85, 1.85);
+      S.lampHaloGeo.userData._nfsShared = true;
+      S.lampHaloMat = new THREE.MeshBasicMaterial({
+        map: S.lampHaloTex, color: 0xffd288, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: true
+      });
+      S.lampHaloMat.userData._nfsShared = true;
+      S.lampHaloPool = [];
+      const haloCap = PERF.tier === 'low' ? 6 : PERF.tier === 'med' ? 12 : 18;
+      for (let i = 0; i < haloCap; i++) {
+        const hm = new THREE.Mesh(S.lampHaloGeo, S.lampHaloMat);
+        hm.visible = false;
+        scene.add(hm);
+        S.lampHaloPool.push(hm);
+      }
+
       return true;
     } catch (err) {
       console.warn('[NFSThreeRace] WebGL init failed:', err);
@@ -1314,16 +1736,38 @@
       S.roadMat.roughnessMap = pbr.roughnessMap;
       S.roadMat.roughness = isRain ? 0.62 : 0.88;
       S.roadMat.metalness = isRain ? 0.38 : 0.12;
+      S.baseRoadNormalScale = isRain ? 0.085 : 0.16;
     } else {
       S.roadMat.map = makeRoadTexture(isRain);
       S.roadMat.roughnessMap = isRain ? makeWetRoughnessMap() : null;
       S.roadMat.roughness = isRain ? 0.85 : 0.82;
       S.roadMat.metalness = isRain ? 0.25 : 0.08;
+      S.baseRoadNormalScale = 0.12;
     }
+    S.baseRoadRoughness = S.roadMat.roughness;
+    S.baseRoadMetalness = S.roadMat.metalness;
+    S.lastRainAmt = isRain ? 0.85 : 0;
     S.roadMat.needsUpdate = true;
     S.rumbleMat.map = makeRumbleTexture(p.rumbleA || '#f0e6ce', p.rumbleB || '#b82a30');
     S.rumbleMat.needsUpdate = true;
     S.rainLines.visible = isRain;
+    if (S.rainFarLines) S.rainFarLines.visible = isRain;
+
+    // Configure city biome colors for berm soil, grass tufts, dust motes, fireflies, mist & grates
+    const biome = CITY_BIOME[stage.city] || CITY_BIOME.Lahore;
+    S.activeBiome = biome;
+    if (S.bermMat) {
+      if (S.bermMat.map && S.bermMat.map._nfsOwned) S.bermMat.map.dispose();
+      S.bermMat.map = makeBermTexture(biome.berm);
+      S.bermMat.needsUpdate = true;
+    }
+    if (S.dustPoints && S.dustPoints.material) {
+      S.dustPoints.material.color.setHex(biome.dustCol);
+    }
+    if (S.grateMesh) S.grateMesh.visible = !!biome.grates;
+    for (const sp of S.splashPool) if (sp.mesh) sp.mesh.visible = false;
+    for (const mp of S.mistPool) if (mp.mesh) mp.mesh.visible = false;
+    for (const lh of S.lampHaloPool) if (lh) lh.visible = false;
 
     const mod = (window.NFSTracks && stage && stage.id && window.NFSTracks[stage.id]) || null;
     S.stageMod = mod;
@@ -1508,6 +1952,11 @@
     const lUv = S.leftRumbleGeo.attributes.uv.array;
     const rMUv = S.rightRumbleGeo.attributes.uv.array;
     const rumbleW = 0.38;
+    const bermW = 2.25;
+    const lbPos = S.leftBermGeo ? S.leftBermGeo.attributes.position.array : null;
+    const rbPos = S.rightBermGeo ? S.rightBermGeo.attributes.position.array : null;
+    const lbUv = S.leftBermGeo ? S.leftBermGeo.attributes.uv.array : null;
+    const rbUv = S.rightBermGeo ? S.rightBermGeo.attributes.uv.array : null;
 
     for (let i = 0; i <= TOTAL_SEGS; i++) {
       const cx = xs[i], cy = ys[i], cz = zs[i];
@@ -1536,6 +1985,20 @@
       lUv[i * 4 + 2] = 1; lUv[i * 4 + 3] = worldSeg * 0.35;
       rMUv[i * 4 + 0] = 0; rMUv[i * 4 + 1] = worldSeg * 0.35;
       rMUv[i * 4 + 2] = 1; rMUv[i * 4 + 3] = worldSeg * 0.35;
+
+      // Grounded shoulder berm apron sloping gently from curb down into terrain
+      if (lbPos && rbPos) {
+        const innerX = ROAD_HALF_W + rumbleW;
+        const outerX = innerX + bermW;
+        lbPos[i * 6 + 0] = cx - outerX; lbPos[i * 6 + 1] = cy - 0.14;  lbPos[i * 6 + 2] = cz;
+        lbPos[i * 6 + 3] = cx - innerX; lbPos[i * 6 + 4] = cy + 0.015; lbPos[i * 6 + 5] = cz;
+        rbPos[i * 6 + 0] = cx + innerX; rbPos[i * 6 + 1] = cy + 0.015; rbPos[i * 6 + 2] = cz;
+        rbPos[i * 6 + 3] = cx + outerX; rbPos[i * 6 + 4] = cy - 0.14;  rbPos[i * 6 + 5] = cz;
+        lbUv[i * 4 + 0] = 1; lbUv[i * 4 + 1] = worldSeg * 0.25;
+        lbUv[i * 4 + 2] = 0; lbUv[i * 4 + 3] = worldSeg * 0.25;
+        rbUv[i * 4 + 0] = 0; rbUv[i * 4 + 1] = worldSeg * 0.25;
+        rbUv[i * 4 + 2] = 1; rbUv[i * 4 + 3] = worldSeg * 0.25;
+      }
     }
     S.roadGeo.attributes.position.needsUpdate = true;
     S.roadGeo.attributes.normal.needsUpdate = true;
@@ -1544,6 +2007,12 @@
     S.leftRumbleGeo.attributes.uv.needsUpdate = true;
     S.rightRumbleGeo.attributes.position.needsUpdate = true;
     S.rightRumbleGeo.attributes.uv.needsUpdate = true;
+    if (lbPos && rbPos) {
+      S.leftBermGeo.attributes.position.needsUpdate = true;
+      S.leftBermGeo.attributes.uv.needsUpdate = true;
+      S.rightBermGeo.attributes.position.needsUpdate = true;
+      S.rightBermGeo.attributes.uv.needsUpdate = true;
+    }
   }
 
   function renderOverlay(race, camMode, now, W, H, exhaustScreen) {
@@ -1559,7 +2028,9 @@
     const hasSparks = race.sparks && race.sparks.length > 0;
     const hasPips = S.rivalPips && S.rivalPips.length > 0;
     const hasCritDmg = (p.damage || 0) >= 3.6 && (p.wreckTimer || 0) <= 0;
-    const hasFx = camMode === 'hood' || hasSpeedFx || hasDraft || hasSmoke || hasBackfire || hasSparks || hasPips || hasCritDmg;
+    const hasRainGlass = camMode === 'hood' && (S.lastRainAmt > 0.08 || (stage && stage.weather === 'rain'));
+    const hasSunFlare = !!(S.sunScreen && S.sunScreen.alpha > 0.02);
+    const hasFx = camMode === 'hood' || hasSpeedFx || hasDraft || hasSmoke || hasBackfire || hasSparks || hasPips || hasCritDmg || hasRainGlass || hasSunFlare;
 
     if (S.lastCamMode === 'hood' && camMode !== 'hood') {
       if (typeof ctx.reset === 'function') ctx.reset();
@@ -1589,14 +2060,94 @@
       ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(W * 0.5, H * 0.83); ctx.lineTo(W * 0.5, H); ctx.stroke();
 
-      const raining = stage.weather === 'rain';
-      const wipeAng = raining ? (Math.sin(now * 0.0045) * 0.5 + 0.5) * 0.92 : 0;
-      ctx.strokeStyle = 'rgba(10,12,18,.84)'; ctx.lineWidth = 3.5;
-      for (const sx of [-1, 1]) {
+      const raining = stage.weather === 'rain' || S.lastRainAmt > 0.2;
+      const wipeCycle = raining ? (Math.sin(now * 0.0052) * 0.5 + 0.5) : 0;
+      if (raining) {
+        // Noticeable diagonal windshield raindrop streaks + clinging beads + wiper-swept trail
+        const rainStrength = Math.max(stage.weather === 'rain' ? 0.85 : 0.4, S.lastRainAmt);
+        const dropCount = PERF.tier === 'low' ? 28 : PERF.tier === 'med' ? 52 : 76;
+        const speedMul = 0.45 + spdFrac * 1.25;
         ctx.save();
-        ctx.translate(W * 0.5 + sx * W * 0.03, H * 0.90);
-        ctx.rotate(sx * (-0.08 + wipeAng * 1.15));
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(sx * W * 0.13, -H * 0.035, sx * W * 0.25, H * 0.005); ctx.stroke();
+        // Faint translucent wet-glass sheen along outer top corners
+        const wg = ctx.createRadialGradient(W * 0.5, H * 0.86, H * 0.22, W * 0.5, H * 0.52, Math.max(W, H) * 0.72);
+        wg.addColorStop(0, 'rgba(180,215,245,0)');
+        wg.addColorStop(1, `rgba(145,188,225,${(0.11 * rainStrength).toFixed(3)})`);
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, W, H);
+        // Diagonal streaks sweeping outward/downward across the windshield
+        for (let i = 0; i < dropCount; i++) {
+          const sx0 = seeded01(i, 101);
+          const sy0 = (seeded01(i, 107) + (now * 0.00028 * (0.65 + (i % 5) * 0.16) * speedMul)) % 1;
+          const dx = sx0 * W;
+          const dy = sy0 * H * 0.88;
+          // Softly clear drops inside the swept lower-center wiper zone
+          const wx = (dx - W * 0.5) / (W * 0.40);
+          const wy = (dy - H * 0.90) / (H * 0.48);
+          const distW = Math.hypot(wx, wy);
+          const sweptFade = distW < 0.90 && dy > H * 0.40 ? 0.24 + wipeCycle * 0.30 : 1.0;
+          const len = (20 + (i % 5) * 9) * (0.65 + spdFrac * 0.85);
+          const slant = -10 + (sx0 - 0.5) * 28 * (0.5 + spdFrac * 0.7);
+          ctx.globalAlpha = rainStrength * (0.34 + (i % 3) * 0.14) * sweptFade;
+          ctx.strokeStyle = 'rgba(220,242,255,0.92)';
+          ctx.lineWidth = i % 3 === 0 ? 2.4 : 1.6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(dx, dy);
+          ctx.lineTo(dx + slant, dy + len);
+          ctx.stroke();
+          // Crisp gleaming water droplet head
+          ctx.fillStyle = 'rgba(242,252,255,0.88)';
+          ctx.beginPath();
+          ctx.arc(dx + slant, dy + len, i % 4 === 0 ? 2.6 : 1.7, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Clinging windshield beads along upper glass & side edges
+        const beadCount = PERF.tier === 'low' ? 10 : 18;
+        for (let i = 0; i < beadCount; i++) {
+          const edge = i % 2 === 0 ? seeded01(i, 211) * 0.22 : 1 - seeded01(i, 223) * 0.22;
+          const bx = edge * W;
+          const by = (seeded01(i, 227) * 0.72 + ((now * 0.00004) % 0.18)) * H;
+          const r = 2.0 + (i % 3) * 1.4;
+          ctx.globalAlpha = rainStrength * 0.46;
+          ctx.fillStyle = 'rgba(215,240,255,0.65)';
+          ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.85)';
+          ctx.beginPath(); ctx.arc(bx - r * 0.3, by - r * 0.3, r * 0.32, 0, Math.PI * 2); ctx.fill();
+        }
+        // Subtle swept arc meniscus edges showing where wipers just passed
+        ctx.globalAlpha = rainStrength * 0.18;
+        ctx.strokeStyle = 'rgba(220,242,255,0.75)';
+        ctx.lineWidth = 2.0;
+        for (const sx of [-1, 1]) {
+          const px = W * 0.5 + sx * W * 0.04;
+          const py = H * 0.92;
+          const rArc = Math.min(W * 0.34, H * 0.50);
+          ctx.beginPath();
+          ctx.arc(px, py, rArc, sx < 0 ? Math.PI * 1.04 : Math.PI * 1.50, sx < 0 ? Math.PI * 1.50 : Math.PI * 1.96);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // Dual sweeping windshield wiper arms & rubber blades
+      const bladeLen = Math.min(W * 0.33, H * 0.48);
+      for (const sx of [-1, 1]) {
+        const baseX = W * 0.5 + sx * W * 0.05;
+        const baseY = H * 0.92;
+        const restAng = sx < 0 ? -Math.PI + 0.14 : -0.14;
+        const sweepAng = sx < 0 ? -Math.PI * 0.52 : -Math.PI * 0.48;
+        const ang = raining ? restAng + (sweepAng - restAng) * wipeCycle : restAng;
+        ctx.save();
+        ctx.translate(baseX, baseY);
+        ctx.rotate(ang);
+        ctx.strokeStyle = 'rgba(12,14,20,0.92)';
+        ctx.lineWidth = raining ? 5.5 : 4.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bladeLen * 0.58, 0); ctx.stroke();
+        ctx.lineWidth = raining ? 4.2 : 3.2;
+        ctx.beginPath(); ctx.moveTo(bladeLen * 0.36, -3); ctx.lineTo(bladeLen, 0); ctx.stroke();
+        ctx.strokeStyle = 'rgba(195,212,230,0.34)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(bladeLen * 0.38, -4); ctx.lineTo(bladeLen * 0.96, -1); ctx.stroke();
         ctx.restore();
       }
       // Slim, non-claustrophobic A-pillars
@@ -1605,6 +2156,41 @@
       ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W * pw, 0); ctx.lineTo(W * (pw + 0.035), H * 0.62); ctx.lineTo(0, H * 0.68); ctx.closePath(); ctx.fill();
       ctx.beginPath(); ctx.moveTo(W, 0); ctx.lineTo(W * (1 - pw), 0); ctx.lineTo(W * (1 - pw - 0.035), H * 0.62); ctx.lineTo(W, H * 0.68); ctx.closePath(); ctx.fill();
       ctx.fillRect(0, 0, W, H * 0.018);
+    }
+
+    // Subtle golden sun flare / glow halo + 2 soft lens ghosts (skips behind hills, fades at dusk/night)
+    if (hasSunFlare) {
+      const sf = S.sunScreen;
+      const sa = sf.alpha;
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const rMain = Math.min(W, H) * 0.28;
+      const sg = ctx.createRadialGradient(sf.x, sf.y, 2, sf.x, sf.y, rMain);
+      sg.addColorStop(0.0, `rgba(255,244,210,${(0.36 * sa).toFixed(3)})`);
+      sg.addColorStop(0.28, `rgba(255,198,118,${(0.18 * sa).toFixed(3)})`);
+      sg.addColorStop(0.65, `rgba(255,148,72,${(0.06 * sa).toFixed(3)})`);
+      sg.addColorStop(1.0, 'rgba(255,120,40,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(sf.x, sf.y, rMain, 0, Math.PI * 2); ctx.fill();
+      // Subtle horizontal anamorphic streak
+      const ag = ctx.createLinearGradient(sf.x - rMain * 1.15, sf.y, sf.x + rMain * 1.15, sf.y);
+      ag.addColorStop(0.0, 'rgba(255,220,160,0)');
+      ag.addColorStop(0.5, `rgba(255,232,184,${(0.14 * sa).toFixed(3)})`);
+      ag.addColorStop(1.0, 'rgba(255,220,160,0)');
+      ctx.fillStyle = ag;
+      ctx.fillRect(sf.x - rMain * 1.15, sf.y - 3, rMain * 2.3, 6);
+      // 2 delicate axis lens ghosts toward screen center
+      const cx = W * 0.5, cy = H * 0.5;
+      const vx = cx - sf.x, vy = cy - sf.y;
+      for (const [t, rad, col] of [[0.55, 16, 'rgba(255,212,148,'], [1.18, 28, 'rgba(180,224,255,']]) {
+        const gx = sf.x + vx * t, gy = sf.y + vy * t;
+        const gg = ctx.createRadialGradient(gx, gy, 1, gx, gy, rad);
+        gg.addColorStop(0, col + (0.12 * sa).toFixed(3) + ')');
+        gg.addColorStop(1, col + '0)');
+        ctx.fillStyle = gg;
+        ctx.beginPath(); ctx.arc(gx, gy, rad, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
     }
 
     if (window.NFSArt) {
@@ -1882,7 +2468,7 @@
         const ws = ((baseIdx + k) % track.N + track.N) % track.N;
         const pi = k + LOOK_BEHIND;
 
-        if (ws % LAMP_STEP === 0 && !(PERF.lampSkip && ((ws / LAMP_STEP) | 0) % 2 === 1) && typeof S.stageMod.buildLamp === 'function') {
+        if (ws !== 0 && ws % LAMP_STEP === 0 && !(PERF.lampSkip && ((ws / LAMP_STEP) | 0) % 2 === 1) && typeof S.stageMod.buildLamp === 'function') {
           let le = S.wsLampMap.get(ws);
           if (!le) {
             const z = getZoneForFrac(S.stageMod, ws / Math.max(1, track.N));
@@ -1895,6 +2481,7 @@
             }
             if (obj) {
               obj.userData.assignedWs = ws;
+              obj.userData.side = side;
               // Tag bright lamp bulbs so day-to-night cycle brightens them at dusk/night
               obj.traverse(ch => {
                 if (ch.isMesh && ch.material && !Array.isArray(ch.material)) {
@@ -2033,6 +2620,7 @@
       }
     } else {
       updatePoolByWorldSeg(S.lampPool, 14, (lg, ws, pi) => {
+        if (ws === 0) { lg.visible = false; return; }
         const side = ((ws / 14) | 0) % 2 === 0 ? -1 : 1;
         lg.position.set(xs[pi] + side * (ROAD_HALF_W + 1.4), ys[pi], zs[pi]);
         lg.rotation.y = yaws[pi] + (side < 0 ? 0 : Math.PI);
@@ -2219,6 +2807,120 @@
       for (; cIdx < S.chevronPool.length; cIdx++) S.chevronPool[cIdx].visible = false;
     }
 
+    // World-anchored 3D grass tufts, curbside drainage grates & slim highway reflector posts
+    if (S.tmpObj && S.activeBiome) {
+      const dummy = S.tmpObj;
+      const biome = S.activeBiome;
+      const envAhead = Math.min(PERF.tier === 'low' ? 42 : PERF.tier === 'med' ? 64 : 84, LOOK_AHEAD);
+      const envStart = camMode === 'hood' ? 0 : -4;
+      const nightTint = S.todState ? S.todState.nightFactor : 0;
+
+      // 1) Instanced grass tufts / coastal dune grass / arid scrub seated OUTSIDE districts.js concrete sidewalk (7.97..12.57m)
+      if (S.grassMesh) {
+        const cap = S.grassMesh.instanceMatrix.count;
+        const tuftStep = PERF.tier === 'low' ? 2 : 1;
+        const tuftsPerSide = PERF.tier === 'low' ? 1 : PERF.tier === 'med' ? 2 : 3;
+        const cA = S.tmpColor.setHex(biome.grass);
+        const cB = S.tmpColor2.setHex(biome.grassAlt);
+        let gi = 0;
+        const gDark = 1 - nightTint * 0.45;
+        for (let k = envStart; k <= envAhead && gi < cap; k += tuftStep) {
+          const ws = ((baseIdx + k) % track.N + track.N) % track.N;
+          // Clear start/finish gantry pillar bases
+          if (ws === 0 || ws === track.N - 1) continue;
+          const segZone = S.stageMod ? getZoneForFrac(S.stageMod, ws / Math.max(1, track.N)) : null;
+          const zoneId = segZone ? segZone.id : '';
+          const isWaterZone = zoneId === 'clifton' || zoneId === 'dodarya' || zoneId === 'hanna-lake';
+          const isGreenVerge = (S.stageObj && (S.stageObj.city === 'Murree' || S.stageObj.city === 'Quetta')) ||
+            zoneId === 'margalla' || zoneId === 'shakarparian' || zoneId === 'iqbal_park';
+          const pi = k + LOOK_BEHIND;
+          const baseX = xs[pi], baseY = ys[pi], baseZ = zs[pi];
+          const segYaw = yaws[pi];
+          for (let side = -1; side <= 1 && gi < cap; side += 2) {
+            // Never place grass on the water side (Arabian Sea / Hanna Lake)
+            if (isWaterZone && side === 1) continue;
+            for (let t = 0; t < tuftsPerSide && gi < cap; t++) {
+              const salt = side > 0 ? 19 + t * 7 : 5 + t * 11;
+              // Sparser natural outer-verge scrub in paved urban stretches; fuller on green/hill/park berms
+              if (seeded01(ws, salt + 3) < (isGreenVerge ? 0.16 : 0.48)) continue;
+              const offLat = 12.88 + seeded01(ws, salt + 1) * (isGreenVerge ? 2.85 : 2.10);
+              const offZ = (seeded01(ws, salt + 2) - 0.5) * ROAD_SEG_LEN * 0.92;
+              const sc = (isGreenVerge ? 0.78 : 0.62) + seeded01(ws, salt + 4) * 0.80;
+              const scY = sc * (0.76 + seeded01(ws, salt + 5) * 0.58);
+              // Ground strictly onto outer earth slab surface (~y - 0.08m behind 12.57m sidewalk)
+              dummy.position.set(baseX + side * offLat, baseY - 0.085, baseZ + offZ);
+              dummy.rotation.set(0, segYaw + seeded01(ws, salt + 6) * Math.PI * 2, (seeded01(ws, salt + 7) - 0.5) * 0.12);
+              dummy.scale.set(sc, scY, sc);
+              dummy.updateMatrix();
+              S.grassMesh.setMatrixAt(gi, dummy.matrix);
+              const mixT = seeded01(ws, salt + 8);
+              const br = (0.85 + seeded01(ws, salt + 9) * 0.28) * gDark;
+              cA.setRGB(
+                (cA.r + (cB.r - cA.r) * mixT) * br,
+                (cA.g + (cB.g - cA.g) * mixT) * br,
+                (cA.b + (cB.b - cA.b) * mixT) * br
+              );
+              S.grassMesh.setColorAt(gi, cA);
+              cA.setHex(biome.grass);
+              gi++;
+            }
+          }
+        }
+        S.grassMesh.count = gi;
+        S.grassMesh.instanceMatrix.needsUpdate = true;
+        if (S.grassMesh.instanceColor) S.grassMesh.instanceColor.needsUpdate = true;
+      }
+
+      // 2) Curbside iron drainage grates flush in the gutter line (urban cities)
+      if (S.grateMesh && biome.grates) {
+        const cap = S.grateMesh.instanceMatrix.count;
+        let ri = 0;
+        for (let k = envStart; k <= Math.min(58, envAhead) && ri < cap; k++) {
+          const ws = ((baseIdx + k) % track.N + track.N) % track.N;
+          if (ws === 0 || ws % 18 !== 9) continue;
+          const pi = k + LOOK_BEHIND;
+          for (let side = -1; side <= 1 && ri < cap; side += 2) {
+            dummy.position.set(xs[pi] + side * (ROAD_HALF_W - 0.42), ys[pi] + 0.024, zs[pi]);
+            dummy.rotation.set(pitches[pi], yaws[pi], 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            S.grateMesh.setMatrixAt(ri++, dummy.matrix);
+          }
+        }
+        S.grateMesh.count = ri;
+        S.grateMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // 3) Slim highway reflector delineator posts along outer berm (skipping gantry & lamp posts)
+      if (S.delinPostMesh && S.delinCapMesh) {
+        const cap = S.delinPostMesh.instanceMatrix.count;
+        let di = 0;
+        for (let k = envStart; k <= envAhead && di < cap; k++) {
+          const ws = ((baseIdx + k) % track.N + track.N) % track.N;
+          if (ws === 0 || ws % 7 !== 3 || ws % 14 === 0) continue;
+          const pi = k + LOOK_BEHIND;
+          for (let side = -1; side <= 1 && di < cap; side += 2) {
+            const x = xs[pi] + side * (ROAD_HALF_W + 1.05);
+            const y = ys[pi] - 0.04;
+            const z = zs[pi];
+            dummy.position.set(x, y + 0.44, z);
+            dummy.rotation.set(0, yaws[pi], 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            S.delinPostMesh.setMatrixAt(di, dummy.matrix);
+            dummy.position.set(x, y + 0.72, z);
+            dummy.updateMatrix();
+            S.delinCapMesh.setMatrixAt(di, dummy.matrix);
+            di++;
+          }
+        }
+        S.delinPostMesh.count = di;
+        S.delinCapMesh.count = di;
+        S.delinPostMesh.instanceMatrix.needsUpdate = true;
+        S.delinCapMesh.instanceMatrix.needsUpdate = true;
+      }
+    }
+
     // Lap-driven Day-to-Night Cycle (smooth sunset -> starlit night + sun/moon arc + emissive glow)
     if (S.todColors && S.dayNightCfg) {
       const trackLen = track.length || (track.N * segLen) || 1;
@@ -2325,6 +3027,12 @@
 
     // Dynamic weather/FX modulation from race.fx ({fog, dust, rain, gust})
     const fx = race.fx;
+    const isStageRain = !!(race.stage && race.stage.weather === 'rain');
+    const rainAmt = (fx && typeof fx.rain === 'number') ? fx.rain : (isStageRain ? 0.85 : 0);
+    S.lastRainAmt = rainAmt;
+    if (S.skyMesh && S.skyMesh.userData && S.skyMesh.userData.isAtmosphericSky && S.skyMesh.material && S.skyMesh.material.uniforms && S.skyMesh.material.uniforms.uRain) {
+      S.skyMesh.material.uniforms.uRain.value = rainAmt;
+    }
     if (fx && S.scene.fog) {
       const hazeBoost = Math.max(fx.fog || 0, (fx.dust || 0) * 0.85);
       if (S.scene.fog.isFogExp2) {
@@ -2332,26 +3040,157 @@
       } else if (S.scene.fog.isFog) {
         S.scene.fog.far = Math.max(65, S.baseFogFar / (1 + hazeBoost * 1.4));
       }
-      if (typeof fx.rain === 'number') S.rainLines.visible = fx.rain > 0.05 || (race.stage && race.stage.weather === 'rain');
+    }
+    const rainOn = rainAmt > 0.05 || isStageRain;
+    S.rainLines.visible = rainOn;
+    if (S.rainFarLines) S.rainFarLines.visible = rainOn;
+
+    // Richer wet-road specular sheen when fx.rain > 0.25 (smooth mirror-like damp asphalt!)
+    if (S.roadMat) {
+      const wet = Math.max(0, Math.min(1, (rainAmt - 0.25) / 0.65));
+      S.roadMat.roughness = S.baseRoadRoughness + (0.24 - S.baseRoadRoughness) * wet;
+      S.roadMat.metalness = S.baseRoadMetalness + (0.56 - S.baseRoadMetalness) * wet;
+      if (S.roadMat.normalMap && S.roadMat.normalScale) {
+        S.roadMat.normalScale.setScalar(S.baseRoadNormalScale * (1 - wet * 0.55));
+      }
     }
 
-    // dt-driven camera-speed monsoon rain streaks
-    if (S.rainLines.visible && !paused) {
+    // dt-driven multi-depth angled monsoon rain streaks (close fast + far misty curtain)
+    const gustX = fx && typeof fx.gust === 'number' ? fx.gust * 16 : (isStageRain ? -2.2 : 0);
+    if (rainOn && !paused) {
+      const slantX = (gustX * 0.032) - 0.16;
       const arr = S.rainLines.geometry.attributes.position.array;
-      const drop = 56 * stepDt, rush = (18 + (p.speed || 0) * 0.45) * stepDt;
-      const gustX = fx && typeof fx.gust === 'number' ? fx.gust * 16 * stepDt : 0;
+      const drop = (52 + rainAmt * 16) * stepDt, rush = (18 + (p.speed || 0) * 0.45) * stepDt;
+      const gustDx = gustX * stepDt;
       for (let i = 0; i < arr.length; i += 6) {
-        arr[i] += gustX; arr[i + 3] += gustX;
-        arr[i + 1] -= drop; arr[i + 4] -= drop;
-        arr[i + 2] -= rush; arr[i + 5] -= rush;
+        arr[i] += gustDx; arr[i + 3] = arr[i] + slantX;
+        arr[i + 1] -= drop; arr[i + 4] = arr[i + 1] - 1.55;
+        arr[i + 2] -= rush; arr[i + 5] = arr[i + 2] - 0.65;
         if (arr[i + 1] < 0 || arr[i + 2] < -10) {
-          const y = 22 + Math.random() * 6, z = 45 + Math.random() * 35;
-          arr[i + 1] = y; arr[i + 4] = y - 1.5;
+          const x = (Math.random() - 0.5) * 65, y = 22 + Math.random() * 6, z = 45 + Math.random() * 35;
+          arr[i] = x; arr[i + 3] = x + slantX;
+          arr[i + 1] = y; arr[i + 4] = y - 1.55;
           arr[i + 2] = z; arr[i + 5] = z - 0.65;
         }
       }
       S.rainLines.geometry.attributes.position.needsUpdate = true;
       S.rainLines.position.set(targetPx, 0, 0);
+      S.rainLines.material.opacity = Math.min(0.72, 0.25 + rainAmt * 0.46);
+
+      if (S.rainFarLines) {
+        const farr = S.rainFarLines.geometry.attributes.position.array;
+        const fDrop = (36 + rainAmt * 10) * stepDt, fRush = (10 + (p.speed || 0) * 0.25) * stepDt;
+        const fSlant = slantX * 1.45;
+        for (let i = 0; i < farr.length; i += 6) {
+          farr[i] += gustDx * 0.6; farr[i + 3] = farr[i] + fSlant;
+          farr[i + 1] -= fDrop; farr[i + 4] = farr[i + 1] - 2.6;
+          farr[i + 2] -= fRush; farr[i + 5] = farr[i + 2] - 0.45;
+          if (farr[i + 1] < -2 || farr[i + 2] < 4) {
+            const x = (Math.random() - 0.5) * 110, y = 28 + Math.random() * 8, z = 72 + Math.random() * 58;
+            farr[i] = x; farr[i + 3] = x + fSlant;
+            farr[i + 1] = y; farr[i + 4] = y - 2.6;
+            farr[i + 2] = z; farr[i + 5] = z - 0.45;
+          }
+        }
+        S.rainFarLines.geometry.attributes.position.needsUpdate = true;
+        S.rainFarLines.position.set(targetPx * 0.6, 0, 0);
+        S.rainFarLines.material.opacity = Math.min(0.38, 0.14 + rainAmt * 0.22);
+      }
+    }
+
+    // Wet-road puddle splash rings ahead of the car during rain
+    if (S.splashPool && S.splashPool.length) {
+      const showSplash = rainAmt > 0.20 || isStageRain;
+      const rushM = ((p.speed || 0) / 3.6) * (paused ? 0 : stepDt);
+      for (let i = 0; i < S.splashPool.length; i++) {
+        const sp = S.splashPool[i];
+        if (!showSplash) { sp.mesh.visible = false; continue; }
+        if (!paused) {
+          sp.life += sp.speed * stepDt;
+          sp.dist -= rushM;
+          if (sp.life >= 1 || sp.dist < 1.2) {
+            sp.life = sp.life >= 1 ? sp.life - 1 : 0;
+            sp.dist = 14 + Math.random() * 34;
+            sp.lat = (Math.random() - 0.5) * 1.72;
+            sp.rad = 0.45 + Math.random() * 0.65;
+          }
+        }
+        const fBuf = LOOK_BEHIND + sp.dist / ROAD_SEG_LEN;
+        if (fBuf < 1 || fBuf >= TOTAL_SEGS - 1) { sp.mesh.visible = false; continue; }
+        const pi = Math.floor(fBuf), pf = fBuf - pi;
+        const sc = sp.rad * (0.28 + sp.life * 1.45);
+        sp.mesh.visible = true;
+        sp.mesh.position.set(
+          xs[pi] + (xs[pi + 1] - xs[pi]) * pf + sp.lat * ROAD_HALF_W * 0.90,
+          ys[pi] + (ys[pi + 1] - ys[pi]) * pf + 0.048,
+          zs[pi] + (zs[pi + 1] - zs[pi]) * pf
+        );
+        sp.mesh.scale.set(sc, 1, sc);
+        sp.mesh.material.opacity = (1 - sp.life) * Math.min(0.68, rainAmt * 0.72);
+      }
+    }
+
+    // Floating golden dust motes (Peshawar, Quetta, Karachi sunset / dynamic fx.dust)
+    if (S.dustPoints && S.activeBiome) {
+      const dustLvl = Math.max(fx && fx.dust ? fx.dust : 0, (S.activeBiome.dust ? (1 - (S.todState.nightFactor || 0)) * 0.75 : 0));
+      S.dustPoints.visible = dustLvl > 0.10 && !rainOn;
+      if (S.dustPoints.visible) {
+        S.dustPoints.material.opacity = Math.min(0.58, dustLvl * 0.52);
+        const da = S.dustPoints.geometry.attributes.position.array;
+        const ds = S.dustSeeds;
+        const tSec = (now || 0) * 0.001;
+        for (let i = 0; i < da.length; i += 3) {
+          da[i] = ds[i] + Math.sin(tSec * 0.55 + i) * 2.2;
+          da[i + 1] = ds[i + 1] + Math.cos(tSec * 0.38 + i * 0.7) * 0.9;
+          da[i + 2] = ((ds[i + 2] - ((S.totalZ * 0.55) % 68)) + 68) % 68 + 2;
+        }
+        S.dustPoints.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    // Twinkling twilight fireflies along lush verdant shoulders (Murree, Islamabad, Lahore)
+    if (S.fireflyPoints && S.activeBiome) {
+      const nf = S.todState ? S.todState.nightFactor : 0;
+      const showFf = S.activeBiome.fireflies && nf > 0.24 && !rainOn;
+      S.fireflyPoints.visible = showFf;
+      if (showFf) {
+        const tSec = (now || 0) * 0.001;
+        S.fireflyPoints.material.opacity = Math.min(0.75, (nf - 0.24) * 1.1) * (0.72 + Math.sin(tSec * 2.6) * 0.28);
+        const fa = S.fireflyPoints.geometry.attributes.position.array;
+        const fs = S.fireflySeeds;
+        for (let i = 0; i < fa.length; i += 3) {
+          fa[i] = fs[i] + Math.sin(tSec * 1.1 + i) * 1.4;
+          fa[i + 1] = fs[i + 1] + Math.sin(tSec * 1.8 + i * 1.3) * 0.55;
+          fa[i + 2] = ((fs[i + 2] - ((S.totalZ * 0.65) % 58)) + 58) % 58 + 3;
+        }
+        S.fireflyPoints.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    // Drifting translucent valley mist wisps (Murree valleys & dense fog)
+    if (S.mistPool && S.mistPool.length && S.activeBiome) {
+      const mistLvl = Math.max(S.activeBiome.mist ? 0.68 : 0, fx && fx.fog ? fx.fog : 0, isStageRain ? 0.35 : 0);
+      if (mistLvl <= 0.12) {
+        for (let i = 0; i < S.mistPool.length; i++) S.mistPool[i].mesh.visible = false;
+      } else {
+        const tSec = (now || 0) * 0.001;
+        S.mistMat.opacity = Math.min(0.28, mistLvl * 0.26);
+        if (S.scene.fog && S.scene.fog.color) S.mistMat.color.copy(S.scene.fog.color).lerp(S.todColors.hemiDay, 0.35);
+        for (let i = 0; i < S.mistPool.length; i++) {
+          const mp = S.mistPool[i];
+          const zRel = ((mp.baseZ - ((S.totalZ * 0.42) % 124)) + 124) % 124 + 12;
+          const fBuf = LOOK_BEHIND + zRel / ROAD_SEG_LEN;
+          if (fBuf < 2 || fBuf >= TOTAL_SEGS - 1) { mp.mesh.visible = false; continue; }
+          const pi = Math.floor(fBuf), pf = fBuf - pi;
+          mp.mesh.visible = true;
+          mp.mesh.position.set(
+            xs[pi] + (xs[pi + 1] - xs[pi]) * pf + mp.side * (mp.offX + Math.sin(tSec * 0.22 + mp.phase) * 3.5),
+            ys[pi] + (ys[pi + 1] - ys[pi]) * pf + mp.offY + Math.cos(tSec * 0.18 + mp.phase) * 0.7,
+            zs[pi] + (zs[pi + 1] - zs[pi]) * pf
+          );
+          mp.mesh.lookAt(S.camera.position);
+        }
+      }
     }
 
     // Frame-rate independent exponential camera damping (car-relative FOV speed rush!)
@@ -2417,6 +3256,67 @@
         }
       }
       S.rivalPips = projected;
+    }
+
+    // Subtle warm additive glow halos around closest visible streetlamps at dusk/night
+    if (S.lampHaloPool && S.lampHaloPool.length) {
+      const nf = S.todState ? S.todState.nightFactor : 0;
+      if (nf <= 0.14) {
+        for (let i = 0; i < S.lampHaloPool.length; i++) S.lampHaloPool[i].visible = false;
+      } else {
+        S.lampHaloMat.opacity = Math.min(0.36, (nf - 0.14) * 0.48);
+        const lampSrc = S.stageMod ? S.visibleLamps : S.lampPool;
+        let hi = 0;
+        for (let i = 0; i < lampSrc.length && hi < S.lampHaloPool.length; i++) {
+          const lm = lampSrc[i];
+          if (!lm || !lm.visible || lm.position.z < -2 || lm.position.z > 125) continue;
+          // Follow exact rotated lamp arm offset (+1.15m local X) so halos lock onto luminaires on curves!
+          const ry = lm.rotation.y || 0;
+          const halo = S.lampHaloPool[hi++];
+          halo.visible = true;
+          halo.position.set(
+            lm.position.x + Math.cos(ry) * 1.15,
+            lm.position.y + 5.85,
+            lm.position.z - Math.sin(ry) * 1.15
+          );
+          halo.lookAt(S.camera.position);
+        }
+        for (; hi < S.lampHaloPool.length; hi++) S.lampHaloPool[hi].visible = false;
+      }
+    }
+
+    // Project golden sun flare screen coordinates (fades at dusk/night & skips behind hills!)
+    S.sunScreen = null;
+    if (S.dayNightCfg && !isStageRain) {
+      const phase = S.todState ? S.todState.progress : 0.25;
+      const nf = S.todState ? S.todState.nightFactor : 0;
+      const isAtmoSky = !!(S.skyMesh && S.skyMesh.userData && S.skyMesh.userData.isAtmosphericSky);
+      const sunAngle = (phase / 0.74) * Math.PI;
+      const sunY = Math.sin(Math.min(Math.PI, sunAngle)) * 185 - 24;
+      const sunX = -Math.cos(Math.min(Math.PI, sunAngle)) * 180 + (isAtmoSky ? 0 : Math.sin(S.skyYaw) * 60);
+      if (sunY > 4 && nf < 0.72) {
+        S.tmpVec.set(sunX, sunY, 410).project(S.camera);
+        if (S.tmpVec.z > -1 && S.tmpVec.z < 1) {
+          const fx2 = (S.tmpVec.x * 0.5 + 0.5) * w;
+          const fy2 = (-S.tmpVec.y * 0.5 + 0.5) * h;
+          if (fx2 >= -80 && fx2 <= w + 80 && fy2 >= -60 && fy2 <= h * 0.75) {
+            // Check highest hill crest elevation angle along the visible road ahead
+            const sunElev = sunY / Math.max(1, Math.hypot(sunX, 410));
+            let blocked = false;
+            const camY = S.camera.position.y;
+            for (let k = LOOK_BEHIND + 4; k <= TOTAL_SEGS; k += 4) {
+              const dz = Math.max(1, zs[k] - S.camera.position.z);
+              if ((ys[k] + 2.2 - camY) / dz > sunElev) { blocked = true; break; }
+            }
+            if (!blocked) {
+              const rainFade = Math.max(0, 1 - rainAmt * 1.4);
+              const edgeFade = Math.max(0, Math.min(1, 1 - Math.abs(S.tmpVec.x) * 0.55));
+              const duskWarm = Math.max(0, 1 - nf * 1.45);
+              S.sunScreen = { x: fx2, y: fy2, alpha: duskWarm * rainFade * edgeFade * (sunY < 28 ? sunY / 28 : 1) };
+            }
+          }
+        }
+      }
     }
 
     // Project actual 3D exhaust tip onto 2D overlay screen coords
