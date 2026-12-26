@@ -798,9 +798,18 @@
         k.includes('shrine') || k.includes('gazebo') || k.includes('hut') || k.includes('shelter')) {
       return ROAD_HALF_W + 7.6 + ((ws * 7) % 3);
     }
-    if (k === 'overheadbanner') return S.stageObj.id === 'murree' ? 13.1 : 9.24;
-    if (k.includes('stall') || k.includes('wall') || k.includes('cliff') || k.includes('rock') || k.includes('pillar')) {
-      return ROAD_HALF_W + 6.2 + ((ws * 5) % 3);
+    if (k === 'overheadbanner') {
+      const sid = S.stageObj && S.stageObj.id;
+      return sid === 'murree' ? 13.1 : sid === 'quetta' ? 11.4 : 9.4;
+    }
+    if (k.includes('cliff')) {
+      return ROAD_HALF_W + 9.4 + ((ws * 5) % 3);
+    }
+    if (k.includes('wire') || k.includes('lanternarch') || k.includes('pennants')) {
+      return ROAD_HALF_W + 5.2 + ((ws * 3) % 2);
+    }
+    if (k.includes('stall') || k.includes('wall') || k.includes('rock') || k.includes('pillar')) {
+      return ROAD_HALF_W + 6.4 + ((ws * 5) % 3);
     }
     if (k.includes('barrier') || k.includes('sign') || k.includes('cart') || k.includes('beacon') || k.includes('lamp')) {
       return ROAD_HALF_W + 3.6 + ((ws * 3) % 2);
@@ -813,7 +822,29 @@
 
   function isSpanningProp(kind) {
     const k = String(kind || '').toLowerCase();
-    return k === 'wire' || k === 'lanternarch' || k === 'pennants' || k.includes('bunting');
+    // Utility poles ('wire'), narrow arches ('lanternarch'), and 'pennants'
+    // have ground poles inside ±4.5m and MUST sit off-road on the shoulders.
+    return k.includes('bunting');
+  }
+
+  // Push any roadside prop outward once at build time if a low ground mesh (<3.8m)
+  // would otherwise intrude onto the asphalt/curb (|x| < ROAD_HALF_W + 0.55).
+  function ensureRoadClearance(obj, side, baseOff, yaw) {
+    if (!obj || !window.THREE) return baseOff;
+    const minClear = ROAD_HALF_W + 0.55;
+    obj.position.set(baseOff, 0, 0);
+    obj.rotation.y = yaw || 0;
+    obj.updateMatrixWorld(true);
+    const box = new window.THREE.Box3();
+    let push = 0;
+    obj.traverse(ch => {
+      if (!ch.isMesh) return;
+      box.setFromObject(ch);
+      if (box.min.y >= 3.8) return;
+      if (side < 0 && box.max.x > -minClear) push = Math.max(push, box.max.x + minClear);
+      if (side > 0 && box.min.x < minClear) push = Math.max(push, minClear - box.min.x);
+    });
+    return baseOff + (side < 0 ? -push : push);
   }
 
   function buildBackdropFallback(zone, seed, side, stage) {
@@ -2529,17 +2560,21 @@
               S.scene.add(rightObj);
             }
             const lk = String(leftKind).toLowerCase(), rk = String(rightKind).toLowerCase();
+            const lYaw = leftSpan ? 0 : (lk.includes('dhaba') ? -Math.PI / 2 : 0);
+            const rYaw = rightSpan ? 0 : (rk.includes('dhaba') ? Math.PI / 2 : 0);
+            const rawLOff = leftSpan ? 0 : -propOffsetForKind(leftKind, ws);
+            const rawROff = rightSpan ? 0 : propOffsetForKind(rightKind, ws + 3);
             pe = {
               left: leftObj,
               leftKind,
               leftSpan,
-              leftOff: leftSpan ? 0 : -propOffsetForKind(leftKind, ws),
-              leftYaw: leftSpan ? 0 : (lk.includes('dhaba') ? -Math.PI / 2 : 0),
+              leftOff: leftSpan ? 0 : ensureRoadClearance(leftObj, -1, rawLOff, lYaw),
+              leftYaw: lYaw,
               right: rightObj,
               rightKind,
               rightSpan,
-              rightOff: rightSpan ? 0 : propOffsetForKind(rightKind, ws + 3),
-              rightYaw: rightSpan ? 0 : (rk.includes('dhaba') ? Math.PI / 2 : 0)
+              rightOff: !rightObj ? 0 : (rightSpan ? 0 : ensureRoadClearance(rightObj, 1, rawROff, rYaw)),
+              rightYaw: rYaw
             };
             S.wsPropMap.set(ws, pe);
           }
