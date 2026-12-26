@@ -1367,65 +1367,56 @@
     const inner = rawScene.clone(true);
     root.add(inner);
 
-    // GLTF cloning shares materials by default.  Clone and tint only obvious
-    // painted panels so selecting a paint swatch never changes another car's
-    // GLB, nor accidentally tints tyres, lamps, glass or chrome.
+    // GLTF cloning shares materials by default. Repaint STRICTLY each car's
+    // verified body-paint material (exact material-name whitelist) so bumpers,
+    // trim, leather cabins, glass, tyres, chrome, lamps, plates, and full-car
+    // photo-atlas textures NEVER get tinted when picking a paint swatch.
+    const CAR_BODY_MATS = {
+      accord:   ['Plane023plane0251Mtl'],
+      bolan:    ['S_Boya'],
+      city95:   ['Body'],
+      civic95:  ['MI_CarPaint_LightBlue_CC_FinalCar_Combined_v4'],
+      civic96:  ['Body_MAT'],
+      e30:      ['Body'],
+      fx:       ['Car_suface'],
+      hilux:    ['material_8_16'],
+      khyber:   ['Body_Rusty'],
+      lancer:   ['LancerMI_1220040001_170'],
+      merc70:   ['carpaint'],
+      potohar:  ['bleu'],
+      sunny:    ['carpaint'],
+      w123:     ['carpaint']
+    };
+    // Clear baked colored albedo map on cars whose body material has a strong
+    // non-white base tint (e.g. civic95 light-blue) so Red/Gold/Green stay pure.
+    const CLEAR_MAP_ON_PAINT = new Set(['civic95']);
     const paintHex = colorHex || (car && car.colors && car.colors[0]);
-    if (paintHex) {
+    const carIdStr = String(car && car.id || '');
+    const allowedMats = paintHex ? CAR_BODY_MATS[carIdStr] : null;
+    if (paintHex && allowedMats && allowedMats.length) {
       const paint = new THREE.Color(paintHex);
       if (paint.convertSRGBToLinear) paint.convertSRGBToLinear();
-      const bodyRE = /body|paint|boya|panel|door|hood|bonnet|roof|fender|wing|exterior/i;
-      const skipRE = /glass|window|wheel|rim|tire|tyre|lamp|light|chrome|mirror|seat|interior|bumper|plate|car_texture|atlas/i;
-      let paintedAny = false;
+      const matSet = new Set(allowedMats);
+      // Note: cars with single-atlas/photo-mapped bodies (audi100, corolla, starlet,
+      // mehran, margalla, swift, pajero) are intentionally excluded so picking a
+      // swatch never tints their windows, tyres, plates, or grille.
       inner.traverse((o) => {
         if (!o.isMesh || !o.material) return;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
-        const label = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
-        if (skipRE.test(label) || !bodyRE.test(label)) return;
+        let touched = false;
         const painted = mats.map((mat) => {
           if (!mat || !mat.color || !mat.clone) return mat;
-          // Preserve baked photo-atlas textures (e.g. Mehran/Starlet/Margalla liveries)
-          // while still repainting solid/flat-color body materials like carpaint/Body_Rusty/S_Boya.
-          if (mat.map && /mehran|starlet|margalla|potohar|fx|corolla|audi100|civic95|swift/.test(String(car && car.id || ''))) return mat;
+          if (!matSet.has(mat.name)) return mat;
+          touched = true;
           const clone = mat.clone();
+          if (CLEAR_MAP_ON_PAINT.has(carIdStr) && clone.map) clone.map = null;
           clone.color.copy(paint);
           if (clone.metalness !== undefined) clone.metalness = Math.max(0.26, clone.metalness || 0.0);
           if (clone.roughness !== undefined) clone.roughness = Math.min(0.32, Math.max(0.14, clone.roughness || 0.22));
-          paintedAny = true;
           return clone;
         });
-        o.material = Array.isArray(o.material) ? painted : painted[0];
+        if (touched) o.material = Array.isArray(o.material) ? painted : painted[0];
       });
-      // Fallback for GLBs with generic names (e.g. Object_12 on audi100/pajero):
-      // tint the highest-vertex opaque non-glass/non-wheel/non-chrome mesh.
-      if (!paintedAny) {
-        let bestMesh = null, bestVerts = 0;
-        inner.traverse((o) => {
-          if (!o.isMesh || !o.material || !o.geometry) return;
-          const mats = Array.isArray(o.material) ? o.material : [o.material];
-          const label = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
-          if (skipRE.test(label)) return;
-          const mat = mats[0];
-          if (!mat || !mat.color || !mat.clone || mat.transparent) return;
-          if (mat.metalness !== undefined && mat.metalness >= 0.88) return;
-          const luma = mat.color.r * 0.299 + mat.color.g * 0.587 + mat.color.b * 0.114;
-          if (luma <= 0.10) return;
-          const verts = o.geometry.attributes && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0;
-          if (verts > bestVerts) { bestVerts = verts; bestMesh = o; }
-        });
-        if (bestMesh) {
-          const mats = Array.isArray(bestMesh.material) ? bestMesh.material : [bestMesh.material];
-          const painted = mats.map((mat) => {
-            if (!mat || !mat.color || !mat.clone) return mat;
-            const clone = mat.clone();
-            clone.color.copy(paint);
-            if (clone.metalness !== undefined) clone.metalness = Math.max(0.24, clone.metalness || 0.0);
-            if (clone.roughness !== undefined) clone.roughness = Math.min(0.34, Math.max(0.16, clone.roughness || 0.24));
-            return clone;
-          });
-          bestMesh.material = Array.isArray(bestMesh.material) ? painted : painted[0];
-        }
-      }
     }
 
     // Detect our bespoke Blender GLBs BEFORE any legacy community-GLB cleanup so
