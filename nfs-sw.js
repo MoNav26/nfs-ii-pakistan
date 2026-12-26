@@ -7,7 +7,7 @@
  * service-worker rejection.
  */
 const CACHE_PREFIX = 'nfs2pk-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v32`;
+const CACHE_NAME = `${CACHE_PREFIX}v33`;
 const GAME_ROOT = new URL(self.registration.scope);
 
 const shellPath = path => new URL(path, GAME_ROOT).toString();
@@ -18,6 +18,8 @@ const SHELL = [
   './manifest.webmanifest',
   './assets/app-icon.svg',
   './vendor/three.min.js',
+  './vendor/peerjs.min.js',
+  './vendor/multiplayer.js',
   './vendor/meshopt_decoder.js',
   './vendor/GLTFLoader.js',
   './vendor/three-shaders.js',
