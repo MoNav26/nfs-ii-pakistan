@@ -1049,7 +1049,7 @@
         }
 
         // ---- Logically Architected Pakistani Buildings (set well behind 12.57m sidewalk) ----
-        const urbanBldg = !vista && !water && !rural && offset % 6 === 0 && seed % 5 !== 1;
+        const urbanBldg = !vista && !water && !rural && offset % 6 === 0 && seed % 3 !== 1;
         const murreeRuralLodge = hill && rural && !vista && !water && offset % 18 === 0 && seed % 2 === 0;
         const quettaRuralCompound = dry && rural && !vista && !water && (zone === 'urak-valley' || zone === 'koh-e-murdar') && offset % 24 === 0;
 

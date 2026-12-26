@@ -18,6 +18,11 @@
       ['karachi_clifton_apt', 'karachi_clifton_apt.glb'],
       ['karachi_saddar_arcade', 'karachi_saddar_arcade.glb'],
       ['karachi_lamp', 'karachi_lamp.glb'],
+      ['gb_big_apt', 'gb_big_apt.glb'],
+      ['gb_small_apt', 'gb_small_apt.glb'],
+      ['gb_bank', 'gb_bank.glb'],
+      ['gb_shops', 'gb_shops.glb'],
+      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_palm', 'tree_palm.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
@@ -25,12 +30,21 @@
       ['lahore_minar', 'lahore_minar.glb'],
       ['lahore_badshahi', 'lahore_badshahi.glb'],
       ['lahore_mall_brick', 'lahore_mall_brick.glb'],
+      ['gb_market', 'gb_market.glb'],
+      ['gb_shops', 'gb_shops.glb'],
+      ['gb_bank', 'gb_bank.glb'],
+      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
+      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_neem', 'tree_neem.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
     islamabad: [
       ['islamabad_faisal', 'islamabad_faisal.glb'],
       ['islamabad_blue_area', 'islamabad_blue_area.glb'],
+      ['gb_big_apt', 'gb_big_apt.glb'],
+      ['gb_small_apt', 'gb_small_apt.glb'],
+      ['gb_bank', 'gb_bank.glb'],
+      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_neem', 'tree_neem.glb'],
       ['tree_pine', 'tree_pine.glb'],
       ['bush_cluster', 'bush_cluster.glb']
@@ -38,12 +52,20 @@
     peshawar: [
       ['peshawar_bab_khyber', 'peshawar_bab_khyber.glb'],
       ['peshawar_jharoka', 'peshawar_jharoka.glb'],
+      ['gb_market', 'gb_market.glb'],
+      ['gb_shops', 'gb_shops.glb'],
+      ['gb_kacha_ghar', 'gb_kacha_ghar.glb'],
+      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_olive', 'tree_olive.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
     quetta: [
       ['quetta_fort', 'quetta_fort.glb'],
       ['quetta_compound', 'quetta_compound.glb'],
+      ['gb_kacha_ghar', 'gb_kacha_ghar.glb'],
+      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
+      ['gb_water_tower', 'gb_water_tower.glb'],
+      ['gb_masjid', 'gb_masjid.glb'],
       ['tree_olive', 'tree_olive.glb'],
       ['tree_palm', 'tree_palm.glb'],
       ['bush_cluster', 'bush_cluster.glb']
@@ -51,6 +73,9 @@
     murree: [
       ['murree_gpo', 'murree_gpo.glb'],
       ['murree_cottage', 'murree_cottage.glb'],
+      ['gb_pakka_ghar', 'gb_pakka_ghar.glb'],
+      ['gb_shops', 'gb_shops.glb'],
+      ['gb_water_tower', 'gb_water_tower.glb'],
       ['tree_pine', 'tree_pine.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ]
@@ -92,12 +117,12 @@
   };
 
   const BACKDROP_MAP = {
-    karachi:   ['karachi_clifton_apt', 'karachi_saddar_arcade'],
-    lahore:    ['lahore_mall_brick'],
-    islamabad: ['islamabad_blue_area'],
-    peshawar:  ['peshawar_jharoka'],
-    quetta:    ['quetta_compound'],
-    murree:    ['murree_cottage', 'murree_gpo']
+    karachi:   ['karachi_clifton_apt', 'karachi_saddar_arcade', 'gb_big_apt', 'gb_small_apt', 'gb_bank', 'gb_shops', 'gb_masjid'],
+    lahore:    ['lahore_mall_brick', 'gb_market', 'gb_shops', 'gb_bank', 'gb_pakka_ghar', 'gb_masjid'],
+    islamabad: ['islamabad_blue_area', 'gb_big_apt', 'gb_small_apt', 'gb_bank', 'gb_masjid'],
+    peshawar:  ['peshawar_jharoka', 'gb_market', 'gb_shops', 'gb_kacha_ghar', 'gb_masjid'],
+    quetta:    ['quetta_compound', 'gb_kacha_ghar', 'gb_pakka_ghar', 'gb_water_tower', 'gb_masjid'],
+    murree:    ['murree_cottage', 'murree_gpo', 'gb_pakka_ghar', 'gb_shops', 'gb_water_tower']
   };
 
   function getLoader() {
@@ -156,7 +181,7 @@
       if (LOADING.has(key)) return LOADING.get(key);
       const p = new Promise(resolve => {
         loader.load(
-          BASE + file + '?v=30',
+          BASE + file + '?v=37',
           gltf => {
             try {
               const norm = normalizeScene(gltf.scene, key);

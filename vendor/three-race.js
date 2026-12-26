@@ -878,9 +878,11 @@
     const THREE = window.THREE;
     const zid = String((zone && zone.id) || '').toLowerCase();
     const sid = String((stage && stage.id) || '').toLowerCase();
-    // Preserve natural coastal sea, lake, canal, park & cliff backdrops
-    const isNatural = /clifton|dodarya|hanna|iqbal|bolan|urak|koh|daman|margalla|nathia|expressway|galiyat|ridge|valley/.test(zid);
-    if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 3 === 0)) {
+    // Preserve natural coastal sea, lake & cliff backdrops ONLY on the sea/water side (side > 0);
+    // allow real Blender & Gaon Banao 3D buildings on the city side (side < 0)!
+    const isSeaSide = /clifton|dodarya|hanna/.test(zid) && side > 0;
+    const isNatural = isSeaSide || /iqbal|bolan|urak|koh|daman|margalla|nathia|expressway|galiyat|ridge|valley/.test(zid);
+    if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 2 === 0)) {
       const glb = window.NFSEnvModels.getBackdrop(sid, seed);
       if (glb) {
         // Rotate inner model so -Z front faces inward (+X on left/-1, -X on right/+1)
@@ -2652,9 +2654,9 @@
             S.scene.add(rightBd);
             be = {
               left: leftBd,
-              leftOff: -(ROAD_HALF_W + 14.5 + ((ws * 5) % 7)),
+              leftOff: -(ROAD_HALF_W + 11.2 + ((ws * 5) % 5)),
               right: rightBd,
-              rightOff: ROAD_HALF_W + 14.5 + (((ws + 3) * 5) % 7)
+              rightOff: ROAD_HALF_W + 11.2 + (((ws + 3) * 5) % 5)
             };
             S.wsBackdropMap.set(ws, be);
           }

@@ -2,3 +2,6 @@
 screenshots/
 .DS_Store
 Thumbs.db
+
+tools/blender/gb_raw/
+
