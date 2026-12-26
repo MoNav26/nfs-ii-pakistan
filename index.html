@@ -6855,7 +6855,7 @@ html.colorblind-hud .hud-assist.warn { border-color: #f0e442 !important; backgro
 
             <section class="opt-group">
               <h3>Graphics &amp; Quality</h3>
-              <p class="opt-note">Adaptive tier for phone or desktop.</p>
+              <p class="opt-note">Max 1080p internal resolution (auto-scaled for performance).</p>
               <div class="opt-row" role="group" aria-label="Quality tier">
                 <button type="button" class="opt-btn on" data-opt="quality" data-value="auto" value="auto">Auto</button>
                 <button type="button" class="opt-btn" data-opt="quality" data-value="low" value="low">Low</button>
@@ -12806,7 +12806,7 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/three-shaders.js?v=42"></script>
 <script src="./vendor/three-postfx.js?v=15"></script>
 <script src="./vendor/car-models.js?v=52"></script>
-<script src="./vendor/three-showroom.js?v=52"></script>
+<script src="./vendor/three-showroom.js?v=53"></script>
 <script src="./vendor/tracks/karachi.js?v=52"></script>
 <script src="./vendor/tracks/lahore.js?v=43"></script>
 <script src="./vendor/tracks/islamabad.js?v=21"></script>
@@ -12821,7 +12821,7 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/people-models.js?v=31"></script>
 <script src="./vendor/street-life.js?v=31"></script>
 <script src="./vendor/env-models.js?v=52"></script>
-<script src="./vendor/three-race.js?v=52"></script>
+<script src="./vendor/three-race.js?v=53"></script>
   <script>
 
 /* ============================================================
@@ -12866,11 +12866,12 @@ window.NFS_CAR_PHOTOS = {};
   let W = 0, H = 0, DPR = 1;
 
   function resize() {
-    DPR = clamp(window.devicePixelRatio || 1, 1, HANDHELD ? 1.5 : 2);
     const vv = window.visualViewport;
     const vvUsable = vv && vv.width >= 280 && vv.height >= 220;
     W = Math.max(320, Math.round(vvUsable ? vv.width : window.innerWidth));
     H = Math.max(240, Math.round(vvUsable ? vv.height : window.innerHeight));
+    const max1080 = Math.min((H > W ? 1080 : 1920) / W, (H > W ? 1920 : 1080) / H);
+    DPR = Math.floor(Math.min(clamp(window.devicePixelRatio || 1, 1, HANDHELD ? 1.5 : 2), max1080) * 1000) / 1000;
     bgCanvas.width = Math.round(W * DPR);
     bgCanvas.height = Math.round(H * DPR);
     bgCanvas.style.width = W + 'px';

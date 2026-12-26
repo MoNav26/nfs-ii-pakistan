@@ -158,7 +158,12 @@
         powerPreference: isMob ? 'default' : 'high-performance',
         failIfMajorPerformanceCaveat: false
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMob ? 1.25 : 2));
+      const maxW = (window.innerHeight > window.innerWidth) ? 1080 : 1920;
+      const maxH = (window.innerHeight > window.innerWidth) ? 1920 : 1080;
+      const w0 = Math.max(1, hostEl.clientWidth || 640);
+      const h0 = Math.max(1, hostEl.clientHeight || 360);
+      const fit1080 = Math.min(maxW / w0, maxH / h0);
+      renderer.setPixelRatio(Math.floor(Math.min(window.devicePixelRatio || 1, fit1080, isMob ? 1.5 : 2) * 1000) / 1000);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.22;
@@ -557,6 +562,9 @@
     const h = Math.max(1, hostEl.clientHeight || 360);
     if (w !== STATE.lastW || h !== STATE.lastH) {
       STATE.lastW = w; STATE.lastH = h;
+      const isMobR = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      const fit1080R = Math.min((h > w ? 1080 : 1920) / w, (h > w ? 1920 : 1080) / h);
+      STATE.renderer.setPixelRatio(Math.floor(Math.min(window.devicePixelRatio || 1, fit1080R, isMobR ? 1.5 : 2) * 1000) / 1000);
       STATE.renderer.setSize(w, h, false);
       STATE.camera.aspect = w / h;
       STATE.camera.updateProjectionMatrix();

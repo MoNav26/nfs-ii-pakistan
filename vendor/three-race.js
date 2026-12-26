@@ -1075,14 +1075,14 @@
 
   // ---------- Performance: device tier, adaptive resolution, shared resources ----------
   const PERF = {
-    tier: 'med', resScale: 1, minScale: 0.55, ahead: 1, lampSkip: false, skyDetail: 64,
+    tier: 'med', resScale: 1, minScale: 0.67, ahead: 1, lampSkip: false, skyDetail: 64,
     ft: new Float32Array(60), fti: 0, ftn: 0, lastT: 0, lastChange: 0, evalCount: 0, floorStrikes: 0, fps: 0,
     dprCap: 1.5
   };
   const TIER_CFG = {
     low:  { dprCap: 1.0,  ahead: 0.5,  lampSkip: true,  propStep: 9, backdropStep: 16, skyDetail: 20, fogMul: 1.3, aa: false },
-    med:  { dprCap: 1.25, ahead: 0.78, lampSkip: false, propStep: 7, backdropStep: 12, skyDetail: 36, fogMul: 1.1, aa: false },
-    high: { dprCap: 1.5,  ahead: 1.0,  lampSkip: false, propStep: 6, backdropStep: 12, skyDetail: 64, fogMul: 1.0, aa: true }
+    med:  { dprCap: 1.5,  ahead: 0.78, lampSkip: false, propStep: 7, backdropStep: 12, skyDetail: 36, fogMul: 1.1, aa: false },
+    high: { dprCap: 2.0,  ahead: 1.0,  lampSkip: false, propStep: 6, backdropStep: 12, skyDetail: 64, fogMul: 1.0, aa: true }
   };
   function applyTier(t) {
     PERF.tier = t;
@@ -1110,10 +1110,22 @@
     } catch (e) { /* ignore */ }
     return score <= 1 ? 'low' : score <= 3 ? 'med' : 'high';
   }
-  function effectiveDpr() {
+  function fit1080Dpr(w, h) {
+    const cw = Math.max(1, w || window.innerWidth || 1280);
+    const ch = Math.max(1, h || window.innerHeight || 720);
+    const maxW = ch > cw ? 1080 : 1920;
+    const maxH = ch > cw ? 1920 : 1080;
+    return Math.min(maxW / cw, maxH / ch);
+  }
+  function effectiveDpr(w, h) {
     const dev = window.devicePixelRatio || 1;
-    const cap = Math.min(dev, S.isMob ? Math.min(1.15, PERF.dprCap) : PERF.dprCap);
-    return Math.max(0.5, Math.round(cap * PERF.resScale * 20) / 20);
+    const max1080 = fit1080Dpr(w, h);
+    const mobCap = S.isMob ? Math.min(1.5, PERF.dprCap) : PERF.dprCap;
+    // Desktop high tier targets crisp 1080p even on 720p/900p screens, while strictly capping 1440p/4K at 1080p.
+    const want = (!S.isMob && PERF.tier === 'high') ? max1080 : Math.min(dev, mobCap);
+    const base = Math.min(want, max1080, mobCap);
+    const scaled = Math.min(max1080, Math.max(0.5, base * PERF.resScale));
+    return Math.floor(scaled * 1000) / 1000;
   }
   // Rolling frame-time average with hysteresis; never changes faster than every 2.5s.
   function perfFrame(nowMs) {
@@ -2389,7 +2401,7 @@
     const stepDt = paused ? 0 : Math.min(0.05, Math.max(0.001, dt || 0.016));
     const track = race.track, p = race.player;
     const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
-    const dpr = effectiveDpr();
+    const dpr = effectiveDpr(w, h);
     if (w !== S.lastW || h !== S.lastH || dpr !== S.lastDpr) {
       S.lastW = w; S.lastH = h; S.lastDpr = dpr;
       S.renderer.setPixelRatio(dpr);
