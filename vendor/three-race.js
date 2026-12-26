@@ -1302,7 +1302,7 @@
       renderer.setPixelRatio(dpr);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 1.05;
       if (PERF.tier !== 'low' && renderer.shadowMap) {
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1311,18 +1311,20 @@
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.2, 1000);
 
-      const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3b2c20, 0.85);
+      const hemi = new THREE.HemisphereLight(0xdfefff, 0x223240, 0.55);
       scene.add(hemi);
-      const sun = new THREE.DirectionalLight(0xffe0ad, 1.4);
+      const sun = new THREE.DirectionalLight(0xfff0d2, 2.35);
       sun.position.set(28, 42, 36);
       if (PERF.tier !== 'low' && sun.shadow && sun.shadow.camera) {
-        const sm = PERF.tier === 'high' ? 1024 : 512;
+        const sm = PERF.tier === 'high' ? 2048 : 512;
         sun.castShadow = true;
         sun.shadow.mapSize.set(sm, sm);
         sun.shadow.camera.left = -28; sun.shadow.camera.right = 28;
         sun.shadow.camera.top = 28; sun.shadow.camera.bottom = -28;
         sun.shadow.camera.near = 2; sun.shadow.camera.far = 140;
-        sun.shadow.bias = -0.0008;
+        sun.shadow.bias = -0.0006;
+        sun.shadow.normalBias = 0.08;
+        sun.shadow.radius = 3.2;
       }
       scene.add(sun);
 
@@ -1791,8 +1793,8 @@
     S.groundMesh.material.map = makeGroundTexture(stage);
     S.groundMesh.material.needsUpdate = true;
     S.sun.color.set(p.sun || '#ffe0ad');
-    S.sun.intensity = isRain ? 0.78 : 1.4;
-    S.hemi.intensity = isRain ? 0.72 : 0.88;
+    S.sun.intensity = isRain ? 1.20 : 2.35;
+    S.hemi.intensity = isRain ? 0.50 : 0.55;
     if (window.NFSThreeShaders && window.NFSThreeShaders.makeRoadPBR) {
       const pbr = window.NFSThreeShaders.makeRoadPBR(window.THREE, stage);
       S.roadMat.map = pbr.map;
