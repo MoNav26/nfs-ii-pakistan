@@ -484,11 +484,11 @@
       subtitle: 'Turquoise highland water & dry limestone shore',
       startFrac: 0.0,
       endFrac: 0.2,
-      props: ['rock', 'gazebo', 'dhaba', 'wall', 'palm', 'parkedCar', 'clutter'],
+      props: ['rock', 'gazebo', 'dhaba', 'wall', 'tree', 'parkedCar', 'clutter'],
       billboards: ['HANNA LAKE', 'QUETTA'],
       sideBias: {
-        left: ['rock', 'wall', 'palm', 'cliffOutcrop', 'clutter'],
-        right: ['gazebo', 'dhaba', 'palm', 'parkedCar', 'rock', 'wall']
+        left: ['rock', 'wall', 'tree', 'cliffOutcrop', 'clutter'],
+        right: ['gazebo', 'dhaba', 'tree', 'parkedCar', 'rock', 'wall']
       },
       accent: '#289aa6',
       lampStyle: 'solar'
@@ -1228,11 +1228,14 @@
     city: 'Quetta',
     gantryStyle: {
       primary: '#1f7c8a',
-      secondary: '#b8824c',
+      secondary: '#183c47',
       accent: '#f0c36a',
       textTop: 'START · FINISH',
       textBottom: 'HANNA & BOLAN · QUETTA',
-      bgHex: '#8d5b34',
+      bgTop: '#10222a',
+      bgBot: '#1b3e48',
+      textColor: '#f8fafc',
+      bgHex: '#12262e',
       borderHex: '#28a3b0'
     },
     zones: zones,

@@ -735,9 +735,15 @@
     bg.addColorStop(0, bannerTop);
     bg.addColorStop(1, bannerBot);
     c.fillStyle = bg; c.fillRect(0, 0, 1024, 224);
+    // Subtle dark scrim so ivory lettering always stays legible against sky & sun glare
+    c.fillStyle = 'rgba(6, 10, 20, 0.42)';
+    c.fillRect(0, 18, 1024, 188);
     c.fillStyle = accentCol;
     c.fillRect(0, 0, 1024, 18); c.fillRect(0, 206, 1024, 18);
     c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0, 0, 0, 0.82)';
+    c.shadowBlur = 10;
+    c.shadowOffsetY = 3;
     if (subText) {
       c.fillStyle = textCol;
       c.font = 'italic bold 80px "Arial Narrow", Arial, sans-serif';
@@ -750,6 +756,8 @@
       c.font = 'italic bold 88px "Arial Narrow", Arial, sans-serif';
       c.fillText(titleText, 512, 112, 960);
     }
+    c.shadowColor = 'transparent';
+    c.shadowBlur = 0;
     const signTex = new THREE.CanvasTexture(cv);
     signTex.anisotropy = 8;
     signTex._nfsOwned = true;
@@ -1820,23 +1828,23 @@
     S.groundMesh.material.map = makeGroundTexture(stage);
     S.groundMesh.material.needsUpdate = true;
     S.sun.color.set(p.sun || '#ffe0ad');
-    S.sun.intensity = isRain ? 1.20 : 2.35;
-    S.hemi.intensity = isRain ? 0.50 : 0.55;
+    S.sun.intensity = isRain ? 1.05 : 2.15;
+    S.hemi.intensity = isRain ? 0.50 : 0.52;
     if (window.NFSThreeShaders && window.NFSThreeShaders.makeRoadPBR) {
       const pbr = window.NFSThreeShaders.makeRoadPBR(window.THREE, stage);
       S.roadMat.map = pbr.map;
       S.roadMat.normalMap = pbr.normalMap;
-      S.roadMat.normalScale.setScalar(isRain ? .085 : .16);
+      S.roadMat.normalScale.setScalar(isRain ? 0.05 : 0.07);
       S.roadMat.roughnessMap = pbr.roughnessMap;
       S.roadMat.roughness = isRain ? 0.62 : 0.88;
       S.roadMat.metalness = isRain ? 0.38 : 0.12;
-      S.baseRoadNormalScale = isRain ? 0.085 : 0.16;
+      S.baseRoadNormalScale = isRain ? 0.05 : 0.07;
     } else {
       S.roadMat.map = makeRoadTexture(isRain);
       S.roadMat.roughnessMap = isRain ? makeWetRoughnessMap() : null;
       S.roadMat.roughness = isRain ? 0.85 : 0.82;
       S.roadMat.metalness = isRain ? 0.25 : 0.08;
-      S.baseRoadNormalScale = 0.12;
+      S.baseRoadNormalScale = 0.07;
     }
     S.baseRoadRoughness = S.roadMat.roughness;
     S.baseRoadMetalness = S.roadMat.metalness;
@@ -1873,8 +1881,8 @@
     S.dayNightCfg = {
       startPhase: ({ karachi: .6, lahore: .68 })[stage.id] ?? dn.startPhase ?? .15,
       endPhase: typeof dn.endPhase === 'number' ? dn.endPhase : 0.92,
-      baseSunInt: isRain ? 0.78 : 1.4,
-      baseHemiInt: isRain ? 0.72 : 0.88
+      baseSunInt: isRain ? 1.05 : 2.15,
+      baseHemiInt: isRain ? 0.50 : 0.52
     };
     if (S.todColors) {
       S.todColors.bgDay.set((p.sky && p.sky[0]) || '#0b1330');

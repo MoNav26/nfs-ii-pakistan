@@ -45,7 +45,6 @@
       ['quetta_fort', 'quetta_fort.glb'],
       ['quetta_compound', 'quetta_compound.glb'],
       ['tree_olive', 'tree_olive.glb'],
-      ['tree_palm', 'tree_palm.glb'],
       ['bush_cluster', 'bush_cluster.glb']
     ],
     murree: [

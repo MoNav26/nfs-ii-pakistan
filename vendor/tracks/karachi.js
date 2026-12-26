@@ -318,17 +318,22 @@
           c.fillRect(0, r * rh + 3, w, 2);
           for (let col = 0; col < cols; col++) {
             const rnd = hash(r * 19 + col * 37 + cols * 7);
-            const lit = rnd > 0.52;
+            const lit = rnd > 0.88;
             const wx = col * cw + 5;
             const wy = r * rh + 7;
             const ww = Math.max(6, cw - 10);
             const wh = Math.max(8, rh - 14);
             // Outer recess frame
-            c.fillStyle = '#2c3340';
+            c.fillStyle = '#252c38';
             c.fillRect(wx - 1, wy - 1, ww + 2, wh + 2);
-            // Glass interior
-            c.fillStyle = lit ? litHex : (rnd > 0.25 ? '#1f2e42' : '#2a3d52');
+            // Glass interior: mostly dark slate-blue architectural glass with sparse warm amber lit cells
+            c.fillStyle = lit ? litHex : (rnd > 0.35 ? '#1b2838' : '#24364a');
             c.fillRect(wx, wy, ww, wh);
+            // Subtle sky reflection sheen on unlit panes
+            if (!lit) {
+              c.fillStyle = 'rgba(130,165,205,0.16)';
+              c.fillRect(wx, wy, ww, Math.max(2, Math.floor(wh * 0.32)));
+            }
             // Center mullion
             c.fillStyle = 'rgba(28,34,44,0.65)';
             c.fillRect(wx + ww * 0.48, wy, 2, wh);
@@ -743,8 +748,8 @@
     secondary: '#1c2b45',
     accent: '#ffd166',
     pillar: '#e9dfd1',
-    bgTop: '#241838',
-    bgBot: '#ff7043',
+    bgTop: '#161b2c',
+    bgBot: '#2d1e36',
     text: '#fff7e8',
     glow: '#ffb74d'
   };
@@ -1175,7 +1180,7 @@
     const w = 6.2 + hash(seed + 3) * 2.2;
     const d = 5.8 + hash(seed + 5) * 1.8;
     const baseHex = pick(['#cfc6b6', '#bcc3cc', '#d4c3aa', '#a4b0bd'], seed);
-    const tex = makeWindowFacadeTex(T, baseHex, '#ffd68a', 4, floors);
+    const tex = makeWindowFacadeTex(T, baseHex, '#d4a862', 4, floors);
     const bodyMat = cachedMat(T, 'twBody|' + baseHex + '|' + floors, function () {
       return new T.MeshLambertMaterial({ color: tex ? 0xffffff : baseHex, map: tex || null });
     });
@@ -1551,7 +1556,7 @@
     });
     const trimMat = lambert(T, 0xf1e1c4);
     const roofMat = lambert(T, 0x9c4a35);
-    const winMat = basic(T, 0xffd17d);
+    const winMat = lambert(T, 0x26384c);
     const lawnMat = lambert(T, 0x3b7a45);
 
     addBox(T, g, 24, 0.45, 16, lawnMat, 0, 0.225, 0);

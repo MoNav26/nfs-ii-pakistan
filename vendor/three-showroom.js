@@ -562,15 +562,37 @@
       STATE.camera.updateProjectionMatrix();
     }
 
-    const mVer = (window.NFSCarModels && window.NFSCarModels.getModelVersion) ? window.NFSCarModels.getModelVersion(car.id) : 0;
+    const cm = window.NFSCarModels;
+    const hasExt = cm && cm.hasExternalModel && cm.hasExternalModel(car.id);
+    if (cm && !hasExt && cm.loadExternalModel && window.location && window.location.protocol !== 'file:') {
+      // Trigger async GLB fetch and keep the turntable sleek/empty (no boxy fallback flash!)
+      cm.loadExternalModel(car.id);
+      if (STATE.carGroup) {
+        STATE.scene.remove(STATE.carGroup);
+        disposeGroup(STATE.carGroup);
+        STATE.carGroup = null;
+        STATE.carKey = '';
+      }
+      if (STATE.contact) STATE.contact.visible = false;
+      const tWait = nowMs();
+      const dtW = STATE.lastNow ? Math.min(0.1, Math.max(0.001, (tWait - STATE.lastNow) / 1000)) : 0.016;
+      STATE.lastNow = tWait;
+      if (STATE.turntable) STATE.turntable.rotation.y += dtW * 0.45;
+      STATE.canvas.style.display = 'block';
+      STATE.renderer.render(STATE.scene, STATE.camera);
+      return true;
+    }
+    if (STATE.contact) STATE.contact.visible = true;
+
+    const mVer = (cm && cm.getModelVersion) ? cm.getModelVersion(car.id) : 0;
     const key = (car.id || '') + '|' + (colorHex || '') + '|v' + mVer;
     if (key !== STATE.carKey) {
       if (STATE.carGroup) {
         STATE.scene.remove(STATE.carGroup);
         disposeGroup(STATE.carGroup);
       }
-      STATE.carGroup = (window.NFSCarModels && window.NFSCarModels.buildCar)
-        ? window.NFSCarModels.buildCar(car, colorHex, { detail: 'high' })
+      STATE.carGroup = (cm && cm.buildCar)
+        ? cm.buildCar(car, colorHex, { detail: 'high' })
         : buildCar(car, colorHex);
       // Normalize every source model to the same turntable origin. This makes
       // framing reliable for the full roster, not just the hand-built fallback.

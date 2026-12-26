@@ -1684,7 +1684,8 @@
       wr.getWorldQuaternion(wQuat);
       const isIdentityWorld = Math.abs(wQuat.x) < 0.05 && Math.abs(wQuat.y) < 0.05 && Math.abs(wQuat.z) < 0.05;
       const isIdentityLocal = Math.abs(wr.rotation.x) < 0.05 && Math.abs(wr.rotation.y) < 0.05 && Math.abs(wr.rotation.z) < 0.05;
-      if (isIdentityWorld && isIdentityLocal && wPos.distanceTo(wCenter) <= 0.35) wheels.push(wr);
+      const innerAligned = Math.abs(inner.rotation.x) < 0.05 && Math.abs(inner.rotation.y) < 0.05 && Math.abs(inner.rotation.z) < 0.05;
+      if (innerAligned && isIdentityWorld && isIdentityLocal && wPos.distanceTo(wCenter) <= 0.08 && carIdStr !== 'accord03') wheels.push(wr);
     }
 
     // Bind native lamp materials directly for bespoke GLBs AND artist GLBs with
