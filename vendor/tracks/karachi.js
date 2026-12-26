@@ -993,7 +993,7 @@
     const woodMat = lambert(T, 0x734b2e);
     const plinthMat = lambert(T, 0xbfb39f);
     const doorMat = lambert(T, 0x452b19);
-    const glowMat = basic(T, 0xffd17d);
+    const glowMat = basic(T, 0xc89a56);
 
     // Concrete/timber raised plinth + front entry step
     addBox(T, g, 5.2, 0.4, 4.6, plinthMat, 0, 0.2, 0);
@@ -1180,7 +1180,7 @@
     const w = 6.2 + hash(seed + 3) * 2.2;
     const d = 5.8 + hash(seed + 5) * 1.8;
     const baseHex = pick(['#cfc6b6', '#bcc3cc', '#d4c3aa', '#a4b0bd'], seed);
-    const tex = makeWindowFacadeTex(T, baseHex, '#d4a862', 4, floors);
+    const tex = makeWindowFacadeTex(T, baseHex, '#b88e52', 4, floors);
     const bodyMat = cachedMat(T, 'twBody|' + baseHex + '|' + floors, function () {
       return new T.MeshLambertMaterial({ color: tex ? 0xffffff : baseHex, map: tex || null });
     });
