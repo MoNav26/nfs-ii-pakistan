@@ -790,7 +790,8 @@
   function pickZonePropKind(zone, sideKey, ws) {
     if (!zone) return 'neem';
     const bias = zone.sideBias && zone.sideBias[sideKey];
-    const list = (bias && bias.length) ? bias : (zone.props || []);
+    const rawList = (bias && bias.length) ? bias : (zone.props || []);
+    const list = rawList.filter(k => !String(k || '').toLowerCase().includes('parked'));
     if (!list.length) return 'neem';
     const salt = sideKey === 'left' ? 17 : 53;
     const h = Math.abs(Math.imul(ws + 13, 2654435761) ^ (salt * 97));
@@ -3466,7 +3467,7 @@
     const lookIdx = LOOK_BEHIND + 14;
     const rawLookX = xs[lookIdx] + (xs[lookIdx + 1] - xs[lookIdx]) * basePct;
     const rawLookY = ys[lookIdx] + (ys[lookIdx + 1] - ys[lookIdx]) * basePct;
-    const lookTargetX = targetPx * 0.78 + rawLookX * 0.22;
+    const lookTargetX = targetPx * 0.91 + rawLookX * 0.09;
     S.camLookX += (lookTargetX - S.camLookX) * dampK;
     S.camRoll += (-(race.roll || 0) * 0.14 - S.camRoll) * dampK;
 
