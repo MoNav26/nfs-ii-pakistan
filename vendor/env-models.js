@@ -17,28 +17,42 @@
       ['karachi_teen_talwar', 'karachi_teen_talwar.glb'],
       ['karachi_clifton_apt', 'karachi_clifton_apt.glb'],
       ['karachi_saddar_arcade', 'karachi_saddar_arcade.glb'],
-      ['karachi_lamp', 'karachi_lamp.glb']
+      ['karachi_lamp', 'karachi_lamp.glb'],
+      ['tree_palm', 'tree_palm.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ],
     lahore: [
       ['lahore_minar', 'lahore_minar.glb'],
       ['lahore_badshahi', 'lahore_badshahi.glb'],
-      ['lahore_mall_brick', 'lahore_mall_brick.glb']
+      ['lahore_mall_brick', 'lahore_mall_brick.glb'],
+      ['tree_neem', 'tree_neem.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ],
     islamabad: [
       ['islamabad_faisal', 'islamabad_faisal.glb'],
-      ['islamabad_blue_area', 'islamabad_blue_area.glb']
+      ['islamabad_blue_area', 'islamabad_blue_area.glb'],
+      ['tree_neem', 'tree_neem.glb'],
+      ['tree_pine', 'tree_pine.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ],
     peshawar: [
       ['peshawar_bab_khyber', 'peshawar_bab_khyber.glb'],
-      ['peshawar_jharoka', 'peshawar_jharoka.glb']
+      ['peshawar_jharoka', 'peshawar_jharoka.glb'],
+      ['tree_olive', 'tree_olive.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ],
     quetta: [
       ['quetta_fort', 'quetta_fort.glb'],
-      ['quetta_compound', 'quetta_compound.glb']
+      ['quetta_compound', 'quetta_compound.glb'],
+      ['tree_olive', 'tree_olive.glb'],
+      ['tree_palm', 'tree_palm.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ],
     murree: [
       ['murree_gpo', 'murree_gpo.glb'],
-      ['murree_cottage', 'murree_cottage.glb']
+      ['murree_cottage', 'murree_cottage.glb'],
+      ['tree_pine', 'tree_pine.glb'],
+      ['bush_cluster', 'bush_cluster.glb']
     ]
   };
 
@@ -50,6 +64,21 @@
     peshawar:  { babkhyber: { key: 'peshawar_bab_khyber', scale: 1.15 } },
     quetta:    { fort: { key: 'quetta_fort', scale: 1.15 } },
     murree:    { murree: { key: 'murree_gpo', scale: 1.25 } }
+  };
+
+  // Shared organic alpha-cutout foliage replacements (replaces primitive Cone/Icosahedron blobs)
+  const FOLIAGE_MAP = {
+    palm:           { key: 'tree_palm',     scale: 1.05, cluster: false },
+    palmcluster:    { key: 'tree_palm',     scale: 1.00, cluster: true },
+    neem:           { key: 'tree_neem',     scale: 1.08, cluster: false },
+    jacaranda:      { key: 'tree_neem',     scale: 1.02, cluster: false },
+    cypress:        { key: 'tree_neem',     scale: 0.96, cluster: false },
+    acacia:         { key: 'tree_olive',    scale: 1.06, cluster: false },
+    orchardtree:    { key: 'tree_olive',    scale: 1.12, cluster: false },
+    pine:           { key: 'tree_pine',     scale: 1.05, cluster: false },
+    tallcedar:      { key: 'tree_pine',     scale: 1.28, cluster: false },
+    pinecluster:    { key: 'tree_pine',     scale: 1.02, cluster: true },
+    foliagecluster: { key: 'bush_cluster',  scale: 1.18, cluster: true }
   };
 
   // Building / streetlamp prop mappings
@@ -100,6 +129,13 @@
         if (!m) continue;
         if (!m.userData) m.userData = {};
         m.userData._nfsShared = true;
+        // Alpha-cutout foliage cards need DoubleSide + crisp MASK alphaTest in Three.js r149
+        if (m.alphaTest > 0 || (key.startsWith('tree_') || key === 'bush_cluster') && m.map && /frond|foliage|bough/i.test(m.name || '')) {
+          m.alphaTest = 0.42;
+          m.transparent = false;
+          m.depthWrite = true;
+          m.side = THREE.DoubleSide;
+        }
         if (m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > 0.18) {
           ch.userData.nightEmissive = true;
           if (m.emissiveIntensity !== undefined) m.userData._baseEmit = m.emissiveIntensity;
@@ -120,7 +156,7 @@
       if (LOADING.has(key)) return LOADING.get(key);
       const p = new Promise(resolve => {
         loader.load(
-          BASE + file + '?v=24',
+          BASE + file + '?v=30',
           gltf => {
             try {
               const norm = normalizeScene(gltf.scene, key);
@@ -173,6 +209,37 @@
   function getProp(stageId, kind, seed) {
     const sid = String(stageId || '').toLowerCase();
     const k = String(kind || '').toLowerCase();
+    const s = Math.abs(seed | 0);
+    // 1. Check real textured alpha-cutout foliage GLBs first!
+    const fEntry = FOLIAGE_MAP[k];
+    if (fEntry) {
+      const primary = cloneKey(fEntry.key);
+      if (!primary) return null;
+      const jitter = 0.88 + ((s * 37) % 100) * 0.0036; // 0.88..1.24 natural variation
+      const yaw = ((s * 73) % 360) * (Math.PI / 180);
+      const inner = primary.children[0] || primary;
+      inner.rotation.y = yaw;
+      if (!fEntry.cluster) {
+        primary.scale.setScalar(fEntry.scale * jitter);
+        primary.userData._isFoliageGLB = true;
+        return primary;
+      }
+      const grp = new window.THREE.Group();
+      primary.scale.setScalar(fEntry.scale * jitter);
+      grp.add(primary);
+      const second = cloneKey(fEntry.key);
+      if (second) {
+        const i2 = second.children[0] || second;
+        i2.rotation.y = yaw + 2.15;
+        second.position.set(1.65 * (s % 2 ? 1 : -1), 0, -1.85);
+        second.scale.setScalar(fEntry.scale * jitter * 0.78);
+        grp.add(second);
+      }
+      grp.userData._nfsEnvGLB = true;
+      grp.userData._isFoliageGLB = true;
+      return grp;
+    }
+    // 2. City-specific building / prop GLBs
     const key = PROP_MAP[sid] && PROP_MAP[sid][k];
     if (!key) return null;
     return cloneKey(key);
@@ -197,6 +264,13 @@
     return Array.from(CACHE.keys());
   }
 
+  function hasFoliage(stageId) {
+    const sid = String(stageId || '').toLowerCase();
+    const list = STAGE_FILES[sid];
+    if (!list) return false;
+    return list.some(([key]) => (key.startsWith('tree_') || key === 'bush_cluster') && CACHE.has(key));
+  }
+
   window.NFSEnvModels = {
     preload,
     getVersion,
@@ -205,6 +279,7 @@
     getLamp,
     getBackdrop,
     listLoaded,
+    hasFoliage,
     STAGE_FILES
   };
 })();

@@ -996,9 +996,10 @@
           put(label, at(8.1), y + 4.35, z - 0.11, 5.5, 1.38, 1, 0xffffff, Math.PI);
         }
 
-        // Curbside trees & greenery
+        // Curbside trees & greenery (skip primitive low-poly trees when Blender alpha-cutout tree GLBs are active!)
         const offset = n + (side > 0 ? 3 : 0);
-        if (!gallery && offset % 7 === 2 && n % 14 !== 0 && n % 48 !== 18) {
+        const realTrees = !!(window.NFSEnvModels && window.NFSEnvModels.hasFoliage && window.NFSEnvModels.hasFoliage(id));
+        if (!realTrees && !gallery && offset % 7 === 2 && n % 14 !== 0 && n % 48 !== 18) {
           const x = at(8.98), h = 4.5 + (seed % 29) * 0.09;
           put('shade', x, y + 0.16, z, 5, 1, 5, 0xffffff);
           if (coast) {
@@ -1022,23 +1023,23 @@
           }
         }
 
-        // Rural hills & pine backdrop
+        // Rural hills & pine backdrop (keep distant hills; suppress primitive foreground pine cones when Blender trees are active)
         if (rural && offset % 4 === 0) {
           const h = 4 + seed % 15;
           put('crown', at(25 + seed % 10), y - 1, z, 9.5, h, 10.5, dry ? 0xa06b49 : 0x475540, seed);
-          if (!dry) {
+          if (!dry && !realTrees) {
             for (let a = 0; a < 3; a++) {
               put('pine', at(14 + seed % 4), y + 2 + a * 2, z, 3 - a * 0.58, 6, 3 - a * 0.58, a % 2 ? 0x2c4934 : 0x213c34);
             }
           }
         }
 
-        // Curbside flower planters in urban strips
+        // Curbside flower planters in urban strips (compact low greenery)
         if (!far && !rural && offset % 7 === 5) {
-          box(at(8.93), y + 0.38, z, 0.84, 0.47, 2.25, wall, yaw);
+          box(at(8.93), y + 0.34, z, 0.78, 0.42, 2.25, wall, yaw);
           for (let a = -1; a <= 1; a++) {
-            put('crown', at(8.93), y + 0.79, z + a * 0.65, 0.49, 0.41, 0.55, 0x416a30, seed + a);
-            put('crown', at(8.81), y + 1.11, z + a * 0.65, 0.18, 0.13, 0.19, a ? accent : 0xffede0);
+            put('crown', at(8.93), y + 0.66, z + a * 0.62, 0.32, 0.24, 0.38, 0x365b2b, seed + a);
+            put('crown', at(8.84), y + 0.84, z + a * 0.62, 0.12, 0.09, 0.12, a ? accent : 0xffede0);
           }
         }
 

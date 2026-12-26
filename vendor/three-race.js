@@ -906,8 +906,10 @@
     if (window.NFSEnvModels && window.NFSEnvModels.getProp) {
       const glb = window.NFSEnvModels.getProp(stage && stage.id, kind, seed);
       if (glb) {
-        const inner = glb.children[0] || glb;
-        inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        if (!glb.userData._isFoliageGLB) {
+          const inner = glb.children[0] || glb;
+          inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        }
         glb.userData.kind = kind;
         glb.userData._nfsEnvGLB = true;
         return glb;

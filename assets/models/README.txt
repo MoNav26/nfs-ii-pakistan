@@ -57,3 +57,10 @@ Sketchfab Pakistani Traditional Models (2 — rigged & optimized in Blender 4.5.
 Quaternius Modular Characters (5 — CC0, rigged & procedurally animated, re-tinted):
 - q_man_casual.glb, q_man_casual2.glb, q_man_worker.glb, q_woman_casual.glb, q_woman_formal.glb
   Source: https://github.com/trebeljahr/quaternius-showcase (Quaternius CC0)
+
+Environment & Foliage GLBs (`assets/models/env/*.glb`):
+- 15 city-specific hero landmarks/buildings/lamps built in Blender 4.5.10 LTS via `tools/blender/build_all_env_glbs.py`.
+- 5 alpha-cutout organic tree/shrub GLBs (`tree_palm`, `tree_neem`, `tree_olive`, `tree_pine`, `bush_cluster`) built via `tools/blender/build_trees_and_props.py`.
+
+Real-World Route Data:
+- All 6 street-loop routes fetched via OpenStreetMap / OSRM (ODbL 1.0, © OpenStreetMap contributors) with real SRTM/Copernicus elevation via Open-Meteo Elevation API (`tools/fetch_osm_routes.py`, `tools/convert_routes_to_game.py`).
