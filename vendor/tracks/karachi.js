@@ -426,7 +426,11 @@
           '}'
         ].join('\n'),
         fragmentShader: [
+          '#ifdef GL_FRAGMENT_PRECISION_HIGH',
+          'precision highp float;',
+          '#else',
           'precision mediump float;',
+          '#endif',
           'uniform float uTime;',
           'uniform vec3 uShallow;',
           'uniform vec3 uDeep;',

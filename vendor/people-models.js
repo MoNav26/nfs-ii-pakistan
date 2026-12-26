@@ -96,7 +96,8 @@
   }
 
   function tintActor(group, def, seed) {
-    if (!def.tint) return;
+    const clonedMats = [];
+    if (!def.tint) return clonedMats;
     const skin = SKIN_HEXES[Math.abs(seed * 3) % SKIN_HEXES.length];
     const clothA = OUTFIT_HEXES[Math.abs(seed * 7 + 1) % OUTFIT_HEXES.length];
     const clothB = OUTFIT_HEXES[Math.abs(seed * 5 + 3) % OUTFIT_HEXES.length];
@@ -115,10 +116,23 @@
           c.color.setHex(/white|lightbrown/.test(mn) ? clothB : clothA);
         }
         matMap.set(m, c);
+        clonedMats.push(c);
         return c;
       });
       ch.material = Array.isArray(ch.material) ? next : next[0];
     });
+    return clonedMats;
+  }
+
+  function disposeActor(actor) {
+    if (!actor) return;
+    if (actor.group && actor.group.parent) actor.group.parent.remove(actor.group);
+    if (actor.clonedMats) {
+      for (const m of actor.clonedMats) {
+        try { if (m && m.dispose) m.dispose(); } catch (_) {}
+      }
+      actor.clonedMats.length = 0;
+    }
   }
 
   function findBones(group) {
@@ -182,7 +196,7 @@
     const loader = new window.THREE.GLTFLoader();
     for (const def of DEFS) {
       loader.load(
-        BASE + def.file + '?v=28',
+        BASE + def.file + '?v=29',
         gltf => {
           const norm = normalizeModel(gltf.scene, def);
           TEMPLATES.set(def.key, { def, scene: norm });
@@ -243,22 +257,21 @@
     if (!tpl) return null;
     if (POOL.length < MAX_ACTORS) {
       const cloned = def.kind === 'rigged' ? cloneSkinned(tpl.scene) : tpl.scene.clone(true);
-      tintActor(cloned, def, seed);
+      const clonedMats = tintActor(cloned, def, seed);
       const bones = def.kind === 'rigged' ? findBones(cloned) : null;
       poolGroup.add(cloned);
-      const actor = { key: def.key, group: cloned, bones, def, usedFrame: frameTag };
+      const actor = { key: def.key, group: cloned, bones, def, clonedMats, usedFrame: frameTag };
       POOL.push(actor);
       return actor;
     }
     // Pool full: recycle an idle slot with a different model so slots never deadlock
     if (idleIdx !== -1) {
-      const old = POOL[idleIdx];
-      if (old.group && old.group.parent) old.group.parent.remove(old.group);
+      disposeActor(POOL[idleIdx]);
       const cloned = def.kind === 'rigged' ? cloneSkinned(tpl.scene) : tpl.scene.clone(true);
-      tintActor(cloned, def, seed);
+      const clonedMats = tintActor(cloned, def, seed);
       const bones = def.kind === 'rigged' ? findBones(cloned) : null;
       poolGroup.add(cloned);
-      const actor = { key: def.key, group: cloned, bones, def, usedFrame: frameTag };
+      const actor = { key: def.key, group: cloned, bones, def, clonedMats, usedFrame: frameTag };
       POOL[idleIdx] = actor;
       return actor;
     }
@@ -331,6 +344,7 @@
   }
 
   function dispose() {
+    for (let i = 0; i < POOL.length; i++) disposeActor(POOL[i]);
     if (poolGroup && poolGroup.parent) poolGroup.parent.remove(poolGroup);
     poolGroup = null;
     parentScene = null;

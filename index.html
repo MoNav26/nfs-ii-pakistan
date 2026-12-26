@@ -1421,11 +1421,11 @@ kbd {
 .garage-card {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
   min-width: 0;
   min-height: 0;
-  padding: 4px 6px;
+  padding: 3px 5px;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-left: 2px solid rgba(216, 180, 90, 0.28);
   background: linear-gradient(90deg, rgba(19, 28, 54, 0.68), rgba(8, 12, 26, 0.35));
@@ -1449,10 +1449,10 @@ kbd {
 
 .gc-num {
   flex: 0 0 auto;
-  min-width: 1.7ch;
+  min-width: 1.55ch;
   font-family: var(--display);
   font-style: italic;
-  font-size: clamp(12px, 0.95vw, 15px);
+  font-size: clamp(10.5px, 0.85vw, 14px);
   color: rgba(216, 180, 90, 0.6);
 }
 
@@ -1470,9 +1470,9 @@ kbd {
   display: block;
   font-family: var(--display);
   font-style: italic;
-  font-size: clamp(10.5px, 0.85vw, 12.5px);
+  font-size: clamp(9.2px, 0.72vw, 12px);
   line-height: 1.05;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.015em;
   text-transform: uppercase;
   color: #eaf2fc;
   white-space: nowrap;
@@ -1484,13 +1484,20 @@ kbd {
   display: block;
   margin-top: 1px;
   font-family: var(--ui);
-  font-size: 7.5px;
-  letter-spacing: 0.08em;
+  font-size: 7px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: rgba(205, 216, 230, 0.55);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .garage-list {
+    overflow-y: auto;
+    grid-auto-rows: minmax(34px, auto);
+  }
 }
 
 /* showroom stage */
@@ -5309,6 +5316,7 @@ html.colorblind-hud .zone-popup { border-left-color: #56b4e9; }
 }
 .hud-tod.tod-morning { background: rgba(110, 198, 255, 0.22); border-color: rgba(145, 218, 255, 0.58); color: #d8f2ff; }
 .hud-tod.tod-golden { background: rgba(255, 184, 62, 0.26); border-color: rgba(255, 206, 98, 0.62); color: #ffe6a8; }
+.hud-tod.tod-rain { background: rgba(110, 162, 194, 0.28); border-color: rgba(162, 208, 230, 0.62); color: #dff2fb; }
 .hud-tod.tod-sunset { background: rgba(255, 112, 58, 0.28); border-color: rgba(255, 152, 92, 0.62); color: #ffd4ba; }
 .hud-tod.tod-dusk { background: rgba(144, 92, 198, 0.30); border-color: rgba(186, 138, 235, 0.60); color: #e8d2ff; }
 .hud-tod.tod-night { background: rgba(28, 52, 112, 0.52); border-color: rgba(110, 158, 245, 0.60); color: #c4dcff; }
@@ -11521,8 +11529,8 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/three-postfx.js?v=15"></script>
 <script src="./vendor/car-models.js?v=20"></script>
 <script src="./vendor/three-showroom.js?v=17"></script>
-<script src="./vendor/tracks/karachi.js?v=21"></script>
-<script src="./vendor/tracks/lahore.js?v=21"></script>
+<script src="./vendor/tracks/karachi.js?v=29"></script>
+<script src="./vendor/tracks/lahore.js?v=29"></script>
 <script src="./vendor/tracks/islamabad.js?v=21"></script>
 <script src="./vendor/tracks/peshawar.js?v=21"></script>
 <script src="./vendor/tracks/quetta.js?v=21"></script>
@@ -11530,8 +11538,8 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/nfs-platform.js?v=15"></script>
 <script src="./vendor/nfs-audio-ext.js"></script>
 <script src="./vendor/districts.js?v=21"></script>
-<script src="./vendor/people-models.js?v=28"></script>
-<script src="./vendor/street-life.js?v=28"></script>
+<script src="./vendor/people-models.js?v=29"></script>
+<script src="./vendor/street-life.js?v=29"></script>
 <script src="./vendor/env-models.js?v=24"></script>
 <script src="./vendor/three-race.js?v=24"></script>
   <script>
@@ -13979,10 +13987,13 @@ window.NFS_CAR_PHOTOS = {};
         const phase = lerp(startP, endP, lapFrac);
         todLabel = phase < 0.24 ? 'MORNING' : phase < 0.44 ? 'GOLDEN' : phase < 0.62 ? 'SUNSET' : phase < 0.78 ? 'DUSK' : 'NIGHT';
       }
+      if (race.stage.weather === 'rain' && (!todLabel || todLabel === 'GOLDEN' || todLabel === 'MORNING')) {
+        todLabel = 'RAIN';
+      }
       if (todEl.textContent !== todLabel) {
         todEl.textContent = todLabel;
         const clsKey = todLabel.toLowerCase().split(/\s+/)[0];
-        todEl.className = 'hud-tod tod-' + (['morning', 'golden', 'sunset', 'dusk', 'night'].includes(clsKey) ? clsKey : 'sunset');
+        todEl.className = 'hud-tod tod-' + (['morning', 'golden', 'sunset', 'dusk', 'night', 'rain'].includes(clsKey) ? clsKey : 'sunset');
       }
     }
 

@@ -334,6 +334,7 @@
       pauseT: 0,
       moving: (isVendor || seated || role === 'chat') ? 0 : 1,
       facing: facing !== undefined ? facing : (r() < 0.5 ? 1 : -1),
+      yawOff: ((facing !== undefined ? facing : (r() < 0.5 ? 1 : -1)) < 0 ? Math.PI : 0),
       react: 0,
       sipOffset: r() * TWO_PI
     };
@@ -425,7 +426,7 @@
     for (let i = 0; i < walkerCount; i++) {
       const z = wrap((i + r()) * length / walkerCount, length);
       const side = r() < 0.5 ? -1 : 1;
-      const grouped = r() < profile.groups;
+      const grouped = r() < profile.groups * 0.55;
       const wx = WALK_MIN + r() * (WALK_MAX - WALK_MIN);
       people.push(makePerson(r, z, side, wx, grouped ? 'chat' : 'walker', profile, rainy, false));
       if (grouped) {
@@ -526,7 +527,13 @@
 
     const baseYaw = Number(p.yaw) || 0;
     const dir = e.moving ? e.walkDir : e.facing;
-    const yaw = baseYaw + (dir < 0 ? Math.PI : 0) + Math.sin(e.walkPhase) * 0.032 * walkAmp + e.side * e.react * 0.32;
+    const targetYawOff = dir < 0 ? Math.PI : 0;
+    if (e.yawOff === undefined) e.yawOff = targetYawOff;
+    let dYaw = targetYawOff - e.yawOff;
+    while (dYaw > Math.PI) dYaw -= TWO_PI;
+    while (dYaw < -Math.PI) dYaw += TWO_PI;
+    e.yawOff += dYaw * clamp(dt * 5.5, 0.04, 0.32);
+    const yaw = baseYaw + e.yawOff + Math.sin(e.walkPhase) * 0.032 * walkAmp + e.side * e.react * 0.32;
     const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
     const rightX = cosY, rightZ = -sinY;
 
