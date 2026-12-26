@@ -182,7 +182,7 @@
     const loader = new window.THREE.GLTFLoader();
     for (const def of DEFS) {
       loader.load(
-        BASE + def.file + '?v=27',
+        BASE + def.file + '?v=28',
         gltf => {
           const norm = normalizeModel(gltf.scene, def);
           TEMPLATES.set(def.key, { def, scene: norm });
@@ -271,7 +271,7 @@
     frameTag++;
   }
 
-  function place(person, x, y, z, yaw, cycle, seed, cityId) {
+  function place(person, x, y, z, yaw, gaitPhase, walkAmp, idlePhase, seed, cityId) {
     if (!poolGroup || !readyCount || person.seated) return false;
     const def = pickDef(person, seed, cityId);
     if (!def) return false;
@@ -279,45 +279,47 @@
     if (!actor) return false;
     const g = actor.group;
     g.visible = true;
-    const bob = person.moving ? Math.abs(Math.sin(cycle)) * 0.032 : Math.sin(cycle * 0.6) * 0.008;
-    const sway = person.moving ? Math.sin(cycle) * 0.04 : 0;
+    const amp = Math.max(0, Math.min(1, Number(walkAmp) || 0));
+    const s = Math.sin(gaitPhase) * amp;
+    const c = Math.cos(gaitPhase) * amp;
+    const breath = Math.sin(idlePhase * 0.65) * 0.025 * (1 - amp * 0.6);
+    // Inverted-pendulum walk bob: highest at passing (cos=±1), lowest at full split (sin=±1)
+    const bob = amp > 0.02 ? Math.abs(Math.cos(gaitPhase)) * 0.026 * amp : Math.sin(idlePhase * 0.6) * 0.005;
+    const sway = Math.sin(gaitPhase) * 0.012 * amp;
     g.position.set(x, y + bob, z);
-    g.rotation.set(0, yaw, sway * (def.kind === 'static' ? 1.0 : 0.25));
+    g.rotation.set(0, yaw, sway);
     const hs = (person.height || def.height) / def.height;
     g.scale.setScalar(Math.max(0.68, Math.min(1.12, hs)));
 
     // Animate ALL 7 real skeletons in character-space axes (+X left, +Y up, +Z front).
+    // Speed-matched gait: both phase rate AND swing amplitude taper smoothly with ground speed.
     // Negative rx swings a downward limb forward (+Z); positive rx bends knees backward (-Z).
-    // On Quaternius T-pose models (armDrop > 0), drop arms around Z first to rest at sides.
     const b = actor.bones;
     if (b) {
-      const s = person.moving ? Math.sin(cycle) : 0;
-      const c = person.moving ? Math.cos(cycle) : 0;
-      const idleBreath = person.moving ? 0 : Math.sin(cycle * 0.65) * 0.03;
       const drop = def.armDrop || 0;
 
-      // Legs + knee bend (both pk_* and q_*!)
+      // Legs + anatomically correct swing-phase knee bend (knee bends when passing forward!)
       applyCharRot(b.legL, -s * 0.44, 0, 0);
       applyCharRot(b.legR,  s * 0.44, 0, 0);
-      applyCharRot(b.shinL, person.moving ? Math.max(0, -c) * 0.42 + Math.max(0, -s) * 0.14 : 0, 0, 0);
-      applyCharRot(b.shinR, person.moving ? Math.max(0,  c) * 0.42 + Math.max(0,  s) * 0.14 : 0, 0, 0);
+      applyCharRot(b.shinL, Math.max(0,  c) * 0.44 + Math.max(0, -s) * 0.12, 0, 0);
+      applyCharRot(b.shinR, Math.max(0, -c) * 0.44 + Math.max(0,  s) * 0.12, 0, 0);
 
-      // Left arm (+X): drop from T-pose (-drop around Z) + opposite swing to left leg
-      applyCharRot(b.armL, s * 0.36 + idleBreath, 0, -drop);
-      if (b.foreL) applyCharRot(b.foreL, person.moving ? -0.18 - Math.max(0, -s) * 0.25 : -0.06, 0, 0);
+      // Left arm (+X): drop from T-pose (-drop around Z) + natural contralateral swing
+      applyCharRot(b.armL, s * 0.34 + breath, 0, -drop);
+      if (b.foreL) applyCharRot(b.foreL, -0.08 * (1 - amp) - (0.14 + Math.max(0, -s) * 0.28) * amp, 0, 0);
 
-      // Right arm (-X): drop from T-pose (+drop around Z), or raise cleanly forward to hold umbrella!
+      // Right arm (-X): drop from T-pose (+drop around Z), or raise cleanly forward to hold umbrella
       if (person.umbrella) {
         applyCharRot(b.armR, -0.95, 0, drop * 0.92);
         if (b.foreR) applyCharRot(b.foreR, -0.55, 0, drop * 0.25);
       } else {
-        applyCharRot(b.armR, -s * 0.36 - idleBreath, 0, drop);
-        if (b.foreR) applyCharRot(b.foreR, person.moving ? -0.18 - Math.max(0, s) * 0.25 : -0.06, 0, 0);
+        applyCharRot(b.armR, -s * 0.34 - breath, 0, drop);
+        if (b.foreR) applyCharRot(b.foreR, -0.08 * (1 - amp) - (0.14 + Math.max(0, s) * 0.28) * amp, 0, 0);
       }
 
-      // Subtle natural torso counter-twist & gentle head scan
-      applyCharRot(b.torso, person.moving ? 0.04 : idleBreath * 0.3, s * 0.08, 0);
-      applyCharRot(b.head, 0, -s * 0.05 + (person.moving ? 0 : Math.sin(cycle * 0.45) * 0.12), 0);
+      // Subtle forward lean + counter-twist scaled by walk speed; gentle head scan when idle
+      applyCharRot(b.torso, 0.038 * amp + breath * 0.28, s * 0.085, 0);
+      applyCharRot(b.head, 0, -s * 0.055 + Math.sin(idlePhase * 0.45) * 0.14 * (1 - amp * 0.8), 0);
     }
     return true;
   }

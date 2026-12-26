@@ -324,9 +324,15 @@
       umbrella: r() < umbrellaChance,
       umbrellaCol: pick(r, UMBRELLA),
       phase: r() * TWO_PI,
-      rate: seated ? 0.9 + r() * 0.35 : (1.55 + r() * 0.65),
-      stroll: (isVendor || seated) ? 0 : (role === 'chat' ? 0.28 : (3.4 + r() * 8.2)),
-      moving: (isVendor || seated) ? 0 : (role === 'chat' ? 0.18 : 1),
+      walkPhase: r() * TWO_PI,
+      rate: seated ? 0.9 + r() * 0.35 : (1.35 + r() * 0.45),
+      stroll: (isVendor || seated || role === 'chat') ? 0 : (4.5 + r() * 9.5),
+      walkSpeed: (isVendor || seated || role === 'chat') ? 0 : (isChild ? 0.95 + r() * 0.25 : (female ? 1.15 + r() * 0.25 : 1.25 + r() * 0.38)),
+      travel: (isVendor || seated || role === 'chat') ? 0 : (r() * 2 - 1) * 3.0,
+      walkDir: facing !== undefined ? facing : (r() < 0.5 ? 1 : -1),
+      curSpeed: 0,
+      pauseT: 0,
+      moving: (isVendor || seated || role === 'chat') ? 0 : 1,
       facing: facing !== undefined ? facing : (r() < 0.5 ? 1 : -1),
       react: 0,
       sipOffset: r() * TWO_PI
@@ -471,9 +477,41 @@
     const M = s.M;
     const player = race.player || {};
     const sec = now * 0.001;
-    const cycle = sec * e.rate + e.phase;
-    const travel = e.moving ? Math.sin(cycle * 0.30) * e.stroll : 0;
-    const z = wrap(e.z + travel, s.length);
+    const h = e.height;
+    const ws = e.widthScale;
+    const cycle = sec * e.rate + e.phase; // idle breathing & head scan phase
+
+    // Speed-locked locomotion: real ground displacement drives gait phase directly
+    // so feet never slide on the sidewalk and legs slow down naturally when turning.
+    const strideLen = Math.max(0.55, 0.84 * h); // full L+R cycle in metres
+    let walkAmp = 0;
+    if (e.moving && e.walkSpeed > 0) {
+      if (e.pauseT > 0) {
+        e.pauseT = Math.max(0, e.pauseT - dt);
+        e.curSpeed += (0 - e.curSpeed) * clamp(dt * 7.5, 0.05, 0.45);
+        if (e.pauseT === 0) e.walkDir = -e.walkDir;
+      } else {
+        const rem = e.stroll - e.travel * e.walkDir;
+        if (rem <= 0.15) {
+          e.pauseT = 0.45 + ((e.phase * 1.37) % 0.85);
+        }
+        // Smooth ease-in/out over final 1.4m before turning around
+        const ease = clamp(rem / 1.4, 0.18, 1);
+        const targetV = e.pauseT > 0 ? 0 : e.walkDir * e.walkSpeed * ease;
+        e.curSpeed += (targetV - e.curSpeed) * clamp(dt * 5.2, 0.04, 0.35);
+      }
+      e.travel = clamp(e.travel + e.curSpeed * dt, -e.stroll, e.stroll);
+      const absSpd = Math.abs(e.curSpeed);
+      if (absSpd > 0.02) {
+        e.walkPhase = (e.walkPhase + dt * (TWO_PI * absSpd / strideLen)) % TWO_PI;
+      }
+      walkAmp = clamp(absSpd / Math.max(0.6, e.walkSpeed), 0, 1);
+    } else {
+      e.curSpeed = 0;
+      walkAmp = 0;
+    }
+
+    const z = wrap(e.z + (e.travel || 0), s.length);
 
     const close = Math.abs(relative(z, Number(player.z) || 0, s.length));
     const lateral = Math.abs((e.x - (Number(player.x) || 0)) * ROAD_HALF_M);
@@ -481,30 +519,32 @@
     const startled = (!e.seated && speed > 40 && close < 18 && lateral < 12) ? (1 - close / 18) : 0;
     e.react += (startled - e.react) * clamp(dt * 8, 0.06, 0.25);
 
-    const swayLat = e.moving ? Math.sin(cycle * 0.68) * 0.005 : 0;
+    const swayLat = walkAmp > 0.02 ? Math.sin(e.walkPhase * 0.5) * 0.008 * walkAmp : 0;
     const targetX = e.side * clamp(Math.abs(e.x) + e.react * 0.055 + swayLat, CLAMP_MIN, CLAMP_MAX);
     const p = project(z, targetX);
     if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) return false;
 
-    const h = e.height;
-    const ws = e.widthScale;
     const baseYaw = Number(p.yaw) || 0;
-    const dir = e.moving ? Math.sign(Math.cos(cycle * 0.30) || 1) : e.facing;
-    const yaw = baseYaw + (dir < 0 ? Math.PI : 0) + (e.moving ? Math.sin(cycle) * 0.045 : 0) + e.side * e.react * 0.32;
+    const dir = e.moving ? e.walkDir : e.facing;
+    const yaw = baseYaw + (dir < 0 ? Math.PI : 0) + Math.sin(e.walkPhase) * 0.032 * walkAmp + e.side * e.react * 0.32;
     const sinY = Math.sin(yaw), cosY = Math.cos(yaw);
     const rightX = cosY, rightZ = -sinY;
 
     const ground = p.y;
-    const stride = e.moving ? Math.sin(cycle) : 0;
-    const bob = e.moving ? Math.abs(Math.sin(cycle)) * 0.024 * h : Math.sin(sec * 1.4 + e.phase) * 0.005;
-    const lean = e.react * 0.08 + (e.moving ? 0.035 : 0);
+    const gaitPhase = e.walkPhase;
+    const stride = Math.sin(gaitPhase) * walkAmp;
+    // Inverted-pendulum human walk bob: highest at passing (cos=±1), lowest at split (sin=±1)
+    const bob = walkAmp > 0.02
+      ? Math.abs(Math.cos(gaitPhase)) * 0.024 * h * walkAmp
+      : Math.sin(sec * 1.4 + e.phase) * 0.004;
+    const lean = e.react * 0.08 + walkAmp * 0.035;
 
     // Hybrid upgrade: swap standing nearby pedestrians to REAL rigged Quaternius
     // & Sketchfab Pakistani Shalwar Kameez / Baloch turban GLB models!
     let usedReal = false;
     if (allowReal && !e.seated && window.NFSPeopleModels && window.NFSPeopleModels.place) {
       const cityId = String((race && race.stage && race.stage.id) || '').toLowerCase();
-      usedReal = window.NFSPeopleModels.place(e, p.x, p.y, p.z, yaw, cycle, seed, cityId);
+      usedReal = window.NFSPeopleModels.place(e, p.x, p.y, p.z, yaw, gaitPhase, walkAmp, cycle, seed, cityId);
     }
     if (usedReal) {
       // Hide boxy fallback body parts for this slot (keep umbrella rendered on top if rainy!)
@@ -572,7 +612,7 @@
         posePivot(s, M.leg, li, hx, hipY, hz, 0, -thighLen * 0.5, 0, yaw, ws * 0.96, thighLen, ws * 0.98, -legSwing, 0);
         // Compute ankle X/Z and keep shoe grounded smoothly at ground + 0.031.
         const ankleFwd = Math.sin(legSwing) * thighLen;
-        const lift = Math.max(0, Math.sin(lr * cycle) * 0.045 * h * e.moving);
+        const lift = Math.max(0, Math.sin(lr * gaitPhase + 0.35) * 0.045 * h * walkAmp);
         const fx = hx + sinY * ankleFwd;
         const fz = hz + cosY * ankleFwd;
         pose(s, M.foot, li, fx, ground + 0.031 + lift, fz, yaw, ws * 0.92, 1, ws * 0.95, -legSwing * 0.25, 0);
