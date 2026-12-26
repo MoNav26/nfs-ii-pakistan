@@ -130,7 +130,7 @@
     if (c && typeof drawFn === 'function') drawFn(c, w, h);
     const tex = new T.CanvasTexture(cv);
     if (T.sRGBEncoding !== undefined) tex.encoding = T.sRGBEncoding;
-    tex.anisotropy = 4;
+    tex.anisotropy = 8;
     if (wrap && T.RepeatWrapping !== undefined) {
       tex.wrapS = T.RepeatWrapping;
       tex.wrapT = T.RepeatWrapping;
@@ -259,7 +259,9 @@
 
   function makeSignTexture(T, title, subtitle, opts) {
     const o = opts || {};
-    const key = 'sign|' + title + '|' + subtitle + '|' + (o.accent || '') + '|' + (o.bgTop || '') + '|' + (o.width || 256) + 'x' + (o.height || 128);
+    const sw = (o.width || 256) * 2;
+    const sh = (o.height || 128) * 2;
+    const key = 'sign2x|' + title + '|' + subtitle + '|' + (o.accent || '') + '|' + (o.bgTop || '') + '|' + sw + 'x' + sh;
     return cachedTex(T, key, function () {
       const bgTop = o.bgTop || '#132033';
       const bgBot = o.bgBot || '#0a1220';
@@ -267,7 +269,7 @@
       const fg1 = o.fg1 || '#fff5df';
       const fg2 = o.fg2 || '#ffd180';
       const accent = o.accent || '#ff6b4a';
-      return makeCanvasTex(T, o.width || 256, o.height || 128, function (c, w, h) {
+      return makeCanvasTex(T, sw, sh, function (c, w, h) {
         if (typeof c.createLinearGradient === 'function') {
           const g = c.createLinearGradient(0, 0, 0, h);
           g.addColorStop(0, bgTop);
@@ -278,21 +280,23 @@
         }
         c.fillRect(0, 0, w, h);
         c.fillStyle = accent;
-        c.fillRect(0, h - 12, w, 12);
+        c.fillRect(0, h - 22, w, 22);
         c.fillStyle = border;
-        c.fillRect(0, 0, w, 6);
+        c.fillRect(0, 0, w, 10);
         c.strokeStyle = border;
-        c.lineWidth = 4;
-        c.strokeRect(5, 5, w - 10, h - 10);
+        c.lineWidth = 8;
+        c.strokeRect(10, 10, w - 20, h - 20);
         c.textAlign = 'center';
         c.textBaseline = 'middle';
+        const px1 = parseInt(String(o.font1 || '26px'), 10) || 26;
+        const px2 = parseInt(String(o.font2 || '14px'), 10) || 14;
         c.fillStyle = fg1;
-        c.font = 'bold ' + (o.font1 || '26px') + ' Arial, sans-serif';
-        c.fillText(String(title || 'KARACHI'), w * 0.5, subtitle ? h * 0.41 : h * 0.5);
+        c.font = 'bold ' + (px1 * 2) + 'px "Arial Narrow", Arial, sans-serif';
+        c.fillText(String(title || 'KARACHI'), w * 0.5, subtitle ? h * 0.41 : h * 0.5, w - 44);
         if (subtitle) {
           c.fillStyle = fg2;
-          c.font = 'bold ' + (o.font2 || '14px') + ' Arial, sans-serif';
-          c.fillText(String(subtitle), w * 0.5, h * 0.72);
+          c.font = 'bold ' + (px2 * 2) + 'px Arial, sans-serif';
+          c.fillText(String(subtitle), w * 0.5, h * 0.71, w - 48);
         }
       });
     });
@@ -398,12 +402,12 @@
       const mat = new T.ShaderMaterial({
         uniforms: {
           uTime: { value: 0 },
-          uShallow: { value: new T.Color(0x2899a6) },
-          uDeep: { value: new T.Color(0x0b3a58) },
-          uSkyRef: { value: new T.Color(0xff9b62) },
-          uSunCol: { value: new T.Color(0xffd592) },
-          uFoamCol: { value: new T.Color(0xfff1dc) },
-          uFogCol: { value: new T.Color(0x2e2a3e) }
+          uShallow: { value: new T.Color(0x225368) },
+          uDeep: { value: new T.Color(0x0f283d) },
+          uSkyRef: { value: new T.Color(0xd89f72) },
+          uSunCol: { value: new T.Color(0xf2c58a) },
+          uFoamCol: { value: new T.Color(0xece4d8) },
+          uFogCol: { value: new T.Color(0x4c6582) }
         },
         vertexShader: [
           'uniform float uTime;',
@@ -1266,21 +1270,43 @@
 
   function buildCamel(T) {
     const g = new T.Group();
-    const hideMat = lambert(T, 0xb88958);
-    const blanketMat = lambert(T, 0xc83e3b);
-    const goldMat = lambert(T, 0xf0be2f);
-    // Realistic Clifton riding camel (~2.2m shoulder, ~3.0m head height)
-    addBox(T, g, 0.96, 0.92, 2.05, hideMat, 0, 1.62, 0);
-    addSphere(T, g, 0.52, 7, 6, hideMat, 0, 2.24, -0.05);
-    addBox(T, g, 1.1, 0.52, 1.22, blanketMat, 0, 2.08, -0.05);
-    addBox(T, g, 1.14, 0.12, 1.26, goldMat, 0, 1.84, -0.05);
-    addBox(T, g, 0.4, 1.32, 0.44, hideMat, 0, 2.42, 1.14, 0.35);
-    addBox(T, g, 0.4, 0.4, 0.76, hideMat, 0, 2.95, 1.6);
-    for (const lx of [-0.32, 0.32]) {
-      for (const lz of [-0.74, 0.74]) {
-        addCyl(T, g, 0.11, 0.085, 1.34, 6, hideMat, lx, 0.67, lz);
+    const hideMat = lambert(T, 0xb88f62);
+    const hideDark = lambert(T, 0x916d47);
+    const blanketMat = lambert(T, 0x9f2c2a);
+    const goldMat = lambert(T, 0xd8a846);
+    const hoofMat = lambert(T, 0x42352a);
+    // Tapered organic dromedary silhouette (~1.9m shoulder, ~2.55m head height)
+    const body = addSphere(T, g, 0.56, 10, 8, hideMat, 0, 1.48, 0);
+    body.scale.set(0.84, 0.80, 1.62);
+    const chest = addSphere(T, g, 0.44, 9, 7, hideMat, 0, 1.44, 0.58);
+    chest.scale.set(0.92, 0.96, 1.05);
+    const hump = addSphere(T, g, 0.40, 9, 7, hideDark, 0, 1.94, -0.05);
+    hump.scale.set(0.82, 0.92, 1.15);
+    // Traditional Sindhi ajrak saddle blanket draped over hump
+    const blanket = addCyl(T, g, 0.44, 0.54, 0.56, 10, blanketMat, 0, 1.82, -0.05);
+    blanket.scale.set(0.94, 1.0, 1.38);
+    addCyl(T, g, 0.53, 0.55, 0.08, 10, goldMat, 0, 1.56, -0.05).scale.set(0.94, 1.0, 1.38);
+    // Curved neck (two tapered segments) + sculpted head, muzzle & ears
+    addCyl(T, g, 0.17, 0.25, 0.72, 8, hideMat, 0, 1.72, 0.98, 0.75);
+    addCyl(T, g, 0.13, 0.17, 0.68, 8, hideMat, 0, 2.22, 1.24, -0.18);
+    const head = addSphere(T, g, 0.20, 8, 7, hideMat, 0, 2.52, 1.32);
+    head.scale.set(0.82, 0.86, 1.35);
+    const muzzle = addCyl(T, g, 0.09, 0.13, 0.30, 7, hideDark, 0, 2.45, 1.60, Math.PI * 0.5 + 0.15);
+    addSphere(T, g, 0.06, 5, 4, hideDark, -0.11, 2.66, 1.24);
+    addSphere(T, g, 0.06, 5, 4, hideDark,  0.11, 2.66, 1.24);
+    // Four jointed tapered legs with hooves
+    for (const lx of [-0.26, 0.26]) {
+      for (const lz of [-0.58, 0.56]) {
+        const lean = lz > 0 ? 0.06 : -0.06;
+        addCyl(T, g, 0.085, 0.125, 0.68, 7, hideMat, lx, 0.98, lz, lean);
+        addSphere(T, g, 0.085, 6, 5, hideDark, lx, 0.66, lz + lean * 0.2);
+        addCyl(T, g, 0.06, 0.08, 0.62, 7, hideMat, lx, 0.34, lz - lean * 0.3);
+        addCyl(T, g, 0.075, 0.085, 0.08, 7, hoofMat, lx, 0.04, lz - lean * 0.3);
       }
     }
+    // Tail
+    addCyl(T, g, 0.025, 0.04, 0.55, 5, hideDark, 0, 1.22, -0.96, -0.35);
+    g.scale.setScalar(0.88);
     return g;
   }
 
@@ -1624,10 +1650,27 @@
     const faceDir = side > 0 ? -1 : 1;
     const seed = (ctx && typeof ctx.seed === 'number') ? ctx.seed : 0;
 
-    // Right side on coastal zones: Arabian Sea animated waves, seawall, railing, foam & sailboats!
+    // Right side on coastal zones: wide golden sandy Clifton beach, umbrellas, camels & Arabian Sea!
     if (side > 0 && (zid === 'clifton' || zid === 'dodarya')) {
-      const sandMat = lambert(T, 0xc9ab7c);
-      const wetSandMat = lambert(T, 0x9b8058);
+      const sandTex = cachedTex(T, 'cliftonSandTex', function () {
+        return makeCanvasTex(T, 256, 256, function (c, w, h) {
+          c.fillStyle = '#c8aa7a';
+          c.fillRect(0, 0, w, h);
+          for (let y = 0; y < h; y += 6) {
+            c.fillStyle = (y % 12 === 0) ? 'rgba(155,120,72,0.16)' : 'rgba(235,212,168,0.14)';
+            c.fillRect(0, y, w, 3);
+          }
+          for (let i = 0; i < 420; i++) {
+            const x = ((i * 73) % w), y = ((i * 137) % h);
+            c.fillStyle = (i % 2) ? 'rgba(125,95,55,0.22)' : 'rgba(246,228,192,0.22)';
+            c.fillRect(x, y, 2, 2);
+          }
+        }, true);
+      });
+      const sandMat = cachedMat(T, 'cliftonSandMat', function () {
+        return new T.MeshLambertMaterial({ color: sandTex ? 0xffffff : 0xc8aa7a, map: sandTex || null });
+      });
+      const wetSandMat = lambert(T, 0x8f7550);
       const wallTex = getSandstoneTex(T, '#d8cab2', '#b3a086');
       const wallMat = cachedMat(T, 'bdSeaWall', function () {
         return new T.MeshLambertMaterial({ color: wallTex ? 0xffffff : 0xd8cab2, map: wallTex || null });
@@ -1635,73 +1678,81 @@
       const deckMat = lambert(T, 0xcfbda2);
       const railMat = standard(T, 0x38424d, 0.45, 0.65);
       const bulbMat = basic(T, 0xffd07a);
-      const waterY = -0.26;
+      const waterY = -0.34;
 
-      // Grounded sandstone promenade embankment + wall + railing (inner edge)
-      addBox(T, g, 4.2, 0.6, 22.4, deckMat, -5.8, 0.0, 0);
-      addBox(T, g, 0.72, 1.15, 22.4, wallMat, -3.9, 0.5, 0);
-      addBox(T, g, 0.9, 0.14, 22.5, lambert(T, 0xe0895c), -3.9, 1.1, 0);
+      // Grounded sandstone promenade embankment + low wall + railing
+      addBox(T, g, 3.8, 0.55, 22.4, deckMat, -5.6, 0.0, 0);
+      addBox(T, g, 0.64, 0.92, 22.4, wallMat, -3.9, 0.42, 0);
+      addBox(T, g, 0.78, 0.12, 22.5, lambert(T, 0xc89a70), -3.9, 0.90, 0);
       for (const pz of [-9, -3, 3, 9]) {
-        addBox(T, g, 0.9, 1.38, 0.65, wallMat, -3.9, 0.65, pz);
-        markNight(addSphere(T, g, 0.18, 6, 5, bulbMat, -3.9, 1.52, pz));
+        addBox(T, g, 0.78, 1.15, 0.56, wallMat, -3.9, 0.55, pz);
+        markNight(addSphere(T, g, 0.14, 6, 5, bulbMat, -3.9, 1.24, pz));
       }
-      addBox(T, g, 0.08, 0.08, 22.0, railMat, -3.9, 1.35, 0);
+      addBox(T, g, 0.07, 0.07, 22.0, railMat, -3.9, 1.12, 0);
 
-      // Sloping dry + wet sand apron meeting water plane smoothly
-      addBox(T, g, 5.4, 0.34, 22.4, sandMat, -0.9, -0.05, 0, 0, 0, -0.07);
-      addBox(T, g, 3.6, 0.24, 22.4, wetSandMat, 3.0, -0.22, 0, 0, 0, -0.05);
+      // WIDE golden sandy Clifton beach (18m dry sand + 6m damp shoreline) clearly visible from the road!
+      addBox(T, g, 18.0, 0.42, 22.6, sandMat, 5.1, -0.02, 0, 0, 0, -0.022);
+      addBox(T, g, 6.2, 0.28, 22.6, wetSandMat, 16.8, -0.26, 0, 0, 0, -0.032);
 
-      // Animated Arabian Sea plane extending smoothly 90m toward sunset horizon
+      // Occasional colorful beach umbrella & seating on the real sand
+      if (zid === 'clifton' && seed % 3 === 1) {
+        const umbCol = pick([0xc84b36, 0x266c8a, 0xd4a23d, 0x3b7252], seed);
+        const ux = 5.5 + (hash(seed + 9) * 6.5);
+        const uz = (hash(seed + 4) - 0.5) * 10;
+        addCyl(T, g, 0.05, 0.06, 2.3, 6, lambert(T, 0x5c4632), ux, 1.0, uz);
+        const cap = new T.Mesh(new T.ConeGeometry(1.75, 0.65, 10), lambert(T, umbCol));
+        cap.position.set(ux, 2.25, uz);
+        g.add(cap);
+      }
+
+      // Animated Arabian Sea plane pushed out past the sandy beach
       const seaMat = getArabianSeaMaterial(T);
-      const seaGeo = getSeaPlaneGeo(T, 90, 23.0);
+      const seaGeo = getSeaPlaneGeo(T, 95, 23.0);
       const seaMesh = new T.Mesh(seaGeo, seaMat);
-      seaMesh.position.set(1.6, waterY, 0);
+      seaMesh.position.set(64.0, waterY, 0);
       markAnim(seaMesh);
       bindWaterTick(seaMesh, seaMat);
       g.add(seaMesh);
 
-      // Subtle translucent shore foam crest hugging the wet sand edge
+      // Soft translucent shore foam hugging the wet sand tide line
       const foamMat = cachedMat(T, 'seaFoamEdge', function () {
-        return new T.MeshBasicMaterial({ color: 0xfff0d8, transparent: true, opacity: 0.55 });
+        return new T.MeshBasicMaterial({ color: 0xf2ebe0, transparent: true, opacity: 0.42 });
       });
-      addBox(T, g, 0.85, 0.08, 22.2, foamMat, 2.2, waterY + 0.04, 0);
+      addBox(T, g, 1.25, 0.06, 22.4, foamMat, 19.2, waterY + 0.04, 0);
 
-      // Do Darya timber deck restaurant standing on pilings in the shallows
+      // Do Darya timber deck restaurant standing on pilings out over the sand & surf
       if (zid === 'dodarya') {
         const dz = (seed % 2 ? -2.0 : 2.0);
         const timberMat = lambert(T, 0x67452a);
         const stuccoMat = lambert(T, 0xe8d9c0);
-        const awningMat = lambert(T, seed % 2 ? 0xc84b36 : 0x1e6b85);
-        // Pilings anchored cleanly beneath water
-        for (const px of [-2.2, 2.0, 6.2]) {
+        const awningMat = lambert(T, seed % 2 ? 0xb54b38 : 0x265e78);
+        for (const px of [12.0, 16.5, 21.0]) {
           for (const pz of [-4.6, 0, 4.6]) {
-            addCyl(T, g, 0.2, 0.24, 2.4, 6, timberMat, px, -0.05, dz + pz);
+            addCyl(T, g, 0.2, 0.24, 2.6, 6, timberMat, px, -0.05, dz + pz);
           }
         }
-        // Timber pier abutment + main deck + railing
-        addBox(T, g, 10.6, 0.36, 11.4, timberMat, 1.9, 1.15, dz);
-        addBox(T, g, 0.16, 0.95, 11.4, timberMat, 7.1, 1.72, dz);
-        addBox(T, g, 6.8, 3.0, 9.2, stuccoMat, 2.2, 2.8, dz);
-        addBox(T, g, 7.8, 0.24, 10.2, awningMat, 2.4, 4.35, dz, 0, 0, -0.05);
-        markNight(addBox(T, g, 0.24, 1.5, 6.4, basic(T, 0xffc86b), -1.25, 2.55, dz));
+        addBox(T, g, 11.2, 0.36, 11.4, timberMat, 16.5, 1.15, dz);
+        addBox(T, g, 0.16, 0.95, 11.4, timberMat, 22.0, 1.72, dz);
+        addBox(T, g, 6.8, 3.0, 9.2, stuccoMat, 16.8, 2.8, dz);
+        addBox(T, g, 7.8, 0.24, 10.2, awningMat, 17.0, 4.35, dz, 0, 0, -0.05);
+        markNight(addBox(T, g, 0.24, 1.5, 6.4, basic(T, 0xffc86b), 13.3, 2.55, dz));
         for (let z = -4.2; z <= 4.21; z += 2.1) {
-          markNight(addSphere(T, g, 0.19, 6, 5, bulbMat, -1.65, 3.95, dz + z));
+          markNight(addSphere(T, g, 0.19, 6, 5, bulbMat, 12.9, 3.95, dz + z));
         }
       } else if (seed % 2 === 0) {
-        // Distant dhow sailboat grounded cleanly on the Arabian Sea
         const boat = buildSailboat(T, seed, waterY);
-        boat.position.x = 14 + (hash(seed + 5) * 18);
+        boat.position.x = 34 + (hash(seed + 5) * 22);
         boat.position.z = (hash(seed) - 0.5) * 10;
         boat.rotation.y = (hash(seed + 2) - 0.5) * 0.9;
         g.add(boat);
       }
 
       // Far sunset headland silhouette behind the sea
-      const ridgeMat = lambert(T, 0x2d3a52);
+      const ridgeMat = lambert(T, 0x324156);
       const ridgeGeo = cachedGeo(T, 'khRidge', function () { return new T.DodecahedronGeometry(1, 0); });
       const ridge = new T.Mesh(ridgeGeo, ridgeMat);
       ridge.scale.set(16, 2.8 + hash(seed + 1) * 4.5, 22);
-      ridge.position.set(78, -1.2, 0);
+      ridge.position.set(92, -1.2, 0);
       g.add(ridge);
       return g;
     }

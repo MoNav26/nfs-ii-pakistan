@@ -969,15 +969,20 @@
         // Continuous raised paving (7.97..12.57m), drainage curb, and outer earth/water slab
         box(midX + side * 10.27, midY - 0.19, z + 1.2, 4.6, 0.66, 2.41, rural ? 0x998875 : 0x95877a, 0, 0, 0, dx, dy);
         box(midX + side * 8.12, midY + 0.09, z + 1.2, 0.28, 0.20, 2.41, n % 2 ? 0x393732 : 0xe6c987, 0, 0, 0, dx, dy);
-        box(midX + side * (water ? 51 : 30), midY - 1.08, z + 1.2, water ? 78 : 38, 2, 2.41,
-          water ? 0x125268 : rural ? (dry ? 0x87563d : 0x365334) : 0x7c7061, 0, 0, 0, dx, dy);
+        // For Karachi coastal strip, draw continuous golden sandy beach (12..32m) meeting deep Arabian Sea (32..105m)
+        if (water && coast) {
+          box(midX + side * 22, midY - 0.96, z + 1.2, 20, 2, 2.41, 0xc8aa7a, 0, 0, 0, dx, dy);
+          box(midX + side * 68, midY - 1.12, z + 1.2, 74, 2, 2.41, 0x14384e, 0, 0, 0, dx, dy);
+        } else {
+          box(midX + side * (water ? 51 : 30), midY - 1.08, z + 1.2, water ? 78 : 38, 2, 2.41,
+            water ? 0x14384e : rural ? (dry ? 0x87563d : 0x365334) : 0x7c7061, 0, 0, 0, dx, dy);
+        }
         if (!far) box(at(10.32), y + 0.142, z, 4.1, 0.01, 0.033, 0x716b65, yaw);
 
         // Coastal promenade railing or rural guardrail
         if (water || rural) {
           box(midX + side * 11.8, midY + 0.94, z + 1.2, 0.16, 0.18, 2.42, water ? 0xe3e2cc : 0xb7b7a8, 0, 0, 0, dx, dy);
           box(at(11.8), y + 0.55, z, 0.17, 1.02, 0.17, 0x3e4445);
-          if (water && n % 3 === 0) box(at(15 + seed % 19), y - 0.048, z, 0.1, 0.025, 2 + seed % 7, 0x71bec3, yaw);
         }
 
         // Curve chevrons & road edge cat's-eye studs

@@ -27,7 +27,7 @@
 
   // City-specific grounded biome palettes (grass/scrub, berm soil, dust motes, mist, fireflies)
   const CITY_BIOME = {
-    Karachi:   { grass: 0x9b9256, grassAlt: 0xb5a662, berm: '#8a7a5c', dust: true,  dustCol: 0xffd29a, mist: false, fireflies: false, grates: true },
+    Karachi:   { grass: 0x9b9256, grassAlt: 0xb5a662, berm: '#b49a70', dust: false, dustCol: 0xffd29a, mist: false, fireflies: false, grates: true },
     Lahore:    { grass: 0x43742d, grassAlt: 0x5d8a3c, berm: '#5d5345', dust: false, dustCol: 0xffd8a8, mist: false, fireflies: true,  grates: true },
     Islamabad: { grass: 0x3b7d31, grassAlt: 0x589844, berm: '#585c52', dust: false, dustCol: 0xffe0b0, mist: false, fireflies: true,  grates: true },
     Peshawar:  { grass: 0x7c7545, grassAlt: 0x948752, berm: '#7d6950', dust: true,  dustCol: 0xffc684, mist: false, fireflies: false, grates: true },
@@ -720,32 +720,33 @@
       }
     }
 
-    // Properly oriented START · FINISH banner facing the player (toward -Z)!
+    // Properly oriented START · FINISH banner facing the player (toward -Z) at crisp 2x DPI!
     const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 112;
+    cv.width = 1024; cv.height = 224;
     const c = cv.getContext('2d');
-    const bg = c.createLinearGradient(0, 0, 0, 112);
+    const bg = c.createLinearGradient(0, 0, 0, 224);
     bg.addColorStop(0, bannerTop);
     bg.addColorStop(1, bannerBot);
-    c.fillStyle = bg; c.fillRect(0, 0, 512, 112);
+    c.fillStyle = bg; c.fillRect(0, 0, 1024, 224);
     c.fillStyle = accentCol;
-    c.fillRect(0, 0, 512, 9); c.fillRect(0, 103, 512, 9);
+    c.fillRect(0, 0, 1024, 18); c.fillRect(0, 206, 1024, 18);
     c.textAlign = 'center'; c.textBaseline = 'middle';
     if (subText) {
       c.fillStyle = textCol;
-      c.font = 'italic bold 40px "Arial Narrow", Arial, sans-serif';
-      c.fillText(titleText, 256, 44, 480);
+      c.font = 'italic bold 80px "Arial Narrow", Arial, sans-serif';
+      c.fillText(titleText, 512, 88, 960);
       c.fillStyle = subCol;
-      c.font = 'bold 21px "Arial Narrow", Arial, sans-serif';
-      c.fillText(subText, 256, 82, 470);
+      c.font = 'bold 42px "Arial Narrow", Arial, sans-serif';
+      c.fillText(subText, 512, 164, 940);
     } else {
       c.fillStyle = textCol;
-      c.font = 'italic bold 44px "Arial Narrow", Arial, sans-serif';
-      c.fillText(titleText, 256, 56, 480);
+      c.font = 'italic bold 88px "Arial Narrow", Arial, sans-serif';
+      c.fillText(titleText, 512, 112, 960);
     }
     const signTex = new THREE.CanvasTexture(cv);
+    signTex.anisotropy = 8;
     signTex._nfsOwned = true;
-    const signMat = new THREE.MeshBasicMaterial({ map: signTex });
+    const signMat = new THREE.MeshBasicMaterial({ map: signTex, transparent: false, opacity: 1.0 });
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.78, 1.72), signMat);
     sign.position.set(0, 5.38, -0.30);
     sign.rotation.y = Math.PI; // Faces -Z (player approaching along +Z) WITHOUT mirroring!
@@ -879,13 +880,15 @@
     const sid = String((stage && stage.id) || '').toLowerCase();
     // Preserve natural coastal sea, lake, canal, park & cliff backdrops
     const isNatural = /clifton|dodarya|hanna|iqbal|bolan|urak|koh|daman|margalla|nathia|expressway|galiyat|ridge|valley/.test(zid);
-    if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 2 === 0)) {
+    if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 3 === 0)) {
       const glb = window.NFSEnvModels.getBackdrop(sid, seed);
       if (glb) {
         // Rotate inner model so -Z front faces inward (+X on left/-1, -X on right/+1)
-        // and outer wrapper rotation.y stays free for road curve yaw!
+        // and vary scale subtly so city skylines don't feel copy-pasted!
         const inner = glb.children[0] || glb;
         inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        const hScale = 0.86 + ((Math.abs(seed * 29) % 100) * 0.0038);
+        glb.scale.set(0.96 + (seed % 2) * 0.12, hScale, 0.94 + (seed % 3) * 0.08);
         glb.userData._nfsEnvGLB = true;
         return glb;
       }
@@ -1656,7 +1659,7 @@
       const dustGeo = new THREE.BufferGeometry();
       dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
       S.dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({
-        map: S.softGlowTex, color: 0xffd29a, size: 0.58, transparent: true, opacity: 0.55,
+        map: S.softGlowTex, color: 0xffd29a, size: 0.16, transparent: true, opacity: 0.18,
         blending: THREE.AdditiveBlending, depthWrite: false, fog: true
       }));
       S.dustPoints.visible = false;

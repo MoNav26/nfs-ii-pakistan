@@ -401,11 +401,11 @@
    * -------------------------------------------------------------------------- */
   const WATER_PRESETS = {
     sea: {
-      shallow: '#1b7c86',
-      deep: '#07324b',
-      foam: '#e6f3f2',
-      sky: '#5d98c4',
-      hor: '#d9ccb2',
+      shallow: '#225368',
+      deep: '#0f283d',
+      foam: '#e9e3d8',
+      sky: '#54738f',
+      hor: '#d8a67c',
       waveScale: 1.0,
       waveSpeed: 1.05,
       waveHeight: 0.14,
