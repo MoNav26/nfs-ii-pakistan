@@ -7,7 +7,7 @@
  * service-worker rejection.
  */
 const CACHE_PREFIX = 'nfs2pk-offline-';
-const CACHE_NAME = `${CACHE_PREFIX}v23`;
+const CACHE_NAME = `${CACHE_PREFIX}v24`;
 const GAME_ROOT = new URL(self.registration.scope);
 
 const shellPath = path => new URL(path, GAME_ROOT).toString();
@@ -29,6 +29,7 @@ const SHELL = [
   './vendor/three-race.js',
   './vendor/districts.js',
   './vendor/street-life.js',
+  './vendor/env-models.js',
   './vendor/tracks/karachi.js',
   './vendor/tracks/lahore.js',
   './vendor/tracks/islamabad.js',

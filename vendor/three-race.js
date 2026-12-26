@@ -875,6 +875,21 @@
 
   function buildModBackdrop(mod, zone, seed, side, stage) {
     const THREE = window.THREE;
+    const zid = String((zone && zone.id) || '').toLowerCase();
+    const sid = String((stage && stage.id) || '').toLowerCase();
+    // Preserve natural coastal sea, lake, canal, park & cliff backdrops
+    const isNatural = /clifton|dodarya|hanna|iqbal|bolan|urak|koh|daman|margalla|nathia|expressway|galiyat|ridge|valley/.test(zid);
+    if (!isNatural && window.NFSEnvModels && window.NFSEnvModels.getBackdrop && (seed % 2 === 0)) {
+      const glb = window.NFSEnvModels.getBackdrop(sid, seed);
+      if (glb) {
+        // Rotate inner model so -Z front faces inward (+X on left/-1, -X on right/+1)
+        // and outer wrapper rotation.y stays free for road curve yaw!
+        const inner = glb.children[0] || glb;
+        inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        glb.userData._nfsEnvGLB = true;
+        return glb;
+      }
+    }
     if (mod && typeof mod.buildBackdrop === 'function') {
       try {
         const m = mod.buildBackdrop(THREE, zone, { THREE, seed, zone, side, stage });
@@ -888,6 +903,16 @@
 
   function buildModProp(mod, kind, seed, zone, side, stage) {
     const THREE = window.THREE;
+    if (window.NFSEnvModels && window.NFSEnvModels.getProp) {
+      const glb = window.NFSEnvModels.getProp(stage && stage.id, kind, seed);
+      if (glb) {
+        const inner = glb.children[0] || glb;
+        inner.rotation.y = side < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
+        glb.userData.kind = kind;
+        glb.userData._nfsEnvGLB = true;
+        return glb;
+      }
+    }
     try {
       const m = mod.buildProp(THREE, kind, { THREE, seed, zone, side, stage });
       if (m) {
@@ -1716,6 +1741,10 @@
     const key = stage.id || 'default';
     if (S.stageKey === key) return;
     S.stageKey = key;
+    S.envModelVer = 0;
+    if (window.NFSEnvModels && window.NFSEnvModels.preload) {
+      try { window.NFSEnvModels.preload(key); } catch (e) {}
+    }
     S.camX = 0; S.camLookX = 0; S.camRoll = 0; S.skyYaw = 0;
     S.lastPz = null; S.totalZ = 0;
     const p = stage.palette || {};
@@ -2506,7 +2535,12 @@
             const side = ((ws / LAMP_STEP) | 0) % 2 === 0 ? -1 : 1;
             let obj = null;
             try {
-              obj = S.stageMod.buildLamp(THREE, z && z.lampStyle, { THREE, seed: ws, zone: z, side, stage: S.stageObj });
+              if (window.NFSEnvModels && window.NFSEnvModels.getLamp && S.stageKey === 'karachi') {
+                obj = window.NFSEnvModels.getLamp(S.stageKey);
+              }
+              if (!obj) {
+                obj = S.stageMod.buildLamp(THREE, z && z.lampStyle, { THREE, seed: ws, zone: z, side, stage: S.stageObj });
+              }
             } catch (err) {
               console.warn('[NFSThreeRace] buildLamp failed:', err);
             }
@@ -2630,6 +2664,33 @@
             be.right.rotation.y = yaws[pi];
             S.visibleBackdrops.push(be.right);
           }
+        }
+      }
+
+      // Hot-swap newly loaded Blender 4.5.10 LTS hero landmarks, buildings & lamps once per stage load
+      if (window.NFSEnvModels && window.NFSEnvModels.getVersion) {
+        const curEnvVer = window.NFSEnvModels.getVersion(S.stageKey);
+        if (curEnvVer > 0 && curEnvVer !== S.envModelVer) {
+          S.envModelVer = curEnvVer;
+          for (const lm of S.landmarkPool) {
+            if (lm.obj && lm.obj.userData && lm.obj.userData._nfsEnvGLB) continue;
+            const glbLm = window.NFSEnvModels.getLandmark(S.stageKey, lm.id);
+            if (!glbLm) continue;
+            if (lm.obj) { S.scene.remove(lm.obj); disposeObj(lm.obj); }
+            glbLm.visible = false;
+            glbLm.userData.landmarkId = lm.id;
+            glbLm.userData._nfsEnvGLB = true;
+            // Register emissive windows/lanterns for day-to-night cycle glow
+            glbLm.traverse(ch => {
+              if (ch.isMesh && ch.userData && ch.userData.nightEmissive && ch.material) {
+                const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
+                for (const m of mats) if (m && m.emissiveIntensity !== undefined) S.nightEmissiveMats.add(m);
+              }
+            });
+            S.scene.add(glbLm);
+            lm.obj = glbLm;
+          }
+          clearStageMaps();
         }
       }
 

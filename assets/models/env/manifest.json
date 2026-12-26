@@ -1,0 +1,154 @@
+{
+  "assets": [
+    {
+      "file": "karachi_teen_talwar.glb",
+      "kb": 169.9,
+      "tris": 3296,
+      "dims_m": [
+        15.2,
+        15.2,
+        19.35
+      ]
+    },
+    {
+      "file": "karachi_clifton_apt.glb",
+      "kb": 418.7,
+      "tris": 5448,
+      "dims_m": [
+        14.65,
+        12.29,
+        19.57
+      ]
+    },
+    {
+      "file": "karachi_saddar_arcade.glb",
+      "kb": 321.9,
+      "tris": 5136,
+      "dims_m": [
+        15.85,
+        10.43,
+        15.23
+      ]
+    },
+    {
+      "file": "karachi_lamp.glb",
+      "kb": 14.9,
+      "tris": 276,
+      "dims_m": [
+        2.1,
+        0.68,
+        7.16
+      ]
+    },
+    {
+      "file": "lahore_minar.glb",
+      "kb": 52.9,
+      "tris": 1368,
+      "dims_m": [
+        23.0,
+        23.0,
+        30.6
+      ]
+    },
+    {
+      "file": "lahore_badshahi.glb",
+      "kb": 90.0,
+      "tris": 3016,
+      "dims_m": [
+        29.1,
+        15.1,
+        20.75
+      ]
+    },
+    {
+      "file": "lahore_mall_brick.glb",
+      "kb": 101.9,
+      "tris": 1836,
+      "dims_m": [
+        15.75,
+        11.52,
+        14.05
+      ]
+    },
+    {
+      "file": "islamabad_faisal.glb",
+      "kb": 24.1,
+      "tris": 416,
+      "dims_m": [
+        28.0,
+        22.0,
+        29.05
+      ]
+    },
+    {
+      "file": "islamabad_blue_area.glb",
+      "kb": 54.9,
+      "tris": 628,
+      "dims_m": [
+        15.8,
+        13.6,
+        23.8
+      ]
+    },
+    {
+      "file": "peshawar_bab_khyber.glb",
+      "kb": 60.1,
+      "tris": 800,
+      "dims_m": [
+        25.4,
+        7.2,
+        16.75
+      ]
+    },
+    {
+      "file": "peshawar_jharoka.glb",
+      "kb": 59.8,
+      "tris": 764,
+      "dims_m": [
+        13.1,
+        10.87,
+        11.88
+      ]
+    },
+    {
+      "file": "quetta_fort.glb",
+      "kb": 36.7,
+      "tris": 600,
+      "dims_m": [
+        27.3,
+        13.85,
+        11.77
+      ]
+    },
+    {
+      "file": "quetta_compound.glb",
+      "kb": 37.7,
+      "tris": 440,
+      "dims_m": [
+        13.6,
+        11.8,
+        9.15
+      ]
+    },
+    {
+      "file": "murree_gpo.glb",
+      "kb": 31.1,
+      "tris": 388,
+      "dims_m": [
+        15.7,
+        12.25,
+        11.5
+      ]
+    },
+    {
+      "file": "murree_cottage.glb",
+      "kb": 22.8,
+      "tris": 276,
+      "dims_m": [
+        11.6,
+        10.0,
+        11.22
+      ]
+    }
+  ]
+}
