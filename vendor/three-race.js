@@ -193,13 +193,15 @@
   function disposeObj(obj) {
     if (!obj) return;
     obj.traverse(child => {
-      if (child.geometry && !child.geometry.userData._nfsShared) child.geometry.dispose();
+      const geoShared = child.geometry && (child.geometry._nfsShared || (child.geometry.userData && child.geometry.userData._nfsShared));
+      if (child.geometry && !geoShared) child.geometry.dispose();
       if (child.material) {
         const list = Array.isArray(child.material) ? child.material : [child.material];
         for (const m of list) {
-          if (m.userData && m.userData._nfsShared) continue;
-          if (m.map && m.map._nfsOwned) m.map.dispose();
-          if (m.roughnessMap && m.roughnessMap._nfsOwned) m.roughnessMap.dispose();
+          const matShared = m && (m._nfsShared || (m.userData && m.userData._nfsShared));
+          if (!m || matShared) continue;
+          if (m.map && m.map._nfsOwned && !(m.map.userData && m.map.userData._nfsShared)) m.map.dispose();
+          if (m.roughnessMap && m.roughnessMap._nfsOwned && !(m.roughnessMap.userData && m.roughnessMap.userData._nfsShared)) m.roughnessMap.dispose();
           m.dispose();
         }
       }
@@ -962,7 +964,7 @@
     S.wsBackdropMap.clear();
     S.visibleBackdrops.length = 0;
     S.smashedSet.clear();
-    for (const fp of S.flyingProps) { if (fp.obj) { S.scene.remove(fp.obj); disposeObj(fp.obj); } }
+    for (const fp of S.flyingProps) { if (fp.obj && fp.obj.parent) fp.obj.parent.remove(fp.obj); }
     S.flyingProps.length = 0;
     for (const db of S.debrisPool) { db.active = false; if (db.mesh) db.mesh.visible = false; }
     S.nightEmissiveMats.clear();
@@ -1759,11 +1761,21 @@
     }
   }
 
+  function resetDestructibles() {
+    S.smashedSet.clear();
+    for (const fp of S.flyingProps) { if (fp.obj && fp.obj.parent) fp.obj.parent.remove(fp.obj); }
+    S.flyingProps.length = 0;
+    for (const db of S.debrisPool) { db.active = false; if (db.mesh) db.mesh.visible = false; }
+    S.lastPz = null;
+    S.totalZ = 0;
+    try { window.StreetLife && window.StreetLife.reset && window.StreetLife.reset(); } catch (e) {}
+  }
+
   function applyStage(stage) {
     const key = stage.id || 'default';
     if (S.stageKey === key) return;
     S.stageKey = key;
-    S.envModelVer = 0;
+    S.envModelVer = (window.NFSEnvModels && window.NFSEnvModels.getVersion) ? (window.NFSEnvModels.getVersion(key) || 0) : 0;
     if (window.NFSEnvModels && window.NFSEnvModels.preload) {
       try { window.NFSEnvModels.preload(key); } catch (e) {}
     }
@@ -3629,5 +3641,5 @@
     return Object.assign({}, S.todState);
   }
 
-  window.NFSThreeRace = { isSupported, render, hide, getCurrentZone, getPerf, getTimeOfDay, supportsHazards: true, supportsPotholes: true, getError: () => _lastError };
+  window.NFSThreeRace = { isSupported, render, hide, resetDestructibles, getCurrentZone, getPerf, getTimeOfDay, supportsHazards: true, supportsPotholes: true, getError: () => _lastError };
 })();

@@ -217,13 +217,13 @@
       warmFill.position.set(4.8, 2.0, -5.0);
       scene.add(warmFill);
 
-      // Vertical softboxes put a clean moving highlight along the body sides.
-      const leftSoftbox = new THREE.RectAreaLight(0xb9d8ff, 3.4, 3.1, 5.4);
-      leftSoftbox.position.set(-4.5, 3.1, 1.6); leftSoftbox.lookAt(0, 0.8, 0);
-      scene.add(leftSoftbox);
-      const rightSoftbox = new THREE.RectAreaLight(0xffd6a6, 2.6, 2.6, 4.6);
-      rightSoftbox.position.set(4.2, 2.5, -2.6); rightSoftbox.lookAt(0, 0.75, 0);
-      scene.add(rightSoftbox);
+      // Side softbox directional fills (replaces dead RectAreaLights without RectAreaLightUniformsLib!)
+      const leftSoft = new THREE.DirectionalLight(0xb9d8ff, 0.72);
+      leftSoft.position.set(-5.0, 2.8, 2.2);
+      scene.add(leftSoft);
+      const rightSoft = new THREE.DirectionalLight(0xffd6a6, 0.56);
+      rightSoft.position.set(4.6, 2.4, -2.4);
+      scene.add(rightSoft);
 
       // Turntable disc with sodium ring (linearized to match sRGBEncoding output)
       const turntable = new THREE.Group();
@@ -291,11 +291,13 @@
   function disposeGroup(g) {
     if (!g) return;
     g.traverse(obj => {
-      if (obj.geometry && !obj.geometry._nfsShared) obj.geometry.dispose();
+      const geoShared = obj.geometry && (obj.geometry._nfsShared || (obj.geometry.userData && obj.geometry.userData._nfsShared));
+      if (obj.geometry && !geoShared) obj.geometry.dispose();
       if (obj.material) {
         const list = Array.isArray(obj.material) ? obj.material : [obj.material];
         for (const m of list) {
-          if (m && !m._nfsShared) m.dispose();
+          const matShared = m && (m._nfsShared || (m.userData && m.userData._nfsShared));
+          if (m && !matShared) m.dispose();
         }
       }
     });

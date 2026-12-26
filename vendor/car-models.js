@@ -22,7 +22,11 @@
   }
 
   function markShared(obj) {
-    if (obj) obj._nfsShared = true;
+    if (obj) {
+      obj._nfsShared = true;
+      if (!obj.userData) obj.userData = {};
+      obj.userData._nfsShared = true;
+    }
     return obj;
   }
 
@@ -1299,11 +1303,69 @@
     return MODEL_VERSIONS.get(String(carId || '')) || 0;
   }
 
+  const MAX_CACHED_CARS = 12;
+  const PROTECTED_CACHE_IDS = new Set();
+  function disposeModelResources(obj3d) {
+    if (!obj3d) return;
+    const geos = new Set(), mats = new Set(), texs = new Set();
+    obj3d.traverse((o) => {
+      if (o.geometry) geos.add(o.geometry);
+      if (o.material) {
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of list) {
+          if (!m) continue;
+          mats.add(m);
+          for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+            if (m[k]) texs.add(m[k]);
+          }
+        }
+      }
+    });
+    texs.forEach(t => { try { t.dispose(); } catch (e) {} });
+    mats.forEach(m => { try { m.dispose(); } catch (e) {} });
+    geos.forEach(g => { try { g.dispose(); } catch (e) {} });
+  }
+  function touchCacheKey(k) {
+    if (!EXTERNAL_MODELS.has(k)) return;
+    const v = EXTERNAL_MODELS.get(k);
+    EXTERNAL_MODELS.delete(k);
+    EXTERNAL_MODELS.set(k, v);
+  }
+  function evictLRUIfNeeded(keepKey) {
+    while (EXTERNAL_MODELS.size > MAX_CACHED_CARS) {
+      let victim = null;
+      for (const key of EXTERNAL_MODELS.keys()) {
+        if (key === keepKey || PROTECTED_CACHE_IDS.has(key)) continue;
+        victim = key;
+        break;
+      }
+      if (!victim) break;
+      const obj = EXTERNAL_MODELS.get(victim);
+      EXTERNAL_MODELS.delete(victim);
+      TRIED_LOADS.delete(victim);
+      disposeModelResources(obj);
+    }
+  }
   function registerExternalModel(carId, obj3d) {
     if (!carId || !obj3d) return;
     const k = String(carId);
+    // Mark all geometries/materials/textures shared so scene disposal never corrupts cached GLBs
+    obj3d.traverse((o) => {
+      if (o.geometry) markShared(o.geometry);
+      if (o.material) {
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of list) {
+          if (!m) continue;
+          markShared(m);
+          for (const tk of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+            if (m[tk]) markShared(m[tk]);
+          }
+        }
+      }
+    });
     EXTERNAL_MODELS.set(k, obj3d);
     MODEL_VERSIONS.set(k, (MODEL_VERSIONS.get(k) || 0) + 1);
+    evictLRUIfNeeded(k);
   }
 
   function getGLTFLoader() {
@@ -1391,11 +1453,12 @@
       w123:       ['carpaint'],
       // 1997-2005 expansion (exact verified solid-color paint mats only)
       santro2000: ['Carpaint'],
-      corolla02:  ['Super_White_II_040'],
+      corolla02:  ['Super_White_II_040', 'Paint1'],
       lancer03:   ['mM_CarPaint_Max_002', 'mM_CarPaintNormal_Max1'],
       accord03:   ['carpaint'],
       w210:       ['mMAT_E320_W210_4matic_Sedan_2001_Metallic_Grey1']
     };
+    const isPaintableCar = (id) => Boolean(CAR_BODY_MATS[String(id || '')]);
     // Clear baked colored albedo map on cars whose body material has a strong
     // non-white base tint (e.g. civic95 light-blue) so Red/Gold/Green stay pure.
     const CLEAR_MAP_ON_PAINT = new Set(['civic95']);
@@ -1417,11 +1480,29 @@
           if (!mat || !mat.color || !mat.clone) return mat;
           if (!matSet.has(mat.name)) return mat;
           touched = true;
-          const clone = mat.clone();
+          let clone = mat.clone();
           if (CLEAR_MAP_ON_PAINT.has(carIdStr) && clone.map) clone.map = null;
-          clone.color.copy(paint);
-          if (clone.metalness !== undefined) clone.metalness = Math.max(0.26, clone.metalness || 0.0);
-          if (clone.roughness !== undefined) clone.roughness = Math.min(0.32, Math.max(0.14, clone.roughness || 0.22));
+          // Upgrade repainted body panels to physical clearcoat so they match showroom glass
+          if (THREE.MeshPhysicalMaterial && !clone.isMeshPhysicalMaterial) {
+            const pMat = new THREE.MeshPhysicalMaterial({
+              name: clone.name,
+              color: paint.clone(),
+              map: clone.map || null,
+              normalMap: clone.normalMap || null,
+              roughnessMap: clone.roughnessMap || null,
+              metalness: Math.max(0.32, Math.min(0.68, clone.metalness || 0.35)),
+              roughness: Math.min(0.28, Math.max(0.12, clone.roughness || 0.20)),
+              clearcoat: 0.90,
+              clearcoatRoughness: 0.08,
+              envMapIntensity: 1.25
+            });
+            clone = pMat;
+          } else {
+            clone.color.copy(paint);
+            if (clone.metalness !== undefined) clone.metalness = Math.max(0.32, Math.min(0.68, clone.metalness || 0.35));
+            if (clone.roughness !== undefined) clone.roughness = Math.min(0.28, Math.max(0.12, clone.roughness || 0.20));
+            if (clone.clearcoat !== undefined) { clone.clearcoat = 0.90; clone.clearcoatRoughness = 0.08; }
+          }
           return clone;
         });
         if (touched) o.material = Array.isArray(o.material) ? painted : painted[0];
@@ -1456,7 +1537,7 @@
       });
       const dense = meshStats.filter(m => m.verts >= 200).sort((a, b) => b.verts - a.verts);
       const refMaxDim = dense.length ? dense[Math.min(Math.floor(dense.length * 0.25), dense.length - 1)].maxDim : 0;
-      const junkNameRE = /ground|floor|plane|shadow|backdrop|studio|camera|light/i;
+      const junkNameRE = /^light\d*$|^point|^spot|^sun|studio|backdrop|shadow|floor|ground|plane|camera/i;
       for (const st of meshStats) {
         const isTinyVerts = st.verts <= 64;
         const isOutlier = isTinyVerts && refMaxDim > 0 && st.maxDim > refMaxDim * 2.4;
@@ -1493,21 +1574,22 @@
     inner.updateMatrixWorld(true);
 
     // Upgrade ALL existing window/glass meshes across international naming conventions
-    // (fixes opaque white khyber glass, opaque civic95/e30/city95, frosted lancer/pajero).
-    // Strictly EXCLUDE colored lens glass (orangeglass/redglass/clearglass on merc70/w123!).
+    // strictly matching MATERIAL NAMES (never mesh names, which corrupted body/cabin/trim!).
+    // Exclude colored lens glass (orangeglass/redglass/clearglass/Glass_02_MAT on civic96!).
     const glbGlassMat = THREE.MeshPhysicalMaterial
       ? new THREE.MeshPhysicalMaterial({ color: 0x0a1929, metalness: 0.86, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 })
       : new THREE.MeshStandardMaterial({ color: 0x0a1929, metalness: 0.90, roughness: 0.06, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
     const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|ventana|cabglass/i;
-    const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire/i;
+    const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire|surround|glass_02|lightbucket|lightglass/i;
     const chromeRE = /chrome|crom|krome/i;
     let upgradedGlassCount = 0;
     inner.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
-      const lbl = String(o.name || '') + ' ' + mats.map(m => m && m.name || '').join(' ');
-      const isNamedGlass = glassIncludeRE.test(lbl) && !glassExcludeRE.test(lbl);
-      const isExistingTrans = mats.some(m => m && m.transparent && m.opacity < 0.92) && !glassExcludeRE.test(lbl);
+      const matLbl = mats.map(m => m && m.name || '').join(' ');
+      const isCivic01Win = carIdStr === 'civic01' && /^Windows_Material/i.test(o.name || '');
+      const isNamedGlass = isCivic01Win || (glassIncludeRE.test(matLbl) && !glassExcludeRE.test(matLbl));
+      const isExistingTrans = mats.some(m => m && m.transparent && m.opacity < 0.92) && !glassExcludeRE.test(matLbl);
       if (isNamedGlass || isExistingTrans) {
         o.material = Array.isArray(o.material) ? mats.map(() => glbGlassMat) : glbGlassMat;
         o.castShadow = false;
@@ -1515,8 +1597,8 @@
         upgradedGlassCount++;
         return;
       }
-      // Polish vintage chrome trim (merc70, w123, bolan, potohar grilles/bumpers/hubcaps)
-      if (chromeRE.test(lbl)) {
+      // Polish vintage & modern chrome trim (matched strictly on material name!)
+      if (chromeRE.test(matLbl)) {
         const shiny = mats.map((m) => {
           if (!m || !m.clone) return m;
           const c = m.clone();
@@ -1528,20 +1610,32 @@
         o.material = Array.isArray(o.material) ? shiny : shiny[0];
         return;
       }
-      // Keep tire sidewalls matte dark charcoal rubber (fixes pale tires on merc70/w123/hilux)
-      if (/\b(tire|tyre|rubber|neum|pneu|llanta)\b/i.test(lbl) && !/rim|alloy|hub|cap|wheel_nut|chrome/i.test(lbl)) {
+      // Keep tire sidewalls matte dark charcoal rubber (linear luma > 0.04 catches accord03/merc70/w123/corolla02!)
+      if (/\b(tire|tyre|rubber|neum|pneu|llanta)\b|tire1|tyre1/i.test(matLbl) && !/rim|alloy|hub|cap|wheel_nut|chrome|disk|disc|brake/i.test(matLbl)) {
         const rub = mats.map((m) => {
-          if (!m || !m.clone || m.map) return m;
+          if (!m || !m.clone) return m;
           const c = m.clone();
-          if (c.color) {
+          if (!c.map && c.color) {
             const luma = c.color.r * 0.299 + c.color.g * 0.587 + c.color.b * 0.114;
-            if (luma > 0.22) c.color.setHex(0x181b22);
+            if (luma > 0.04) c.color.setHex(0x16181e);
           }
-          if (c.metalness !== undefined) c.metalness = 0.04;
+          if (c.metalness !== undefined) c.metalness = 0.03;
           if (c.roughness !== undefined) c.roughness = 0.90;
           return c;
         });
         o.material = Array.isArray(o.material) ? rub : rub[0];
+        return;
+      }
+      // Normalize rough black plastic trim (fixes glossy lancer03 trim)
+      if (/plasticroughblack|rough.*plastic|matte.*black/i.test(matLbl)) {
+        const pl = mats.map((m) => {
+          if (!m || !m.clone) return m;
+          const c = m.clone();
+          if (c.metalness !== undefined) c.metalness = 0.04;
+          if (c.roughness !== undefined) c.roughness = Math.max(0.82, c.roughness || 0.85);
+          return c;
+        });
+        o.material = Array.isArray(o.material) ? pl : pl[0];
       }
     });
     // Glass meshes embedded in the artist GLBs are upgraded above.
@@ -1694,6 +1788,7 @@
   function buildCarWithExternal(car, colorHex, opts) {
     const id = car && car.id ? String(car.id) : '';
     if (id && EXTERNAL_MODELS.has(id)) {
+      touchCacheKey(id);
       return normalizeExternalCar(EXTERNAL_MODELS.get(id), car, colorHex, opts);
     }
     if (id && GLB_MANIFEST.has(id) && !TRIED_LOADS.has(id)) {
@@ -1702,12 +1797,22 @@
     return _origBuildCar(car, colorHex, opts);
   }
 
+  const PAINTABLE_IDS = new Set([
+    'accord', 'bolan', 'city95', 'civic95', 'civic96', 'e30', 'fx',
+    'hilux', 'khyber', 'lancer', 'merc70', 'potohar', 'sunny', 'w123',
+    'santro2000', 'corolla02', 'lancer03', 'accord03', 'w210'
+  ]);
   window.NFSCarModels = {
     buildCar: buildCarWithExternal,
     buildTrafficBox,
     registerExternalModel,
     loadExternalModel,
     getModelVersion,
-    hasExternalModel: (id) => EXTERNAL_MODELS.has(String(id || ''))
+    hasExternalModel: (id) => EXTERNAL_MODELS.has(String(id || '')),
+    isPaintable: (id) => PAINTABLE_IDS.has(String(id || '')),
+    setProtectedModels: (ids) => {
+      PROTECTED_CACHE_IDS.clear();
+      if (Array.isArray(ids)) ids.forEach(x => { if (x) PROTECTED_CACHE_IDS.add(String(x)); });
+    }
   };
 })();

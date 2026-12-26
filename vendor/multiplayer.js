@@ -385,9 +385,12 @@
 
     peer.on('error', err => {
       if (err && err.type === 'unavailable-id') {
-        // Rare room-code collision — automatically retry a new code
-        createLobby(S.myCarId, S.myColor, S.stageIdx, S.laps);
-        return;
+        S._idRetries = (S._idRetries || 0) + 1;
+        if (S._idRetries <= 6) {
+          createLobby(S.myCarId, S.myColor, S.stageIdx, S.laps);
+          return;
+        }
+        S._idRetries = 0;
       }
       S.status = 'error';
       S.errorMsg = (err && err.message) ? err.message : 'Could not connect to matchmaking server.';
@@ -439,9 +442,11 @@
       conn.on('data', data => handleMessage(conn.peer, data));
       conn.on('close', () => {
         if (S.status !== 'idle') {
+          const wasRacing = S.inRace;
           S.status = 'error';
           S.errorMsg = 'Host closed the lobby.';
           S.inRace = false;
+          if (wasRacing && typeof toast === 'function') toast('Host disconnected — lobby closed.');
           emit();
         }
       });
@@ -545,10 +550,10 @@
     emit();
   }
 
-  function sendRaceState(p) {
-    if (!S.inRace || !S.role || !p) return;
+  function sendRaceState(p, force) {
+    if ((!S.inRace && !force) || !S.role || !p) return;
     const now = performance.now();
-    if (now - S.lastSendAt < SEND_INTERVAL_MS && !p.finished) return;
+    if (!force && now - S.lastSendAt < SEND_INTERVAL_MS && !p.finished) return;
     S.lastSendAt = now;
     broadcast({
       type: 'state',

@@ -5175,9 +5175,11 @@ body.touch-device .car-view-tabs button { min-width: 42px; min-height: 30px; }
   border-color: rgba(110, 224, 255, 0.75) !important;
   color: #e6fbff !important;
 }
-.tbtn-nitro.held, .tbtn-nitro:active {
+.tbtn-nitro.held, .tbtn-nitro:active, .tbtn-nitro.on {
   background: #48d5ff !important;
   color: #061826 !important;
+  border-color: #e6fbff !important;
+  box-shadow: 0 0 18px rgba(72, 213, 255, 0.78) !important;
 }
 .tsteer-btns {
   display: none;
@@ -5262,9 +5264,13 @@ body.touch-scheme-buttons .tsteer-btns { display: flex !important; }
 .upg-pips { color: #ffb74a; letter-spacing: 1px; }
 .upg-cost { font-size: 9px; color: rgba(226, 216, 194, 0.72); }
 
-/* Zero-scroll desktop Options layout */
-.options-panel { max-width: min(1220px, 95vw) !important; max-height: calc(100dvh - 28px); overflow: hidden; padding: clamp(12px, 1.8vh, 22px) clamp(14px, 2vw, 26px) !important; }
-.options-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px 12px !important; padding: 8px 0 !important; }
+/* Zero-scroll desktop Options layout (1-col scrollable on mobile <=900px) */
+.options-panel { max-width: min(1220px, 95vw) !important; max-height: calc(100dvh - 28px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: clamp(12px, 1.8vh, 22px) clamp(14px, 2vw, 26px) !important; }
+.options-grid { grid-template-columns: minmax(0, 1fr); gap: 8px 12px; padding: 8px 0; }
+@media (min-width: 901px) {
+  .options-panel { overflow: hidden; }
+  .options-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
 .options-grid .opt-group { padding: 8px 10px !important; gap: 5px !important; }
 .options-grid .opt-note { min-height: 0 !important; font-size: 8.5px !important; line-height: 1.25 !important; }
 .options-grid .opt-btn { padding: 6px 4px !important; }
@@ -5279,7 +5285,7 @@ body.touch-scheme-buttons .tsteer-btns { display: flex !important; }
   .options-panel .opt-group h3 { font-size: 12px !important; }
   .options-panel .opt-note { display: none !important; }
   .options-panel .opt-btn { padding: 4px 4px !important; font-size: 11px !important; }
-  .options-panel .opt-toggle { padding: 4px 7px !important; min-height: 0 !important; font-size: 11px !important; }
+  .options-panel .toggle-row { padding: 3px 4px !important; min-height: 0 !important; font-size: 11px !important; }
   .options-panel .range-row { gap: 6px !important; padding: 1px 0 !important; }
   .options-panel .options-foot { padding-top: 6px !important; margin-top: 2px !important; }
   .options-panel .options-foot .btn { padding: 7px 20px !important; }
@@ -5997,6 +6003,43 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
 .garage-list.cols3 .gc-sub {
   font-size: 7.5px !important;
 }
+.paint-tag {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 8.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(84, 214, 138, 0.16);
+  border: 1px solid rgba(84, 214, 138, 0.45);
+  color: #8df0b4;
+}
+.paint-tag.locked {
+  background: rgba(170, 184, 204, 0.12);
+  border-color: rgba(170, 184, 204, 0.30);
+  color: rgba(205, 216, 232, 0.72);
+}
+.swatch.locked { opacity: 0.32; cursor: not-allowed; filter: grayscale(0.45); }
+.keybind-btn.swapped { border-color: #5ee7ff !important; background: rgba(94, 231, 255, 0.22) !important; }
+.kb-alt { font-size: 8px; color: rgba(220, 228, 240, 0.56); margin-left: 2px; font-weight: 600; }
+.hud-map-legend {
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  color: rgba(226, 234, 246, 0.78);
+  pointer-events: none;
+  z-index: 2;
+}
+html.colorblind-hud .hud-damage .dmg-pip.ok { background: #56b4e9 !important; box-shadow: 0 0 6px rgba(86,180,233,0.5) !important; }
+html.colorblind-hud .hud-damage.warn .dmg-pip.ok,
+html.colorblind-hud .hud-damage.crit .dmg-pip.ok { background: #f0e442 !important; box-shadow: 0 0 6px rgba(240,228,66,0.55) !important; }
+html.colorblind-hud .hud-turn-cue.brake { border-color: #f0e442 !important; color: #f0e442 !important; }
+html.colorblind-hud .hud-assist.warn { border-color: #f0e442 !important; background: rgba(46, 40, 8, 0.90) !important; }
 .opt-keys-head {
   display: flex;
   align-items: center;
@@ -7076,6 +7119,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
     <div class="hud-map">
       <span class="hud-kicker">Sector</span>
       <canvas id="minimap" aria-hidden="true"></canvas>
+      <div class="hud-map-legend">▲ You · ● Rival · ◉ P1</div>
     </div>
 
     <div id="hudModePill" class="hud-mode-pill" aria-live="polite">
@@ -7984,7 +8028,7 @@ window.NFS_CARS = [
   },
   {
     id: 'lancer03',
-    name: 'Mitsubishi Lancer',
+    name: "Mitsubishi Lancer '05",
     year: 2005,
     maker: 'Mitsubishi',
     klass: 'Sport',
@@ -12756,8 +12800,8 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js?v=42"></script>
 <script src="./vendor/three-postfx.js?v=15"></script>
-<script src="./vendor/car-models.js?v=49"></script>
-<script src="./vendor/three-showroom.js?v=17"></script>
+<script src="./vendor/car-models.js?v=50"></script>
+<script src="./vendor/three-showroom.js?v=50"></script>
 <script src="./vendor/tracks/karachi.js?v=43"></script>
 <script src="./vendor/tracks/lahore.js?v=43"></script>
 <script src="./vendor/tracks/islamabad.js?v=21"></script>
@@ -12767,12 +12811,12 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/nfs-platform.js?v=15"></script>
 <script src="./vendor/nfs-audio-ext.js"></script>
 <script src="./vendor/peerjs.min.js?v=33"></script>
-<script src="./vendor/multiplayer.js?v=33"></script>
+<script src="./vendor/multiplayer.js?v=50"></script>
 <script src="./vendor/districts.js?v=46"></script>
 <script src="./vendor/people-models.js?v=31"></script>
 <script src="./vendor/street-life.js?v=31"></script>
 <script src="./vendor/env-models.js?v=44"></script>
-<script src="./vendor/three-race.js?v=48"></script>
+<script src="./vendor/three-race.js?v=50"></script>
   <script>
 
 /* ============================================================
@@ -12893,7 +12937,13 @@ window.NFS_CAR_PHOTOS = {};
       const parsed = JSON.parse(raw);
       save = Object.assign(defaultSave(), parsed);
       save.settings = Object.assign(defaultSave().settings, parsed.settings || {});
-      save.keybinds = Object.assign({}, DEFAULT_KEYBINDS, parsed.keybinds || {});
+      save.keybinds = Object.assign({}, DEFAULT_KEYBINDS);
+      if (parsed.keybinds && typeof parsed.keybinds === 'object' && !Array.isArray(parsed.keybinds)) {
+        for (const [act] of KEYBIND_DEFS) {
+          const val = parsed.keybinds[act];
+          if (typeof val === 'string' && val.length > 0 && val.length <= 16) save.keybinds[act] = val;
+        }
+      }
       save.champ = Object.assign(defaultSave().champ, parsed.champ || {});
       save.career = Object.assign(defaultSave().career, parsed.career || {});
       save.best = parsed.best || {};
@@ -13410,13 +13460,14 @@ window.NFS_CAR_PHOTOS = {};
       ghostRec: [], ghostSampleT: 0
     };
 
-    // Scale Checkpoint Blitz timers to track length & car top speed so every track + car is clearable!
+    // Scale Checkpoint Blitz timers to track length & car top speed (tightened for urgency!)
     const cpSectors = 4;
-    const cpDiffMul = difficulty === 'rookie' ? 1.34 : difficulty === 'elite' ? 1.08 : 1.20;
+    const cpDiffMul = difficulty === 'rookie' ? 1.28 : difficulty === 'elite' ? 1.02 : 1.12;
     const cpSectorLen = track.length / cpSectors;
-    const cpParSec = cpSectorLen / Math.max(20, (eff.topSpeed * 0.72 / 3.6) * SEG_LEN);
-    const cpBaseTime = Math.max(28, Math.round(cpParSec * cpDiffMul + 8));
-    const cpBonus = Math.max(18, Math.round(cpParSec * cpDiffMul));
+    const cpParSec = cpSectorLen / Math.max(20, (eff.topSpeed * 0.86 / 3.6) * SEG_LEN);
+    const cpBaseTime = Math.max(22, Math.round(cpParSec * cpDiffMul + 3));
+    const cpBonus = Math.max(15, Math.round(cpParSec * cpDiffMul));
+    try { window.NFSThreeRace?.resetDestructibles?.(); } catch (e) {}
     race = {
       mode, stage, track, car, player, rivals, ghost: ghostCar, laps,
       time: 0, countdown: 3.0, state: 'countdown', finishTimer: 0,
@@ -14034,7 +14085,7 @@ window.NFS_CAR_PHOTOS = {};
     if (throttle > 0.02 && p.speed < topCap) {
       const a = (100 / Math.max(4.5, eff.accel)) * 2.45 * throttle * Math.pow(Math.max(0.08, 1 - speedPct), 0.62);
       const boostMul = p.nitroActive ? (1.42 * (eff.nitroPower || 1)) : (p.driftBoostTimer > 0 ? 1.32 : (p.slingshotTimer > 0 ? 1.18 : 1));
-      p.speed += a * dt * (hand ? 0.62 : 1) * boostMul;
+      p.speed += a * dt * (hand ? 0.80 : 1) * boostMul;
     }
     if (p.driftBoostTimer > 0) p.speed += 16 * dt;
     if (brake > 0.02) {
@@ -14043,7 +14094,7 @@ window.NFS_CAR_PHOTOS = {};
     }
     p.speed = Math.max(0, p.speed + hillForce * dt);
     if (throttle <= 0.02 && brake <= 0.02) p.speed = Math.max(0, p.speed - (8 + p.speed * 0.16) * dt);
-    if (hand) p.speed = Math.max(0, p.speed - 14 * dt);
+    if (hand) p.speed = Math.max(0, p.speed - 6 * dt);
     // Gentle off-road drag that keeps a crawl floor so players never stall stuck
     if (p.offroad) {
       const drag = throttle > 0.05 && p.speed < 44 ? 0 : (p.speed < 44 ? 10 : 18 + p.speed * 0.28);
@@ -14057,23 +14108,21 @@ window.NFS_CAR_PHOTOS = {};
     const steerSpeedFac = Math.max(p.offroad ? 0.62 : 0.14, clamp(p.speed / 18, 0, 1));
     const steerRate = (0.58 + 1.02 * speedPct) * grip * weightTransfer * (hand ? 1.55 * driftSlip : 1) * steerSpeedFac;
     p.x += p.steer * steerRate * dt;
-    const cent = seg.curve * 0.095 * Math.pow(clamp(p.speed / 90, 0, 2.6), 1.25) / Math.max(0.78, surfaceGrip);
+    const cent = seg.curve * 0.080 * Math.pow(clamp(p.speed / 90, 0, 2.6), 1.22) / Math.max(0.80, surfaceGrip);
     p.x -= cent * dt;
     if (hand) p.x += p.steer * 0.17 * driftSlip * dt;
     if (race.fx.gust) p.x += race.fx.gust * 0.36 * clamp(p.speed / 80, 0.2, 1.2) * dt;
     if (wet > 0.55 && p.speed > 110) p.x += Math.sin(race.time * 9 + p.z * 0.01) * 0.05 * wet * dt;
     if (p.offroad) p.x += Math.sin(race.time * 18 + p.z * 0.02) * dt * 0.05;
 
-    // Building / outer wall collision — immediate crisp crash reset back to road center
-    if (Math.abs(p.x) > 1.94) {
+    // Building / outer wall collision — reset back to road center (preserve damage so it's never a free heal!)
+    if (Math.abs(p.x) > 2.20) {
       const side = Math.sign(p.x);
-      p.x = side * 1.88;
+      p.x = side * 2.10;
       p.cleanLap = false;
       if ((p.wreckTimer || 0) <= 0 && (p.respawnGhost || 0) <= 0) {
         const shakeMul = save.settings.reducedMotion ? 0.2 : 1;
-        p.damage = 0;
-        p.hitCount = 0;
-        p.wreckTimer = 0.85;
+        p.wreckTimer = 1.25;
         p.speed = Math.max(0, p.speed * 0.16);
         p.steer = 0;
         p.drift = 0;
@@ -14083,7 +14132,7 @@ window.NFS_CAR_PHOTOS = {};
         try { spawnSparks(W * (0.5 + side * 0.18), H * 0.62, 18); } catch (e) {}
         try { window.NFSAudioExt?.event?.('crash', 0.9); } catch (e) {}
         bump(0.8, 'crash');
-        showMsg('HIT BUILDING · RESETTING…', 0.85, 2);
+        showMsg('HIT BUILDING · RESETTING…', 1.2, 2);
       }
     }
 
@@ -14200,23 +14249,12 @@ window.NFS_CAR_PHOTOS = {};
       if (r.remote && window.NFSMultiplayer) {
         const rs = window.NFSMultiplayer.getRemoteState(r.peerId);
         if (rs) {
-          const age = Math.min(0.45, Math.max(0, (performance.now() - rs.at) * 0.001));
-          const extZ = (rs.z + (rs.speed / 3.6) * SEG_LEN * age + track.length) % track.length;
-          let dz = extZ - r.z;
-          if (dz > track.length * 0.5) dz -= track.length;
-          if (dz < -track.length * 0.5) dz += track.length;
-          r.z = (r.z + dz * clamp(dt * 10, 0.15, 0.9) + track.length) % track.length;
-          r.x = damp(r.x, rs.x, 12, dt);
-          r.speed = damp(r.speed, rs.speed, 10, dt);
-          r.lap = rs.lap;
-          r.steer = rs.steer;
-          r.drift = rs.drift;
-          r.braking = rs.braking;
-          r.finished = rs.finished;
+          r.finished = !!rs.finished;
           r.finishTime = rs.finishTime;
-          r.eliminated = rs.eliminated;
+          r.eliminated = !!rs.eliminated;
+          if (typeof rs.lap === 'number') r.lap = rs.lap;
+          if (typeof rs.z === 'number') r.z = rs.z;
         }
-        continue;
       }
       r.collisionCd = Math.max(0, (r.collisionCd || 0) - dt);
       r.respawnGhost = Math.max(0, (r.respawnGhost || 0) - dt);
@@ -14644,7 +14682,10 @@ window.NFS_CAR_PHOTOS = {};
     try { window.NFSAudio.stopEngine(); window.NFSAudio.finishFanfare(); } catch (e) {}
     try { window.NFSAudioExt?.stop?.(); } catch (e) {}
     try { window.NFSPlatform?.haptic?.('finish', 0.6); window.NFSPlatform?.setRaceActive?.(false); } catch (e) {}
-    if (race.mode === 'multiplayer' && window.NFSMultiplayer) window.NFSMultiplayer.endMatch();
+    if (race.mode === 'multiplayer' && window.NFSMultiplayer) {
+      try { window.NFSMultiplayer.sendRaceState(p, true); } catch (e) {}
+      window.NFSMultiplayer.endMatch();
+    }
     $('countdown').textContent = '';
     const zp = $('zonePopup'); if (zp) zp.classList.remove('show');
     const ea = $('eventAlert'); if (ea) ea.classList.remove('show');
@@ -14685,23 +14726,12 @@ window.NFS_CAR_PHOTOS = {};
       if (r.remote && window.NFSMultiplayer) {
         const rs = window.NFSMultiplayer.getRemoteState(r.peerId);
         if (rs) {
-          const age = Math.min(0.45, Math.max(0, (performance.now() - rs.at) * 0.001));
-          const extZ = (rs.z + (rs.speed / 3.6) * SEG_LEN * age + track.length) % track.length;
-          let dz = extZ - r.z;
-          if (dz > track.length * 0.5) dz -= track.length;
-          if (dz < -track.length * 0.5) dz += track.length;
-          r.z = (r.z + dz * clamp(dt * 10, 0.15, 0.9) + track.length) % track.length;
-          r.x = damp(r.x, rs.x, 12, dt);
-          r.speed = damp(r.speed, rs.speed, 10, dt);
-          r.lap = rs.lap;
-          r.steer = rs.steer;
-          r.drift = rs.drift;
-          r.braking = rs.braking;
-          r.finished = rs.finished;
+          r.finished = !!rs.finished;
           r.finishTime = rs.finishTime;
-          r.eliminated = rs.eliminated;
+          r.eliminated = !!rs.eliminated;
+          if (typeof rs.lap === 'number') r.lap = rs.lap;
+          if (typeof rs.z === 'number') r.z = rs.z;
         }
-        continue;
       }
       rows.push({
         name: r.name, car: r.car, me: false,
@@ -14846,11 +14876,17 @@ window.NFS_CAR_PHOTOS = {};
         </button>`;
       }).join('');
     }
+    const paintOk = !(window.NFSCarModels && window.NFSCarModels.isPaintable) || window.NFSCarModels.isPaintable(c.id);
     $('garageColors').innerHTML = c.colors.map((hex, i) => (
-      `<button class="swatch${i === selectedColor ? ' on' : ''}" type="button" style="background:${hex}" data-color="${i}" aria-label="Paint ${i + 1}"></button>`
+      `<button class="swatch${i === selectedColor ? ' on' : ''}${paintOk ? '' : ' locked'}" type="button" style="background:${hex}" data-color="${i}" aria-label="Paint ${i + 1}"${paintOk ? '' : ' aria-disabled="true" title="Factory livery locked on this model"'}></button>`
     )).join('');
-    const paneCount = document.querySelector('#garage .pane-count');
-    if (paneCount) paneCount.textContent = CARS.length + ' cars';
+    const colorLbl = document.querySelector('.color-label');
+    if (colorLbl) {
+      let tag = colorLbl.querySelector('.paint-tag');
+      if (!tag) { tag = document.createElement('span'); colorLbl.appendChild(tag); }
+      tag.className = 'paint-tag' + (paintOk ? '' : ' locked');
+      tag.textContent = paintOk ? 'Live paint' : 'Factory livery';
+    }
     const countLabel = document.querySelector('#stageScreen .pane-count');
     if (countLabel) countLabel.textContent = String(STAGES.length).padStart(2, '0') + ' stages';
     const hasRefPhoto = !!(window.NFS_CAR_PHOTOS && window.NFS_CAR_PHOTOS[CARS[selectedCarIdx].id]);
@@ -15450,24 +15486,27 @@ window.NFS_CAR_PHOTOS = {};
         c.beginPath(); c.arc(hx, hy, 2.8, 0, TAU); c.fill(); c.stroke();
       }
     }
-    // Prominent high-contrast Rivals & Ghost markers (leader gets a bright gold ring)
-    let leader = null;
+    // Prominent high-contrast Rivals & Ghost markers (leader incl. player drawn last!)
+    const cbMode = document.documentElement.classList.contains('colorblind-hud');
+    const pProg = (race.player.lap || 0) * race.track.length + race.player.z;
+    let leader = null, leaderProg = pProg;
     for (const r of race.rivals) {
       if (r.eliminated || r.ghost) continue;
-      if (!leader || (r.lap || 0) * race.track.length + r.z > (leader.lap || 0) * race.track.length + leader.z) leader = r;
+      const rp = (r.lap || 0) * race.track.length + r.z;
+      if (rp > leaderProg) { leader = r; leaderProg = rp; }
     }
-    for (const r of race.rivals) {
-      if (r.eliminated) continue;
+    const orderedRivals = race.rivals.filter(r => !r.eliminated).sort((a, b) => (a === leader ? 1 : b === leader ? -1 : 0));
+    for (const r of orderedRivals) {
       const [rx, ry] = XY(mapPointAt(r.z / race.track.length));
       const isLead = r === leader;
-      const rad = r.ghost ? 4.0 : (isLead ? 5.2 : 4.4);
+      const rad = r.ghost ? 4.0 : (isLead ? 5.2 : 4.3);
       c.beginPath();
       c.arc(rx, ry, rad + 1.8, 0, TAU);
-      c.fillStyle = r.ghost ? 'rgba(94,231,255,0.28)' : (isLead ? 'rgba(255,212,59,0.40)' : 'rgba(255,75,58,0.34)');
+      c.fillStyle = r.ghost ? 'rgba(94,231,255,0.28)' : (isLead ? 'rgba(255,212,59,0.44)' : (cbMode ? 'rgba(230,159,0,0.34)' : 'rgba(255,75,58,0.34)'));
       c.fill();
       c.beginPath();
       c.arc(rx, ry, rad, 0, TAU);
-      c.fillStyle = r.ghost ? '#5ee7ff' : (isLead ? '#ffd43b' : '#ff4b3a');
+      c.fillStyle = r.ghost ? '#5ee7ff' : (isLead ? '#ffd43b' : (cbMode ? '#e69f00' : '#ff4b3a'));
       c.strokeStyle = '#05080f';
       c.lineWidth = 1.7;
       c.fill(); c.stroke();
@@ -15499,9 +15538,10 @@ window.NFS_CAR_PHOTOS = {};
   }
   let mapPointsForRace = null;
   function mapPointAt(t) {
-    if (!mapPointsForRace) return [0, 0];
+    if (!mapPointsForRace || !mapPointsForRace.length) return [0, 0];
     const n = mapPointsForRace.length;
-    const i = Math.floor((t % 1) * n) % n;
+    const f = ((t % 1) + 1) % 1;
+    const i = Math.floor(f * n) % n;
     return mapPointsForRace[i];
   }
 
@@ -15534,16 +15574,6 @@ window.NFS_CAR_PHOTOS = {};
     renderKeybindsUI();
   }
   let rebindingAction = null;
-  function formatKeyLabel(k) {
-    if (!k) return '—';
-    if (k === ' ') return 'SPACE';
-    if (k === 'ArrowUp') return '↑';
-    if (k === 'ArrowDown') return '↓';
-    if (k === 'ArrowLeft') return '←';
-    if (k === 'ArrowRight') return '→';
-    if (k.length === 1) return k.toUpperCase();
-    return k.replace(/^Key|^Digit/, '').toUpperCase().slice(0, 6);
-  }
   function renderKeybindsUI() {
     const grid = $('optKeybinds');
     if (!grid) return;
@@ -15621,6 +15651,7 @@ window.NFS_CAR_PHOTOS = {};
       } catch (e) {}
     });
     $('optionsBack').addEventListener('click', () => {
+      rebindingAction = null;
       sfx('click'); if (optionsReturn === 'pause') showScreen('pause'); else showScreen('mainMenu');
     });
   }
@@ -15895,12 +15926,31 @@ window.NFS_CAR_PHOTOS = {};
     if (k === 'Spacebar') return ' ';
     return k && k.length === 1 ? k.toLowerCase() : k;
   }
+  function formatKeyLabel(k) {
+    if (typeof k !== 'string' || !k) return '—';
+    if (k === ' ') return 'SPACE';
+    if (k === 'ArrowUp') return '↑';
+    if (k === 'ArrowDown') return '↓';
+    if (k === 'ArrowLeft') return '←';
+    if (k === 'ArrowRight') return '→';
+    if (k.length === 1) return k.toUpperCase();
+    return k.replace(/^Key|^Digit/, '').toUpperCase().slice(0, 6);
+  }
+  function isKeyExplicitlyBound(k) {
+    const kb = save.keybinds || DEFAULT_KEYBINDS;
+    const nk = normKey(k);
+    for (const [act] of KEYBIND_DEFS) {
+      if (normKey(kb[act] ?? DEFAULT_KEYBINDS[act]) === nk) return true;
+    }
+    return false;
+  }
   function keyMatches(e, action) {
     const kb = save.keybinds || DEFAULT_KEYBINDS;
     const target = normKey(kb[action] ?? DEFAULT_KEYBINDS[action]);
     const k = normKey(e.key);
     if (k === target) return true;
-    // Keep convenient secondary WASD aliases when primary stays default Arrows
+    // Secondary aliases only fire when no other action explicitly owns that key
+    if (isKeyExplicitlyBound(k)) return false;
     if (target === 'ArrowUp' && k === 'w') return true;
     if (target === 'ArrowDown' && k === 's') return true;
     if (target === 'ArrowLeft' && k === 'a') return true;
@@ -15935,13 +15985,15 @@ window.NFS_CAR_PHOTOS = {};
         renderKeybindsUI();
         return;
       }
-      if (e.key === 'Control' || e.key === 'Meta' || e.key === 'Alt') return;
+      if (e.key === 'Control' || e.key === 'Meta' || e.key === 'Alt' || e.key === 'Tab' || e.key === 'Enter') return;
       const newKey = normKey(e.key);
       if (!save.keybinds) save.keybinds = Object.assign({}, DEFAULT_KEYBINDS);
       const prevKey = save.keybinds[rebindingAction];
-      for (const [act] of KEYBIND_DEFS) {
+      let swappedLabel = '';
+      for (const [act, lbl] of KEYBIND_DEFS) {
         if (act !== rebindingAction && normKey(save.keybinds[act]) === newKey) {
           save.keybinds[act] = prevKey;
+          swappedLabel = lbl;
         }
       }
       save.keybinds[rebindingAction] = newKey;
@@ -15950,10 +16002,10 @@ window.NFS_CAR_PHOTOS = {};
       persist();
       renderKeybindsUI();
       sfx('click');
-      toast(`${boundLabel} → ${formatKeyLabel(newKey)}`, 1000);
+      toast(swappedLabel ? `${boundLabel} → ${formatKeyLabel(newKey)} (swapped ${swappedLabel} → ${formatKeyLabel(prevKey)})` : `${boundLabel} → ${formatKeyLabel(newKey)}`, 1400);
       return;
     }
-    if (e.ctrlKey && (e.key === 'w' || e.key === 'W') && currentScreen === 'race') {
+    if (e.ctrlKey && (e.key === 'w' || e.key === 'W') && (currentScreen === 'race' || currentScreen === 'pause')) {
       e.preventDefault();
     }
     const mapped = keyName(e);
@@ -15985,8 +16037,10 @@ window.NFS_CAR_PHOTOS = {};
     }
     // list navigation
     if (currentScreen === 'garage') {
-      if (e.key === 'ArrowUp') { e.preventDefault(); selectCar(selectedCarIdx - 1); }
-      else if (e.key === 'ArrowDown') { e.preventDefault(); selectCar(selectedCarIdx + 1); }
+      const vis = CARS.map((c, i) => ({ c, i })).filter(({ c }) => garageClassFilter === 'All' || c.klass === garageClassFilter).map(x => x.i);
+      const posInVis = vis.indexOf(selectedCarIdx);
+      if (e.key === 'ArrowUp') { e.preventDefault(); if (vis.length) selectCar(vis[posInVis > 0 ? posInVis - 1 : 0]); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); if (vis.length) selectCar(vis[posInVis >= 0 ? Math.min(vis.length - 1, posInVis + 1) : 0]); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); turnGarage(-0.25); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); turnGarage(0.25); }
       else if (/^[1-6]$/.test(e.key)) { selectedColor = +e.key - 1; save.color = selectedColor; persist(); updateGarageDetail(); }
@@ -16115,8 +16169,17 @@ window.NFS_CAR_PHOTOS = {};
 
     $('resultsAgain').addEventListener('click', () => {
       if (!race) return;
-      const mode = race.mode; raceActive = false; race = null;
-      startRace(mode, selectedCarIdx, selectedStageIdx);
+      const mode = race.mode;
+      if (mode === 'multiplayer') {
+        raceActive = false; race = null;
+        showScreen('multiplayerScreen');
+        syncMpUI();
+        return;
+      }
+      const cIdx = Math.max(0, CARS.findIndex(c => c.id === race.car.id));
+      const sIdx = Math.max(0, STAGES.findIndex(s => s.id === race.stage.id));
+      raceActive = false; race = null;
+      startRace(mode, cIdx, sIdx);
     });
     $('resultsNext').addEventListener('click', nextStageFromResults);
     $('resultsQuit').addEventListener('click', closeResults);
