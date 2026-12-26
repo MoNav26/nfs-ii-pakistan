@@ -181,7 +181,7 @@
       if (LOADING.has(key)) return LOADING.get(key);
       const p = new Promise(resolve => {
         loader.load(
-          BASE + file + '?v=37',
+          BASE + file + '?v=40',
           gltf => {
             try {
               const norm = normalizeScene(gltf.scene, key);

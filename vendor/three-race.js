@@ -96,6 +96,11 @@
     wsPropMap: new Map(),
     wsLampMap: new Map(),
     wsBackdropMap: new Map(),
+    smashedSet: new Set(),
+    flyingProps: [],
+    debrisPool: [],
+    debrisGeo: null,
+    smashCd: 0,
     visibleProps: [],
     visibleLamps: [],
     visibleBackdrops: [],
@@ -952,6 +957,10 @@
     }
     S.wsBackdropMap.clear();
     S.visibleBackdrops.length = 0;
+    S.smashedSet.clear();
+    for (const fp of S.flyingProps) { if (fp.obj) { S.scene.remove(fp.obj); disposeObj(fp.obj); } }
+    S.flyingProps.length = 0;
+    for (const db of S.debrisPool) { db.active = false; if (db.mesh) db.mesh.visible = false; }
     S.nightEmissiveMats.clear();
     if (S.chevronMat) S.nightEmissiveMats.add(S.chevronMat);
     if (S.delinCapMat) S.nightEmissiveMats.add(S.delinCapMat);
@@ -2572,10 +2581,16 @@
             }
           }
           if (le && le.obj) {
-            le.obj.visible = true;
-            le.obj.position.set(xs[pi] + le.side * (ROAD_HALF_W + 1.4), ys[pi], zs[pi]);
-            le.obj.rotation.y = yaws[pi] + (le.side < 0 ? 0 : Math.PI);
-            S.visibleLamps.push(le.obj);
+            if (S.smashedSet.has('LAMP_' + ws)) {
+              le.obj.visible = false;
+            } else {
+              le.obj.visible = true;
+              le.obj.userData._smashKey = 'LAMP_' + ws;
+              le.obj.userData.kind = 'lamp';
+              le.obj.position.set(xs[pi] + le.side * (ROAD_HALF_W + 1.4), ys[pi], zs[pi]);
+              le.obj.rotation.y = yaws[pi] + (le.side < 0 ? 0 : Math.PI);
+              S.visibleLamps.push(le.obj);
+            }
           }
         }
 
@@ -2622,16 +2637,26 @@
             S.wsPropMap.set(ws, pe);
           }
           if (pe.left) {
-            pe.left.visible = true;
-            pe.left.position.set(xs[pi] + pe.leftOff, ys[pi], zs[pi]);
-            pe.left.rotation.y = yaws[pi] + pe.leftYaw;
-            S.visibleProps.push(pe.left);
+            if (S.smashedSet.has('PL_' + ws)) {
+              pe.left.visible = false;
+            } else {
+              pe.left.visible = true;
+              pe.left.userData._smashKey = 'PL_' + ws;
+              pe.left.position.set(xs[pi] + pe.leftOff, ys[pi], zs[pi]);
+              pe.left.rotation.y = yaws[pi] + pe.leftYaw;
+              S.visibleProps.push(pe.left);
+            }
           }
           if (pe.right) {
-            pe.right.visible = true;
-            pe.right.position.set(xs[pi] + pe.rightOff, ys[pi], zs[pi]);
-            pe.right.rotation.y = yaws[pi] + pe.rightYaw;
-            S.visibleProps.push(pe.right);
+            if (S.smashedSet.has('PR_' + ws)) {
+              pe.right.visible = false;
+            } else {
+              pe.right.visible = true;
+              pe.right.userData._smashKey = 'PR_' + ws;
+              pe.right.position.set(xs[pi] + pe.rightOff, ys[pi], zs[pi]);
+              pe.right.rotation.y = yaws[pi] + pe.rightYaw;
+              S.visibleProps.push(pe.right);
+            }
           }
         }
 
@@ -2652,11 +2677,13 @@
             rightBd.userData.backdrop = true;
             rightBd.visible = false;
             S.scene.add(rightBd);
+            const rawLOff = -(ROAD_HALF_W + 12.2 + ((ws * 5) % 5));
+            const rawROff = ROAD_HALF_W + 12.2 + (((ws + 3) * 5) % 5);
             be = {
               left: leftBd,
-              leftOff: -(ROAD_HALF_W + 11.2 + ((ws * 5) % 5)),
+              leftOff: ensureRoadClearance(leftBd, -1, rawLOff, 0),
               right: rightBd,
-              rightOff: ROAD_HALF_W + 11.2 + (((ws + 3) * 5) % 5)
+              rightOff: ensureRoadClearance(rightBd, 1, rawROff, 0)
             };
             S.wsBackdropMap.set(ws, be);
           }
@@ -2674,6 +2701,128 @@
             S.visibleBackdrops.push(be.right);
           }
         }
+      }
+
+      // ---- Destructible roadside props & streetlamps (launch flying + debris burst!) ----
+      const BREAKABLE_RE = /sign|barrier|billboard|stall|cart|rack|foliage|lamp|flag|beacon|clutter|kerb|dhaba|busstop|utilitypole|parked/i;
+      const smashDt = Math.min(0.05, Math.max(0.008, (now - (S.lastSmashNow || now)) * 0.001));
+      S.lastSmashNow = now;
+      S.smashCd = Math.max(0, (S.smashCd || 0) - smashDt);
+
+      const ensureDebris = () => {
+        if (S.debrisPool.length || !window.THREE) return;
+        const THREE = window.THREE;
+        S.debrisGeo = new THREE.BoxGeometry(0.28, 0.22, 0.34);
+        const palette = [0xd99b4a, 0x3b4858, 0xe8e0cf, 0x3b6e3c, 0xc84b36, 0xffc857];
+        for (let i = 0; i < 48; i++) {
+          const mat = new THREE.MeshLambertMaterial({ color: palette[i % palette.length] });
+          const mesh = new THREE.Mesh(S.debrisGeo, mat);
+          mesh.visible = false;
+          S.scene.add(mesh);
+          S.debrisPool.push({ mesh, active: false, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, age: 0 });
+        }
+      };
+
+      const spawnDebrisBurst = (x, y, z, carSpd, sideSign) => {
+        ensureDebris();
+        let spawned = 0;
+        for (let i = 0; i < S.debrisPool.length && spawned < 8; i++) {
+          const d = S.debrisPool[i];
+          if (d.active) continue;
+          d.active = true;
+          d.age = 0;
+          d.mesh.visible = true;
+          d.mesh.position.set(x + (Math.random() - 0.5) * 0.8, y + 0.7 + Math.random() * 1.1, z + (Math.random() - 0.5) * 0.6);
+          const sp = Math.max(12, carSpd * 0.22);
+          d.vx = sideSign * (2.5 + Math.random() * 6.5) + (Math.random() - 0.5) * 5.0;
+          d.vy = 5.5 + Math.random() * 7.5;
+          d.vz = sp * (0.45 + Math.random() * 0.65);
+          d.rx = (Math.random() - 0.5) * 14;
+          d.ry = (Math.random() - 0.5) * 14;
+          spawned++;
+        }
+      };
+
+      const testSmashList = list => {
+        if (!S.playerGroup || !race.player || (race.player.speed || 0) < 16) return;
+        const px = S.playerGroup.position.x;
+        const pz = S.playerGroup.position.z;
+        const spd = race.player.speed || 0;
+        for (let i = 0; i < list.length; i++) {
+          const o = list[i];
+          if (!o || !o.visible) continue;
+          const sk = o.userData && o.userData._smashKey;
+          const kd = String((o.userData && o.userData.kind) || '');
+          if (!sk || S.smashedSet.has(sk) || !BREAKABLE_RE.test(kd)) continue;
+          const dz = Math.abs(o.position.z - pz);
+          const dx = Math.abs(o.position.x - px);
+          if (dz < 3.4 && dx < 2.35) {
+            S.smashedSet.add(sk);
+            o.visible = false;
+            const sideSign = o.position.x >= px ? 1 : -1;
+            const fly = o.clone(true);
+            fly.visible = true;
+            fly.position.copy(o.position);
+            fly.rotation.copy(o.rotation);
+            S.scene.add(fly);
+            S.flyingProps.push({
+              obj: fly,
+              vx: sideSign * (4.0 + Math.random() * 5.5),
+              vy: 6.5 + Math.min(7.5, spd * 0.045),
+              vz: Math.max(10, spd * 0.28),
+              rx: (Math.random() - 0.5) * 9.0,
+              ry: (Math.random() - 0.5) * 8.0,
+              rz: -sideSign * (4.0 + Math.random() * 5.0),
+              age: 0,
+              maxAge: 1.55
+            });
+            spawnDebrisBurst(o.position.x, o.position.y, o.position.z, spd, sideSign);
+            // Arcade impact juice: light speed nibble, camera thump, sound, bonus cash!
+            race.player.speed = Math.max(12, spd * 0.965);
+            race.shake = Math.max(race.shake || 0, 0.28);
+            race.cashEarned = (race.cashEarned || 0) + 150;
+            if (race.player) race.player.stylePoints = (race.player.stylePoints || 0) + 15;
+            try { if (window.NFSAudio && window.NFSAudio.crash && S.smashCd <= 0) { window.NFSAudio.crash(0.28); S.smashCd = 0.14; } } catch (_) {}
+          }
+        }
+      };
+      testSmashList(S.visibleProps);
+      testSmashList(S.visibleLamps);
+
+      // Step flying props under gravity
+      for (let i = S.flyingProps.length - 1; i >= 0; i--) {
+        const fp = S.flyingProps[i];
+        fp.age += smashDt;
+        if (fp.age >= fp.maxAge) {
+          if (fp.obj) { S.scene.remove(fp.obj); }
+          S.flyingProps.splice(i, 1);
+          continue;
+        }
+        fp.vy -= 22.0 * smashDt;
+        fp.obj.position.x += fp.vx * smashDt;
+        fp.obj.position.y += fp.vy * smashDt;
+        fp.obj.position.z += fp.vz * smashDt;
+        fp.obj.rotation.x += fp.rx * smashDt;
+        fp.obj.rotation.y += fp.ry * smashDt;
+        fp.obj.rotation.z += fp.rz * smashDt;
+      }
+
+      // Step debris shards under gravity
+      for (let i = 0; i < S.debrisPool.length; i++) {
+        const d = S.debrisPool[i];
+        if (!d.active) continue;
+        d.age += smashDt;
+        if (d.age >= 0.95 || d.mesh.position.y < -0.5) {
+          d.active = false;
+          d.mesh.visible = false;
+          continue;
+        }
+        d.vy -= 24.0 * smashDt;
+        d.mesh.position.x += d.vx * smashDt;
+        d.mesh.position.y += d.vy * smashDt;
+        d.mesh.position.z += d.vz * smashDt;
+        d.mesh.rotation.x += d.rx * smashDt;
+        d.mesh.rotation.y += d.ry * smashDt;
       }
 
       // Hot-swap newly loaded Blender 4.5.10 LTS hero landmarks, buildings & lamps once per stage load
