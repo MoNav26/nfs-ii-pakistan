@@ -467,7 +467,7 @@
     s.rainy = rainy;
   }
 
-  function drawPerson(s, e, slot, race, now, dt, project) {
+  function drawPerson(s, e, slot, race, now, dt, project, allowReal, seed) {
     const M = s.M;
     const player = race.player || {};
     const sec = now * 0.001;
@@ -498,6 +498,35 @@
     const stride = e.moving ? Math.sin(cycle) : 0;
     const bob = e.moving ? Math.abs(Math.sin(cycle)) * 0.024 * h : Math.sin(sec * 1.4 + e.phase) * 0.005;
     const lean = e.react * 0.08 + (e.moving ? 0.035 : 0);
+
+    // Hybrid upgrade: swap standing nearby pedestrians to REAL rigged Quaternius
+    // & Sketchfab Pakistani Shalwar Kameez / Baloch turban GLB models!
+    let usedReal = false;
+    if (allowReal && !e.seated && window.NFSPeopleModels && window.NFSPeopleModels.place) {
+      const cityId = String((race && race.stage && race.stage.id) || '').toLowerCase();
+      usedReal = window.NFSPeopleModels.place(e, p.x, p.y, p.z, yaw, cycle, seed, cityId);
+    }
+    if (usedReal) {
+      // Hide boxy fallback body parts for this slot (keep umbrella rendered on top if rainy!)
+      hide(s, M.tunic, slot); hide(s, M.chest, slot); hide(s, M.shawl, slot);
+      hide(s, M.neck, slot); hide(s, M.head, slot); hide(s, M.hair, slot); hide(s, M.headwear, slot);
+      hide(s, M.leg, slot * 2); hide(s, M.leg, slot * 2 + 1);
+      hide(s, M.foot, slot * 2); hide(s, M.foot, slot * 2 + 1);
+      hide(s, M.arm, slot * 2); hide(s, M.arm, slot * 2 + 1);
+      if (e.umbrella) {
+        // Align umbrella pole directly with raised right hand (-X side, slightly forward +Z)
+        const up = h * 1.24;
+        const hx = p.x - rightX * 0.21 + sinY * 0.22;
+        const hz = p.z - rightZ * 0.21 + cosY * 0.22;
+        pose(s, M.umbrellaPole, slot, hx, p.y + up * 0.72, hz, yaw, 1, up * 0.54, 1, 0, 0);
+        colour(s, M.umbrellaPole, slot, 0x3b3530);
+        pose(s, M.umbrella, slot, hx + rightX * 0.11 - sinY * 0.08, p.y + up + 0.02, hz + rightZ * 0.11 - cosY * 0.08, yaw, 1.02, 1.0, 1.02, 0, 0);
+        colour(s, M.umbrella, slot, e.umbrellaCol || 0x265445);
+      } else {
+        hide(s, M.umbrella, slot); hide(s, M.umbrellaPole, slot);
+      }
+      return true;
+    }
 
     let hipY, thighLen, shinLen;
     if (e.seated) {
@@ -827,9 +856,25 @@
     let ps = 0, cs = 0, ds = 0, bs = 0, brs = 0;
     S.shinSlot = 0;
 
-    for (let i = 0; i < S.people.length && ps < PEOPLE_CAP; i++) {
+    if (window.NFSPeopleModels && window.NFSPeopleModels.beginFrame) {
+      window.NFSPeopleModels.beginFrame(scene);
+    }
+
+    // Sort visible pedestrians nearest-first so the 16 real GLB actor slots
+    // always go to the closest sidewalk walkers with stable per-person seeds.
+    const visPeople = [];
+    for (let i = 0; i < S.people.length; i++) {
       const e = S.people[i], d = relative(e.z, playerZ, length);
-      if (d >= -48 && d <= 265 && drawPerson(S, e, ps, race, now, dt, project)) ps++;
+      if (d >= -48 && d <= 265) visPeople.push({ e, d, absD: Math.abs(d), seed: i * 31 + Math.round(e.z * 3 + (e.phase || 0) * 17) });
+    }
+    visPeople.sort((a, b) => a.absD - b.absD);
+    for (let i = 0; i < visPeople.length && ps < PEOPLE_CAP; i++) {
+      const v = visPeople[i];
+      const allowReal = !v.e.seated && v.d >= -28 && v.d <= 125;
+      if (drawPerson(S, v.e, ps, race, now, dt, project, allowReal, v.seed)) ps++;
+    }
+    if (window.NFSPeopleModels && window.NFSPeopleModels.endFrame) {
+      window.NFSPeopleModels.endFrame();
     }
     for (let i = 0; i < S.carts.length && cs < CART_CAP; i++) {
       const c = S.carts[i], d = relative(c.z, playerZ, length);
@@ -862,6 +907,9 @@
   }
 
   function dispose() {
+    if (window.NFSPeopleModels && window.NFSPeopleModels.dispose) {
+      window.NFSPeopleModels.dispose();
+    }
     if (!S) return;
     if (S.group.parent) S.group.parent.remove(S.group);
     const disposedGeo = new Set(), disposedMat = new Set();

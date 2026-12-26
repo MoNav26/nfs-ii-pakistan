@@ -44,3 +44,16 @@ Sketchfab Era-Matched Additions (17 cars — aligned & optimized in Blender 4.5.
                  https://sketchfab.com/3d-models/1993-honda-civic-hatchback-18e956bcf53b4f1191a9fb6b5b70efe2
 - corolla.glb  : "Toyota Corolla 1995 White" (AE100/101) by LEON elenaisakova248 (@elenaisakova248) — CC Attribution
                  https://sketchfab.com/3d-models/toyota-corolla-1995-white-dd8291114c2444ff8e234b67bbe1952c
+
+Pedestrian Character Models (`assets/models/people/*.glb`):
+Loaded on demand and pooled (16 nearest actors) by `vendor/people-models.js`.
+
+Sketchfab Pakistani Traditional Models (2 — rigged & optimized in Blender 4.5.10 LTS via tools/blender/rig_people.py):
+- pk_man.glb    : "Low poly Pakistani Man" (off-white shalwar kameez) by ALVID GD (@ALVIDGD) — CC BY 4.0
+                  https://sketchfab.com/3d-models/low-poly-pakistani-man-c0dae983750543db809b9b992e53e6e7
+- pk_baloch.glb : "Baloch men with turban realistic model" by ALVID GD (@ALVIDGD) — CC BY 4.0
+                  https://sketchfab.com/3d-models/baloch-men-with-turban-realistic-model-3d4f57a2db224f19b0ab90ee9b09c94f
+
+Quaternius Modular Characters (5 — CC0, rigged & procedurally animated, re-tinted):
+- q_man_casual.glb, q_man_casual2.glb, q_man_worker.glb, q_woman_casual.glb, q_woman_formal.glb
+  Source: https://github.com/trebeljahr/quaternius-showcase (Quaternius CC0)
