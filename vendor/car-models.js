@@ -1437,25 +1437,30 @@
     // trim, leather cabins, glass, tyres, chrome, lamps, plates, and full-car
     // photo-atlas textures NEVER get tinted when picking a paint swatch.
     const CAR_BODY_MATS = {
-      accord:   ['Plane023plane0251Mtl'],
-      bolan:    ['S_Boya'],
-      city95:   ['Body'],
-      civic95:  ['MI_CarPaint_LightBlue_CC_FinalCar_Combined_v4'],
-      civic96:  ['Body_MAT'],
-      e30:      ['Body'],
-      fx:       ['Car_suface'],
-      hilux:    ['material_8_16'],
-      khyber:   ['Body_Rusty'],
-      lancer:   ['LancerMI_1220040001_170'],
-      merc70:   ['carpaint'],
+      bolan:      ['S_Boya'],
+      city95:     ['Body'],
+      civic95:    ['MI_CarPaint_LightBlue_CC_FinalCar_Combined_v4'],
+      civic96:    ['Body_MAT'],
+      e30:        ['BMWM_CarPaint_Max1', 'BMWM_CarPaintNormal_Max1'],
+      fx:         ['carpaint'],
+      hilux:      ['material_8_16'],
+      khyber:     ['Body_Rusty'],
+      lancer:     ['LancerMI_1220040001_170'],
+      merc70:     ['carpaint'],
       potohar:    ['bleu'],
       sunny:      ['carpaint'],
       w123:       ['carpaint'],
+      corolla:    ['TOYOTA_RED_PRIMARY_COLOR'],
+      audi100:    ['carpaint.065'],
       // 1997-2005 expansion (exact verified solid-color paint mats only)
+      cuore2000:  ['carpaint'],
       santro2000: ['Carpaint'],
+      civic01:    ['carpaint'],
       corolla02:  ['Super_White_II_040', 'Paint1'],
+      city03:     ['carpaint'],
       lancer03:   ['mM_CarPaint_Max_002', 'mM_CarPaintNormal_Max1'],
       accord03:   ['carpaint'],
+      e46:        ['bM_CarPaint_Max1', 'bM_CarPaintNormal_Max1'],
       w210:       ['mMAT_E320_W210_4matic_Sedan_2001_Metallic_Grey1']
     };
     const isPaintableCar = (id) => Boolean(CAR_BODY_MATS[String(id || '')]);
@@ -1610,14 +1615,17 @@
         o.material = Array.isArray(o.material) ? shiny : shiny[0];
         return;
       }
-      // Keep tire sidewalls matte dark charcoal rubber (linear luma > 0.04 catches accord03/merc70/w123/corolla02!)
-      if (/\b(tire|tyre|rubber|neum|pneu|llanta)\b|tire1|tyre1/i.test(matLbl) && !/rim|alloy|hub|cap|wheel_nut|chrome|disk|disc|brake/i.test(matLbl)) {
+      // Keep tire sidewalls matte dark charcoal rubber (convert sRGB hex to linear so accord03/merc70/w123/corolla02 don't wash pale grey!)
+      if (/\b(tire|tyre|rubber|neum|pneu|llanta)\b|tire1|tire2|tyre1/i.test(matLbl) && !/rim|alloy|hub|cap|wheel_nut|chrome|disk|disc|brake/i.test(matLbl)) {
         const rub = mats.map((m) => {
           if (!m || !m.clone) return m;
           const c = m.clone();
           if (!c.map && c.color) {
             const luma = c.color.r * 0.299 + c.color.g * 0.587 + c.color.b * 0.114;
-            if (luma > 0.04) c.color.setHex(0x16181e);
+            if (luma > 0.04) {
+              c.color.setHex(0x0b0c10);
+              if (c.color.convertSRGBToLinear) c.color.convertSRGBToLinear();
+            }
           }
           if (c.metalness !== undefined) c.metalness = 0.03;
           if (c.roughness !== undefined) c.roughness = 0.90;
@@ -1798,9 +1806,10 @@
   }
 
   const PAINTABLE_IDS = new Set([
-    'accord', 'bolan', 'city95', 'civic95', 'civic96', 'e30', 'fx',
+    'bolan', 'city95', 'civic95', 'civic96', 'e30', 'fx',
     'hilux', 'khyber', 'lancer', 'merc70', 'potohar', 'sunny', 'w123',
-    'santro2000', 'corolla02', 'lancer03', 'accord03', 'w210'
+    'corolla', 'audi100', 'cuore2000', 'santro2000', 'civic01',
+    'corolla02', 'city03', 'lancer03', 'accord03', 'e46', 'w210'
   ]);
   window.NFSCarModels = {
     buildCar: buildCarWithExternal,

@@ -71,6 +71,21 @@ Sketchfab Era-Matched Additions (17 cars — aligned & optimized in Blender 4.5.
 - w210.glb       : "2002 Mercedes-Benz E320 W210 4Matic Sedan" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
                    https://sketchfab.com/3d-models/2002-mercedes-benz-e320-w210-4matic-sedan-5ddd3b440cf0496782948d765b8ef0c4
 
+Wave 2 Fidelity Upgrade (v51 — 13 cars upgraded + lossless meshopt across all 33 GLBs):
+- mehran.glb     : "Maruti 800 Type 3" by @som049411 — CC Attribution
+- fx.glb         : "Suzuki Maruti 800 with HQ interior 1986" by Nieve5677 (@niev) — CC Attribution
+- accord.glb     : "Honda Accord 1993" (CB7) — UV-safe simplified via meshoptimizer
+- starlet.glb    : "Toyota Starlet KP61" — upgraded from low-poly box
+- pajero.glb     : "Mitsubishi Pajero 1998 4x4" — cyclorama stripped, glass & interior intact
+- e30.glb        : "1988 BMW M3 Evolution II E30" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
+- e46.glb        : "2003 BMW M3 E46 Coupe" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
+- corolla.glb    : "Toyota Corolla 1996 EU" by mgarageltd. — CC Attribution
+- audi100.glb    : "Audi 100 C4" by Nieve5677 (@niev) — CC Attribution
+- civic01.glb    : "Honda Civic Mk7 Sedan 2001" by Nieve5677 (@niev) — CC Attribution
+- city03.glb     : "Honda Jazz 1.4 DSi SE Sport '01" — upgraded w/ dedicated carpaint
+- alto2000.glb   : "Suzuki Alto Works HA36S" — upgraded from 436-tri placeholder
+- cuore2000.glb  : "1998 Daihatsu Mira 3-door L700" by Game_mode (@Game_mode) — CC BY-NC
+
 Pedestrian Character Models (`assets/models/people/*.glb`):
 Loaded on demand and pooled (16 nearest actors) by `vendor/people-models.js`.
 
