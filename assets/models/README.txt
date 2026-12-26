@@ -1,6 +1,6 @@
 NFS II: Pakistan — 3D Car Models (`assets/models/*.glb`)
 
-All 21 cars use real 3D artist `.glb` models normalized at load time by
+All 33 cars use real 3D artist `.glb` models normalized at load time by
 `vendor/car-models.js`.
 
 Community Pack (4 remaining cars — from pedrosoandre/carros):
@@ -44,6 +44,32 @@ Sketchfab Era-Matched Additions (17 cars — aligned & optimized in Blender 4.5.
                  https://sketchfab.com/3d-models/1993-honda-civic-hatchback-18e956bcf53b4f1191a9fb6b5b70efe2
 - corolla.glb  : "Toyota Corolla 1995 White" (AE100/101) by LEON elenaisakova248 (@elenaisakova248) — CC Attribution
                  https://sketchfab.com/3d-models/toyota-corolla-1995-white-dd8291114c2444ff8e234b67bbe1952c
+
+1997-2005 Expansion (12 cars — aligned, cleaned & optimized in Blender 4.5.10 LTS):
+- alto2000.glb   : "2000 Suzuki Alto" by zairiqzairiqpixarcarsbfdi (@zairiqzairiqpixarcarsbfdi) — CC Attribution
+                   https://sketchfab.com/3d-models/2000-suzuki-alto-58c2038df82a40809a7d5101103834e4
+- cultus2000.glb : "Suzuki Cultus 3D Car Model – Game Ready" by Saad Khalid (@xaadxhaudhary) — CC Attribution
+                   https://sketchfab.com/3d-models/suzuki-cultus-3d-car-model-game-ready-54c710029ecb47e19615d0bab019c9e2
+- cuore2000.glb  : "1997 Daihatsu Mira TR-XX Avanzato R L502S" by Game_mode (@Game_mode) — CC BY-NC
+                   https://sketchfab.com/3d-models/1997-daihatsu-mira-tr-xx-avanzato-r-l502s-9ebaece4eba04602973d7a9b4745f7d2
+- santro2000.glb : "Hyundai Santro Xing" by Prasad_bhushi (@Prasad_bhushi) — CC Attribution
+                   https://sketchfab.com/3d-models/hyundai-santro-xing-36b682c730644263b395ff9ab9e6c249
+- civic01.glb    : "2001 Honda Civic EX Sedan" by ImperialBlue3D (@ImperialBlue3D) — CC Attribution
+                   https://sketchfab.com/3d-models/2001-honda-civic-ex-sedan-c85044cb3e294bd5a1043a20afd3e263
+- corolla02.glb  : "2005 Toyota Corolla X Assista Package" by OUTPISTON (@outpiston) — CC BY-NC-SA
+                   https://sketchfab.com/3d-models/2005-toyota-corolla-x-assista-package-4b0a4d146d334f2ba81b36ae16aea3e6
+- city03.glb     : "2003 Honda Jazz" by ImperialBlue3D (@ImperialBlue3D) — CC Attribution
+                   https://sketchfab.com/3d-models/2003-honda-jazz-937f42a249fd4aa7970ca461b33d89b7
+- lancer03.glb   : "2006 Mitsubishi Lancer Evolution IX MR" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
+                   https://sketchfab.com/3d-models/2006-mitsubishi-lancer-evolution-ix-mr-f0509bed976d453c92dfcd83a5ac14e5
+- baleno99.glb   : "Suzuki Esteem 1998" by temp0.crazy (@temp0.crazy) — CC Attribution
+                   https://sketchfab.com/3d-models/suzuki-esteem-1998-d0ef65285179484191b75602d67804a1
+- accord03.glb   : "Honda Accord Sedan UK 2003" by Nieve5677 (@niev) — CC Attribution
+                   https://sketchfab.com/3d-models/honda-accord-sedan-uk-2003-baa08e5aea7a4f638d98db2050c21112
+- e46.glb        : "Low Poly Car - BMW E46 1998" by roh3d (@roh3d) — CC Attribution
+                   https://sketchfab.com/3d-models/low-poly-car-bmw-e46-1998-d9bfd8126e754164b48ded833c017bbf
+- w210.glb       : "2002 Mercedes-Benz E320 W210 4Matic Sedan" by Ddiaz Design (@ddiaz-design) — CC BY-NC-SA
+                   https://sketchfab.com/3d-models/2002-mercedes-benz-e320-w210-4matic-sedan-5ddd3b440cf0496782948d765b8ef0c4
 
 Pedestrian Character Models (`assets/models/people/*.glb`):
 Loaded on demand and pooled (16 nearest actors) by `vendor/people-models.js`.

@@ -5954,6 +5954,49 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   grid-column: 1 / -1 !important;
   padding: 6px 12px !important;
 }
+/* Compact class filter pills so 33 cars fit zero-scroll in the Garage at 1280×720 */
+.garage-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.garage-tab {
+  padding: 4px 2px;
+  font-family: var(--ui);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(214, 224, 240, 0.72);
+  background: rgba(12, 18, 38, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 3px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.garage-tab:hover {
+  border-color: rgba(255, 194, 92, 0.45);
+  color: #fff2d6;
+}
+.garage-tab.on {
+  background: linear-gradient(180deg, rgba(255, 154, 46, 0.34), rgba(255, 154, 46, 0.16));
+  border-color: rgba(255, 194, 92, 0.75);
+  color: #ffe2a0;
+}
+.garage-list.cols3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+.garage-list.cols3 .garage-card {
+  padding: 2px 4px !important;
+  gap: 3px !important;
+}
+.garage-list.cols3 .gc-name {
+  font-size: 10px !important;
+}
+.garage-list.cols3 .gc-sub {
+  font-size: 7.5px !important;
+}
 .opt-keys-head {
   display: flex;
   align-items: center;
@@ -6183,7 +6226,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
 
         <footer class="splash-foot">
           <span class="legal">Independent fan-built street racer · Six Pakistani cities.</span>
-          <span class="build">Offline-ready · 21 real cars</span>
+          <span class="build">Offline-ready · 33 real cars</span>
         </footer>
       </div>
     </section>
@@ -6290,7 +6333,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
           <aside class="spotlight panel" aria-label="Tonight's ride">
             <div class="spot-head">
               <span class="eyebrow">Tonight's ride</span>
-              <span class="spot-index">01 <i>/</i> 21</span>
+              <span class="spot-index">01 <i>/</i> 33</span>
             </div>
 
             <div class="spot-stage" aria-hidden="true">
@@ -6404,7 +6447,13 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
           <aside class="garage-listpane panel">
             <div class="pane-head">
               <span class="eyebrow">The lot</span>
-              <span class="pane-count">21 cars</span>
+              <span class="pane-count">33 cars</span>
+            </div>
+            <div id="garageTabs" class="garage-tabs" role="tablist" aria-label="Filter cars by class">
+              <button class="garage-tab on" type="button" data-gclass="All" role="tab" aria-selected="true">All</button>
+              <button class="garage-tab" type="button" data-gclass="Street" role="tab" aria-selected="false">Street</button>
+              <button class="garage-tab" type="button" data-gclass="Sport" role="tab" aria-selected="false">Sport</button>
+              <button class="garage-tab" type="button" data-gclass="GT" role="tab" aria-selected="false">GT</button>
             </div>
             <div id="garageList" class="garage-list">
               <button class="garage-card on" type="button">
@@ -6973,7 +7022,7 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
           <div class="credits-plate">
             <p class="credit-quote">“Chai first. Then the quarter mile.”</p>
             <p class="urdu-credit" lang="ur" dir="rtl">پاکستان کی سڑکوں کے نام</p>
-            <p class="legal">Grand Trunk '97 — GT Pakistan. Original browser engine, audio and city tracks. 3D car models credited under Sketchfab CC BY / CC BY-NC-SA and community licenses in <code>assets/models/README.txt</code> (PROJEKTSANSSTUDIOS, sujoypaul5, Saad Khalid, ANDRIESvdHEIDE, BML Palms Authority, claries, ProPolyModels, Configcars, Nieve5677, David_Holiday, zairiqzairiq, OUTPISTON, Yuriy Melnikov, Ddiaz Design, kingtinee, LEON, pedrosoandre/carros). Pedestrian models: ALVID GD (@ALVIDGD, Sketchfab CC BY 4.0) and Quaternius (CC0). Real street-loop layouts © OpenStreetMap contributors (ODbL, via OSRM) with Open-Meteo SRTM elevation.</p>
+            <p class="legal">Grand Trunk '97 — GT Pakistan. Original browser engine, audio and city tracks. 3D car models credited under Sketchfab CC BY / CC BY-NC / CC BY-NC-SA and community licenses in <code>assets/models/README.txt</code> (PROJEKTSANSSTUDIOS, sujoypaul5, Saad Khalid, ANDRIESvdHEIDE, BML Palms Authority, claries, ProPolyModels, Configcars, Nieve5677, David_Holiday, zairiqzairiq, zairiqzairiqpixarcarsbfdi, OUTPISTON, Yuriy Melnikov, Ddiaz Design, kingtinee, LEON, Game_mode, Prasad_bhushi, ImperialBlue3D, temp0.crazy, roh3d, pedrosoandre/carros). Pedestrian models: ALVID GD (@ALVIDGD, Sketchfab CC BY 4.0) and Quaternius (CC0). Real street-loop layouts © OpenStreetMap contributors (ODbL, via OSRM) with Open-Meteo SRTM elevation.</p>
           </div>
 
           <div class="credits-actions">
@@ -7760,6 +7809,264 @@ window.NFS_CARS = [
     blurb: 'The Audi 100 was the slipperiest car in its class and the most quietly confident thing in this garage. Its 2.2 five sounds like nothing else on the roster, and its long-legged gearing makes it a genuine highway weapon. Nobody expects it, which is exactly its advantage.',
     specs: { engine: '2.2 L I5', gearbox: '5-speed manual', drive: 'FWD' },
     fact: 'Its low drag figure was so good that Audi used the 100 in 1980s economy runs whose records engineers still quote at dinner.'
+  },
+
+  /* ------------------- 1997-2005 EXPANSION : STREET ---------------------- */
+  {
+    id: 'alto2000',
+    name: 'Suzuki Alto VXR',
+    year: 2000,
+    maker: 'Suzuki',
+    klass: 'Street',
+    body: 'hatch',
+    hp: 39,
+    weight: 690,
+    topSpeed: 140,
+    accel: 15.6,
+    handling: 66,
+    braking: 50,
+    price: 395000,
+    colors: ['#f2efe4', '#c9d2db', '#e2c44d', '#8e1f27', '#203b5a', '#35604d'],
+    dims: [3.39, 1.47, 1.45],
+    tagline: 'The new-century city hopper that replaced every Mehran dream.',
+    blurb: 'Sharp corners, featherweight steering, and a 970 cc four that actually keeps pace on Shahrah-e-Faisal. The 2000 Alto VXR graduated a whole generation from four-speed boxes into modern commuter life.',
+    specs: { engine: '970 cc I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Pak Suzuki built the fifth-generation Alto locally for over a decade, making it the backbone of Pakistani driving schools.'
+  },
+  {
+    id: 'cultus2000',
+    name: 'Suzuki Cultus',
+    year: 2000,
+    maker: 'Suzuki',
+    klass: 'Street',
+    body: 'hatch',
+    hp: 59,
+    weight: 790,
+    topSpeed: 155,
+    accel: 13.8,
+    handling: 69,
+    braking: 53,
+    price: 495000,
+    colors: ['#f0eee6', '#b8c3ce', '#263f63', '#8c2026', '#2a5a46', '#c8a65a'],
+    dims: [3.85, 1.59, 1.41],
+    tagline: 'The rounded upgrade every mohalla coveted.',
+    blurb: 'When the Khyber finally retired in 2000, the Cultus rolled in with smoother lines, a punchier G10 engine, and a hatchback stance that still dominates weekend runs.',
+    specs: { engine: '993 cc I3', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Badged Swift in global markets, the Cultus stayed on Pakistani showroom floors from 2000 right up to 2017.'
+  },
+  {
+    id: 'cuore2000',
+    name: 'Daihatsu Cuore',
+    year: 2000,
+    maker: 'Daihatsu',
+    klass: 'Street',
+    body: 'hatch',
+    hp: 41,
+    weight: 660,
+    topSpeed: 138,
+    accel: 15.8,
+    handling: 68,
+    braking: 51,
+    price: 415000,
+    colors: ['#dfe4e8', '#f2efe4', '#264461', '#8e2428', '#c6a45e', '#325a47'],
+    dims: [3.39, 1.47, 1.42],
+    tagline: 'Pocket-sized rival to the Suzuki empire.',
+    blurb: 'Tighter turning circle, quieter cabin, and eager kei-car proportions — the Cuore carved out a fiercely loyal following in Lahore and Karachi traffic.',
+    specs: { engine: '847 cc I3', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Assembled by Indus Motor Company alongside the Corolla, the Cuore brought Daihatsu reliability to thousands of first-time buyers.'
+  },
+  {
+    id: 'santro2000',
+    name: 'Hyundai Santro',
+    year: 2000,
+    maker: 'Hyundai',
+    klass: 'Street',
+    body: 'hatch',
+    hp: 58,
+    weight: 820,
+    topSpeed: 148,
+    accel: 14.0,
+    handling: 65,
+    braking: 55,
+    price: 470000,
+    colors: ['#dfe4e8', '#f3f1ea', '#8a1e24', '#1f3858', '#335d4c', '#b99c58'],
+    dims: [3.56, 1.52, 1.59],
+    tagline: 'Tall-boy space, punchy four-cylinder zip.',
+    blurb: 'With its tall greenhouse, EFI fuel injection, and surprisingly crisp brakes, the Dewan-assembled Santro shook up Pakistan’s small-car market the moment it arrived.',
+    specs: { engine: '999 cc I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Its tall-boy roofline gave it more headroom than sedans twice its price — and made it unmistakable in rear-view mirrors.'
+  },
+
+  /* -------------------- 1997-2005 EXPANSION : SPORT ---------------------- */
+  {
+    id: 'baleno99',
+    name: 'Suzuki Baleno',
+    year: 1999,
+    maker: 'Suzuki',
+    klass: 'Sport',
+    body: 'sedan',
+    hp: 85,
+    weight: 960,
+    topSpeed: 178,
+    accel: 11.4,
+    handling: 73,
+    braking: 60,
+    price: 620000,
+    colors: ['#d4b24c', '#eae6dc', '#9ea9b4', '#7e1e26', '#1c3352', '#2b5743'],
+    dims: [4.22, 1.69, 1.39],
+    tagline: 'The sleeper sedan that kept the Margalla legacy alive.',
+    blurb: 'Low-slung, light on its feet, and rev-happy — the Baleno punched way above its Suzuki badge on long motorway straights between Lahore and Islamabad.',
+    specs: { engine: '1.3 L I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Sold globally as the Esteem, the Baleno quickly earned cult tuner status in Pakistan for clean swaps and low stance.'
+  },
+  {
+    id: 'city03',
+    name: 'Honda City i-DSI',
+    year: 2003,
+    maker: 'Honda',
+    klass: 'Sport',
+    body: 'hatch',
+    hp: 86,
+    weight: 985,
+    topSpeed: 175,
+    accel: 11.6,
+    handling: 74,
+    braking: 61,
+    price: 760000,
+    colors: ['#26534b', '#eae8e0', '#b3bec8', '#8a1f24', '#1d3456', '#c29e58'],
+    dims: [3.86, 1.68, 1.52],
+    tagline: 'Twin spark plugs, effortless city dart.',
+    blurb: 'Built on Honda’s ultra-clever Fit/Jazz platform, this compact hatchback/MPV silhouette turns on a rupee coin and punches hard out of tight urban hairpins.',
+    specs: { engine: '1.3 L i-DSI I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'Its i-DSI engine used two spark plugs per cylinder to squeeze big low-end torque and legendary fuel economy.'
+  },
+  {
+    id: 'corolla02',
+    name: 'Toyota Corolla SE',
+    year: 2005,
+    maker: 'Toyota',
+    klass: 'Sport',
+    body: 'sedan',
+    hp: 126,
+    weight: 1150,
+    topSpeed: 200,
+    accel: 9.8,
+    handling: 76,
+    braking: 65,
+    price: 940000,
+    colors: ['#f2f1ec', '#b7c0c8', '#1d2f4b', '#7b1d24', '#2e5144', '#b89f6d'],
+    dims: [4.53, 1.70, 1.47],
+    tagline: 'The ninth-gen king of the M-2 Motorway.',
+    blurb: 'Known across Pakistan simply as the Altis/SE Saloon generation, the E120 Corolla blended quiet highway stability, rock-solid resale, and effortless triple-digit cruising.',
+    specs: { engine: '1.8 L VVT-i I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'E120 Corollas remain one of the most durable long-haul sedans ever driven on the Grand Trunk Road and M-2.'
+  },
+  {
+    id: 'civic01',
+    name: 'Honda Civic VTi',
+    year: 2001,
+    maker: 'Honda',
+    klass: 'Sport',
+    body: 'sedan',
+    hp: 130,
+    weight: 1110,
+    topSpeed: 202,
+    accel: 9.4,
+    handling: 80,
+    braking: 68,
+    price: 980000,
+    colors: ['#7c1f25', '#f2f1ec', '#a8b4be', '#1c2f4f', '#265341', '#c7a45e'],
+    dims: [4.45, 1.71, 1.44],
+    tagline: 'Clean lines, flat floor, VTEC rush.',
+    blurb: 'The seventh-generation ES Civic introduced a sharper front end, flatter cabin floor, and eager VTEC top-end that kept it glued to the lead pack through Clifton and Murree.',
+    specs: { engine: '1.6 L VTEC I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'The 2001–2005 Civic VTi Oriel Prosmatec was the aspiration badge in every Pakistani university parking lot.'
+  },
+  {
+    id: 'lancer03',
+    name: 'Mitsubishi Lancer',
+    year: 2005,
+    maker: 'Mitsubishi',
+    klass: 'Sport',
+    body: 'sedan',
+    hp: 148,
+    weight: 1210,
+    topSpeed: 208,
+    accel: 8.8,
+    handling: 84,
+    braking: 74,
+    price: 1180000,
+    colors: ['#3d4a5a', '#f0eee8', '#b11e26', '#1c3456', '#d9b53b', '#232830'],
+    dims: [4.48, 1.76, 1.45],
+    tagline: 'Rally-bred edge for mountain switchbacks.',
+    blurb: 'Sharper nose, flared arches, and a tall rear wing that screams rally special. On Murree’s wet hairpins, nothing carves harder in the Sport bracket.',
+    specs: { engine: '2.0 L DOHC I4', gearbox: '5-speed manual', drive: 'AWD' },
+    fact: 'The CS/Evo IX body shell defined 2000s street-rally tuning across Lahore, Islamabad, and Rawalpindi.'
+  },
+
+  /* ---------------------- 1997-2005 EXPANSION : GT ----------------------- */
+  {
+    id: 'accord03',
+    name: 'Honda Accord CL7',
+    year: 2003,
+    maker: 'Honda',
+    klass: 'GT',
+    body: 'sedan',
+    hp: 158,
+    weight: 1380,
+    topSpeed: 218,
+    accel: 8.4,
+    handling: 81,
+    braking: 75,
+    price: 1650000,
+    colors: ['#f2f1ec', '#9ba8b4', '#1a2d4c', '#7c1e24', '#2b4f41', '#c2a66e'],
+    dims: [4.66, 1.76, 1.44],
+    tagline: 'Executive razor blade with K20 blood.',
+    blurb: 'Sharp Euro-spec styling, planted double-wishbone poise, and high-speed composure that made the CL7 Accord the undisputed boss of Islamabad’s Constitution Avenue.',
+    specs: { engine: '2.0 L i-VTEC I4', gearbox: '5-speed manual', drive: 'FWD' },
+    fact: 'The CL7 import wave in the mid-2000s made Accord Euro-R conversions one of Pakistan’s favorite dream builds.'
+  },
+  {
+    id: 'w210',
+    name: 'Mercedes-Benz E240',
+    year: 2002,
+    maker: 'Mercedes-Benz',
+    klass: 'GT',
+    body: 'sedan',
+    hp: 168,
+    weight: 1540,
+    topSpeed: 220,
+    accel: 8.3,
+    handling: 79,
+    braking: 78,
+    price: 1750000,
+    colors: ['#c0c6cc', '#f0eee8', '#1f252e', '#1a2f4a', '#6d1e24', '#2d473d'],
+    dims: [4.81, 1.79, 1.44],
+    tagline: 'Four round eyes and effortless motorway authority.',
+    blurb: 'The W210 E-Class announced itself from a kilometer away with twin oval headlights and smooth V6 momentum. Heavy, composed, and unstoppable at full song.',
+    specs: { engine: '2.6 L V6', gearbox: '5-speed auto', drive: 'RWD' },
+    fact: 'Its quad-headlight design was a bold break from the boxy W123/W124 era and became a timeless luxury icon in Pakistan.'
+  },
+  {
+    id: 'e46',
+    name: 'BMW 320i E46',
+    year: 2001,
+    maker: 'BMW',
+    klass: 'GT',
+    body: 'sedan',
+    hp: 168,
+    weight: 1390,
+    topSpeed: 224,
+    accel: 8.0,
+    handling: 85,
+    braking: 79,
+    price: 1850000,
+    colors: ['#b5bcc4', '#1d3252', '#8c1e24', '#f0eee8', '#222831', '#2c5442'],
+    dims: [4.47, 1.74, 1.41],
+    tagline: 'The modern 50/50 benchmark.',
+    blurb: 'Picking up where the E30 left off, the E46 wraps rear-wheel-drive balance and inline-six smoothness in one of the cleanest sport-sedan silhouettes ever drawn.',
+    specs: { engine: '2.2 L I6', gearbox: '5-speed manual', drive: 'RWD' },
+    fact: 'Ask any enthusiast from Clifton to Margalla Hills for the best-balanced sedan of the 2000s and the E46 comes up first.'
   }
 ];
 
@@ -12449,7 +12756,7 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js?v=42"></script>
 <script src="./vendor/three-postfx.js?v=15"></script>
-<script src="./vendor/car-models.js?v=20"></script>
+<script src="./vendor/car-models.js?v=49"></script>
 <script src="./vendor/three-showroom.js?v=17"></script>
 <script src="./vendor/tracks/karachi.js?v=43"></script>
 <script src="./vendor/tracks/lahore.js?v=43"></script>
@@ -14457,10 +14764,14 @@ window.NFS_CAR_PHOTOS = {};
   }
 
   /* ---------------- garage ---------------- */
+  let garageClassFilter = 'All';
   function renderGarageList() {
     const list = $('garageList');
     if (!list) return;
-    list.innerHTML = CARS.map((c, i) => (
+    const items = CARS.map((c, i) => ({ c, i }))
+      .filter(({ c }) => garageClassFilter === 'All' || c.klass === garageClassFilter);
+    list.classList.toggle('cols3', garageClassFilter === 'All' && items.length > 24);
+    list.innerHTML = items.map(({ c, i }) => (
       `<button class="garage-card${i === selectedCarIdx ? ' on' : ''}" type="button" data-car="${i}" role="option" aria-selected="${i === selectedCarIdx}">
         <span class="gc-num">${String(i + 1).padStart(2, '0')}</span>
         <span class="gc-body">
@@ -14468,8 +14779,13 @@ window.NFS_CAR_PHOTOS = {};
           <span class="gc-sub">${c.year} · ${c.klass} · ${c.hp} hp</span>
         </span>
       </button>`)).join('');
-    const active = list.querySelector('.garage-card.on');
-    if (active) active.scrollIntoView({ block: 'nearest' });
+    document.querySelectorAll('#garageTabs .garage-tab').forEach(btn => {
+      const on = btn.dataset.gclass === garageClassFilter;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', String(on));
+    });
+    const paneCount = document.querySelector('#garage .pane-count');
+    if (paneCount) paneCount.textContent = garageClassFilter === 'All' ? (CARS.length + ' cars') : (items.length + ' / ' + CARS.length + ' cars');
   }
   function selectCar(i) {
     selectedCarIdx = clamp(i, 0, CARS.length - 1);
@@ -15746,6 +16062,12 @@ window.NFS_CAR_PHOTOS = {};
         syncMpUI();
       } else if (gameMode === 'browse') { showScreen('mainMenu'); refreshMenu(); }
       else { goStageSelect(gameMode); }
+    });
+    if ($('garageTabs')) $('garageTabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-gclass]'); if (!b) return;
+      garageClassFilter = b.dataset.gclass || 'All';
+      sfx('click');
+      renderGarageList();
     });
     $('garageList').addEventListener('click', e => {
       const b = e.target.closest('[data-car]'); if (!b) return;

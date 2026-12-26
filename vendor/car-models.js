@@ -1283,7 +1283,10 @@
   const GLB_MANIFEST = new Set([
     'e30', 'civic95', 'civic96', 'city95', 'corolla', 'hilux',
     'sunny', 'lancer', 'pajero', 'swift', 'w123', 'merc70', 'audi100',
-    'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar'
+    'fx', 'mehran', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar',
+    'alto2000', 'cultus2000', 'cuore2000', 'santro2000',
+    'civic01', 'corolla02', 'city03', 'lancer03', 'baleno99',
+    'accord03', 'e46', 'w210'
   ]);
   const GLB_YAW_FIX = {};
   const EXTERNAL_MODELS = new Map();
@@ -1383,9 +1386,15 @@
       khyber:   ['Body_Rusty'],
       lancer:   ['LancerMI_1220040001_170'],
       merc70:   ['carpaint'],
-      potohar:  ['bleu'],
-      sunny:    ['carpaint'],
-      w123:     ['carpaint']
+      potohar:    ['bleu'],
+      sunny:      ['carpaint'],
+      w123:       ['carpaint'],
+      // 1997-2005 expansion (exact verified solid-color paint mats only)
+      santro2000: ['Carpaint'],
+      corolla02:  ['Super_White_II_040'],
+      lancer03:   ['mM_CarPaint_Max_002', 'mM_CarPaintNormal_Max1'],
+      accord03:   ['carpaint'],
+      w210:       ['mMAT_E320_W210_4matic_Sedan_2001_Metallic_Grey1']
     };
     // Clear baked colored albedo map on cars whose body material has a strong
     // non-white base tint (e.g. civic95 light-blue) so Red/Gold/Green stay pure.
@@ -1601,7 +1610,10 @@
     const bakedDetailIDs = new Set([
       'mehran', 'fx', 'khyber', 'starlet', 'margalla', 'accord', 'bolan', 'potohar',
       'merc70', 'w123', 'e30', 'civic95', 'civic96', 'corolla', 'pajero', 'hilux',
-      'lancer', 'swift', 'city95', 'audi100', 'sunny'
+      'lancer', 'swift', 'city95', 'audi100', 'sunny',
+      'alto2000', 'cultus2000', 'cuore2000', 'santro2000',
+      'civic01', 'corolla02', 'city03', 'lancer03', 'baleno99',
+      'accord03', 'e46', 'w210'
     ]);
     const skipFakeOverlays = isBespokeGLB || (car && bakedDetailIDs.has(car.id));
     const hasDoc = typeof document !== 'undefined';
