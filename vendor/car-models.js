@@ -1303,7 +1303,7 @@
     return MODEL_VERSIONS.get(String(carId || '')) || 0;
   }
 
-  const MAX_CACHED_CARS = 12;
+  const MAX_CACHED_CARS = 36;
   const PROTECTED_CACHE_IDS = new Set();
   function disposeModelResources(obj3d) {
     if (!obj3d) return;
@@ -1504,8 +1504,8 @@
             clone = pMat;
           } else {
             clone.color.copy(paint);
-            if (clone.metalness !== undefined) clone.metalness = Math.max(0.32, Math.min(0.68, clone.metalness || 0.35));
-            if (clone.roughness !== undefined) clone.roughness = Math.min(0.28, Math.max(0.12, clone.roughness || 0.20));
+            if (clone.metalness !== undefined) clone.metalness = carIdStr === 'corolla02' ? 0.44 : Math.max(0.32, Math.min(0.68, clone.metalness || 0.35));
+            if (clone.roughness !== undefined) clone.roughness = carIdStr === 'corolla02' ? 0.20 : Math.min(0.28, Math.max(0.12, clone.roughness || 0.20));
             if (clone.clearcoat !== undefined) { clone.clearcoat = 0.90; clone.clearcoatRoughness = 0.08; }
           }
           return clone;
@@ -1554,42 +1554,48 @@
       }
     }
 
-    // Measure & orient so longest horizontal axis runs along +Z
-    let box = new THREE.Box3().setFromObject(inner);
+    // Measure & orient so longest horizontal axis runs along +Z (precise=true avoids inflated rotated wheel AABBs lifting potohar/corolla02!)
+    let box = new THREE.Box3().setFromObject(inner, true);
     let size = new THREE.Vector3();
     let center = new THREE.Vector3();
     box.getSize(size);
     if (size.x > size.z * 1.15) {
       inner.rotation.y = Math.PI / 2;
-      box.setFromObject(inner);
+      box.setFromObject(inner, true);
       box.getSize(size);
     }
     if (car && GLB_YAW_FIX[car.id]) {
       inner.rotation.y += GLB_YAW_FIX[car.id];
-      box.setFromObject(inner);
+      box.setFromObject(inner, true);
       box.getSize(size);
     }
     const maxLen = Math.max(0.001, size.z);
     const s = targetL / maxLen;
     inner.scale.multiplyScalar(s);
-    box.setFromObject(inner);
+    box.setFromObject(inner, true);
     box.getCenter(center);
     box.getSize(size);
-    inner.position.set(-center.x, -box.min.y + 0.02, -center.z);
+    inner.position.set(-center.x, -box.min.y, -center.z);
     inner.updateMatrixWorld(true);
 
     // Upgrade ALL existing window/glass meshes across international naming conventions
     // strictly matching MATERIAL NAMES (never mesh names, which corrupted body/cabin/trim!).
-    // Exclude colored lens glass (orangeglass/redglass/clearglass/Glass_02_MAT on civic96!).
+    // Also ensure mirrored artist meshes (negative world determinant — e.g. corolla02)
+    // render DoubleSide so FrontSide backface culling never hides tires or taillights!
     const glbGlassMat = THREE.MeshPhysicalMaterial
-      ? new THREE.MeshPhysicalMaterial({ color: 0x0a1929, metalness: 0.86, roughness: 0.05, clearcoat: 1.0, clearcoatRoughness: 0.03, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.4 })
-      : new THREE.MeshStandardMaterial({ color: 0x0a1929, metalness: 0.90, roughness: 0.06, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+      ? new THREE.MeshPhysicalMaterial({ color: 0x0b1724, metalness: 0.18, roughness: 0.14, clearcoat: 0.40, clearcoatRoughness: 0.12, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.48 })
+      : new THREE.MeshStandardMaterial({ color: 0x0b1724, metalness: 0.22, roughness: 0.18, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
     const glassIncludeRE = /glass|window|windscreen|windshield|glaz|vitre|kaca|vidro|ventana|cabglass/i;
     const glassExcludeRE = /orange|red|clear|amber|tail|head|lamp|lampu|fog|indicator|signal|reverse|brake|emblem|orvm|mirror|rim|wheel|tire|surround|glass_02|lightbucket|lightglass/i;
     const chromeRE = /chrome|crom|krome/i;
     let upgradedGlassCount = 0;
     inner.traverse((o) => {
       if (!o.isMesh || !o.material) return;
+      if (o.matrixWorld && o.matrixWorld.determinant && o.matrixWorld.determinant() < 0) {
+        const nmats = Array.isArray(o.material) ? o.material : [o.material];
+        const ds = nmats.map(m => { if (!m || !m.clone) return m; const c = m.clone(); c.side = THREE.DoubleSide; return c; });
+        o.material = Array.isArray(o.material) ? ds : ds[0];
+      }
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       const matLbl = mats.map(m => m && m.name || '').join(' ');
       const isCivic01Win = carIdStr === 'civic01' && /^Windows_Material/i.test(o.name || '');
@@ -1793,7 +1799,28 @@
     return root;
   }
 
-  const _origBuildCar = buildCar;
+  function makePendingCarPlaceholder(car) {
+    const g = new window.THREE.Group();
+    const dims = (car && car.dims) || [4.1, 1.66, 1.38];
+    g.userData = {
+      isPendingGLB: true,
+      brakeMats: [],
+      headMats: [],
+      headCones: [],
+      wheels: [],
+      wheelR: Math.max(0.22, dims[2] * 0.22),
+      exhaustLocal: [dims[1] * 0.30, 0.35, -dims[0] / 2 - 0.16],
+      width: dims[1],
+      len: dims[0],
+      hgt: dims[2]
+    };
+    return g;
+  }
+  function preloadCars(ids) {
+    if (!Array.isArray(ids)) return Promise.resolve([]);
+    const unique = [...new Set(ids.filter(Boolean).map(String))];
+    return Promise.all(unique.map(id => loadExternalModel(id)));
+  }
   function buildCarWithExternal(car, colorHex, opts) {
     const id = car && car.id ? String(car.id) : '';
     if (id && EXTERNAL_MODELS.has(id)) {
@@ -1803,7 +1830,8 @@
     if (id && GLB_MANIFEST.has(id) && !TRIED_LOADS.has(id)) {
       loadExternalModel(id);
     }
-    return _origBuildCar(car, colorHex, opts);
+    // Never fall back to the legacy boxy procedural car under/before real GLBs!
+    return makePendingCarPlaceholder(car);
   }
 
   const PAINTABLE_IDS = new Set([
@@ -1817,6 +1845,7 @@
     buildTrafficBox,
     registerExternalModel,
     loadExternalModel,
+    preloadCars,
     getModelVersion,
     hasExternalModel: (id) => EXTERNAL_MODELS.has(String(id || '')),
     isPaintable: (id) => PAINTABLE_IDS.has(String(id || '')),

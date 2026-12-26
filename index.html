@@ -5965,8 +5965,49 @@ html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
+.garage-era-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-bottom: 5px;
+}
+.garage-era-tab {
+  flex: 1 0 auto;
+  padding: 2px 4px;
+  font-family: var(--ui);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgba(214, 224, 240, 0.68);
+  background: rgba(12, 18, 38, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 3px;
+  cursor: pointer;
+}
+.garage-era-tab.on {
+  background: rgba(216, 180, 90, 0.24);
+  border-color: rgba(216, 180, 90, 0.72);
+  color: #ffe4a6;
+}
+.gc-era-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 5px 1px;
+  margin-top: 2px;
+  font-family: var(--ui);
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 206, 120, 0.88);
+  border-bottom: 1px solid rgba(216, 180, 90, 0.22);
+}
+.gc-era-head:first-child { margin-top: 0; }
 .garage-tab {
   padding: 4px 2px;
   font-family: var(--ui);
@@ -6503,6 +6544,7 @@ html.colorblind-hud .hud-assist.warn { border-color: #f0e442 !important; backgro
               <button class="garage-tab" type="button" data-gclass="Sport" role="tab" aria-selected="false">Sport</button>
               <button class="garage-tab" type="button" data-gclass="GT" role="tab" aria-selected="false">GT</button>
             </div>
+            <div id="garageEraTabs" class="garage-era-tabs" role="tablist" aria-label="Filter cars by 5-year era"></div>
             <div id="garageList" class="garage-list">
               <button class="garage-card on" type="button">
                 <span class="gc-num">01</span>
@@ -12805,8 +12847,8 @@ window.NFS_CAR_PHOTOS = {};
 <script src="./vendor/GLTFLoader.js"></script>
 <script src="./vendor/three-shaders.js?v=42"></script>
 <script src="./vendor/three-postfx.js?v=15"></script>
-<script src="./vendor/car-models.js?v=52"></script>
-<script src="./vendor/three-showroom.js?v=53"></script>
+<script src="./vendor/car-models.js?v=54"></script>
+<script src="./vendor/three-showroom.js?v=54"></script>
 <script src="./vendor/tracks/karachi.js?v=52"></script>
 <script src="./vendor/tracks/lahore.js?v=43"></script>
 <script src="./vendor/tracks/islamabad.js?v=21"></script>
@@ -12831,7 +12873,10 @@ window.NFS_CAR_PHOTOS = {};
 (function () {
   'use strict';
 
-  const CARS = window.NFS_CARS || [];
+  const CARS = (window.NFS_CARS || []).slice().sort((a, b) => (a.year - b.year) || (a.price - b.price));
+  const eraBucket = y => Math.floor((Number(y) || 1990) / 5) * 5;
+  const eraLabel = b => `${b}–${String(b + 4).slice(-2)}`;
+  const eraShort = b => `'${String(b).slice(-2)}–'${String(b + 4).slice(-2)}`;
   const STAGES = window.NFS_STAGES || [];
   const RIVALS = window.NFS_RIVALS || [];
   const TIPS = window.NFS_TIPS || [];
@@ -13448,6 +13493,12 @@ window.NFS_CAR_PHOTOS = {};
         pts: ghostData.pts, lapTime: ghostData.lapTime
       };
       if (mode === 'time') rivals.push(ghostCar);
+    }
+
+    const raceCarIds = [car.id, ...rivals.map(r => r.car && r.car.id)].filter(Boolean);
+    if (window.NFSCarModels) {
+      if (window.NFSCarModels.setProtectedModels) window.NFSCarModels.setProtectedModels(raceCarIds);
+      if (window.NFSCarModels.preloadCars) window.NFSCarModels.preloadCars(raceCarIds);
     }
 
     const player = {
@@ -14801,27 +14852,56 @@ window.NFS_CAR_PHOTOS = {};
 
   /* ---------------- garage ---------------- */
   let garageClassFilter = 'All';
+  let garageEraFilter = 'All';
+  function getFilteredGarageCars() {
+    return CARS.map((c, i) => ({ c, i, era: eraBucket(c.year) }))
+      .filter(({ c, era }) => (garageClassFilter === 'All' || c.klass === garageClassFilter)
+        && (garageEraFilter === 'All' || String(era) === String(garageEraFilter)));
+  }
+  function renderGarageEraTabs() {
+    const host = $('garageEraTabs');
+    if (!host) return;
+    const eras = [...new Set(CARS.map(c => eraBucket(c.year)))].sort((a, b) => a - b);
+    const btns = [`<button class="garage-era-tab${garageEraFilter === 'All' ? ' on' : ''}" type="button" data-gera="All" role="tab" aria-selected="${garageEraFilter === 'All'}">All Yrs</button>`];
+    for (const e of eras) {
+      const on = String(garageEraFilter) === String(e);
+      btns.push(`<button class="garage-era-tab${on ? ' on' : ''}" type="button" data-gera="${e}" role="tab" aria-selected="${on}">${eraShort(e)}</button>`);
+    }
+    host.innerHTML = btns.join('');
+  }
   function renderGarageList() {
     const list = $('garageList');
     if (!list) return;
-    const items = CARS.map((c, i) => ({ c, i }))
-      .filter(({ c }) => garageClassFilter === 'All' || c.klass === garageClassFilter);
-    list.classList.toggle('cols3', garageClassFilter === 'All' && items.length > 24);
-    list.innerHTML = items.map(({ c, i }) => (
-      `<button class="garage-card${i === selectedCarIdx ? ' on' : ''}" type="button" data-car="${i}" role="option" aria-selected="${i === selectedCarIdx}">
+    renderGarageEraTabs();
+    const items = getFilteredGarageCars();
+    list.classList.toggle('cols3', garageClassFilter === 'All' && items.length > 18);
+    // Group chronologically into 5-year chunks with clear era headers
+    const groups = new Map();
+    for (const it of items) {
+      if (!groups.has(it.era)) groups.set(it.era, []);
+      groups.get(it.era).push(it);
+    }
+    const html = [];
+    for (const [era, arr] of [...groups.entries()].sort((a, b) => a[0] - b[0])) {
+      html.push(`<div class="gc-era-head"><span>${eraLabel(era)}</span><span>${arr.length}</span></div>`);
+      for (const { c, i } of arr) {
+        html.push(`<button class="garage-card${i === selectedCarIdx ? ' on' : ''}" type="button" data-car="${i}" role="option" aria-selected="${i === selectedCarIdx}">
         <span class="gc-num">${String(i + 1).padStart(2, '0')}</span>
         <span class="gc-body">
           <span class="gc-name">${c.name}</span>
           <span class="gc-sub">${c.year} · ${c.klass} · ${c.hp} hp</span>
         </span>
-      </button>`)).join('');
+      </button>`);
+      }
+    }
+    list.innerHTML = html.join('');
     document.querySelectorAll('#garageTabs .garage-tab').forEach(btn => {
       const on = btn.dataset.gclass === garageClassFilter;
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-selected', String(on));
     });
     const paneCount = document.querySelector('#garage .pane-count');
-    if (paneCount) paneCount.textContent = garageClassFilter === 'All' ? (CARS.length + ' cars') : (items.length + ' / ' + CARS.length + ' cars');
+    if (paneCount) paneCount.textContent = (garageClassFilter === 'All' && garageEraFilter === 'All') ? (CARS.length + ' cars') : (items.length + ' / ' + CARS.length + ' cars');
   }
   function selectCar(i) {
     selectedCarIdx = clamp(i, 0, CARS.length - 1);
@@ -16043,7 +16123,7 @@ window.NFS_CAR_PHOTOS = {};
     }
     // list navigation
     if (currentScreen === 'garage') {
-      const vis = CARS.map((c, i) => ({ c, i })).filter(({ c }) => garageClassFilter === 'All' || c.klass === garageClassFilter).map(x => x.i);
+      const vis = getFilteredGarageCars().map(x => x.i);
       const posInVis = vis.indexOf(selectedCarIdx);
       if (e.key === 'ArrowUp') { e.preventDefault(); if (vis.length) selectCar(vis[posInVis > 0 ? posInVis - 1 : 0]); }
       else if (e.key === 'ArrowDown') { e.preventDefault(); if (vis.length) selectCar(vis[posInVis >= 0 ? Math.min(vis.length - 1, posInVis + 1) : 0]); }
@@ -16126,6 +16206,12 @@ window.NFS_CAR_PHOTOS = {};
     if ($('garageTabs')) $('garageTabs').addEventListener('click', e => {
       const b = e.target.closest('[data-gclass]'); if (!b) return;
       garageClassFilter = b.dataset.gclass || 'All';
+      sfx('click');
+      renderGarageList();
+    });
+    if ($('garageEraTabs')) $('garageEraTabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-gera]'); if (!b) return;
+      garageEraFilter = b.dataset.gera || 'All';
       sfx('click');
       renderGarageList();
     });

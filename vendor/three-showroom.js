@@ -601,16 +601,21 @@
       }
       STATE.carGroup = (cm && cm.buildCar)
         ? cm.buildCar(car, colorHex, { detail: 'high' })
-        : buildCar(car, colorHex);
-      // Normalize every source model to the same turntable origin. This makes
-      // framing reliable for the full roster, not just the hand-built fallback.
-      const bounds = new THREE.Box3().setFromObject(STATE.carGroup);
+        : new THREE.Group();
+      // Normalize every source model to the same turntable origin using precise
+      // vertex bounds so rotated wheels (e.g. Potohar/Corolla SE) never float.
+      const bounds = new THREE.Box3().setFromObject(STATE.carGroup, true);
       const size = new THREE.Vector3(); const center = new THREE.Vector3();
-      bounds.getSize(size); bounds.getCenter(center);
-      STATE.carGroup.position.set(-center.x, -bounds.min.y, -center.z);
-      STATE.modelMetrics = {
-        width: Math.max(0.8, size.x), length: Math.max(1.1, size.z), height: Math.max(0.65, size.y)
-      };
+      if (!bounds.isEmpty()) {
+        bounds.getSize(size); bounds.getCenter(center);
+        STATE.carGroup.position.set(-center.x, -bounds.min.y, -center.z);
+        STATE.modelMetrics = {
+          width: Math.max(0.8, size.x), length: Math.max(1.1, size.z), height: Math.max(0.65, size.y)
+        };
+      } else {
+        const d = (car && car.dims) || [4.1, 1.66, 1.38];
+        STATE.modelMetrics = { width: Math.max(0.8, d[1]), length: Math.max(1.1, d[0]), height: Math.max(0.65, d[2]) };
+      }
       STATE.scene.add(STATE.carGroup);
       STATE.carKey = key;
       STATE.camDist = 0; // re-fit camera for the new model
